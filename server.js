@@ -43,6 +43,10 @@ app.get(['/robotika', '/robotika/', '/robotika.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'robotika.html'));
 });
 
+app.get(['/cetak-3d', '/cetak-3d/', '/cetak-3d.html'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'cetak-3d.html'));
+});
+
 app.get(['/clicker', '/clicker/', '/clicker.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'clicker.html'));
 });

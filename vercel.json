@@ -38,6 +38,14 @@
   ],
   "rewrites": [
     {
+      "source": "/cetak-3d",
+      "destination": "/cetak-3d.html"
+    },
+    {
+      "source": "/cetak-3d/",
+      "destination": "/cetak-3d.html"
+    },
+    {
       "source": "/api",
       "destination": "/api/index.js"
     },
