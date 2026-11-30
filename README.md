@@ -18,11 +18,15 @@ Lalu buka di browser:
 
 ## Halaman dan fitur
 
-- `index.html`: profil, empat layanan, bagian **Produk Pertama**, preview singkat yang diteruskan ke Clicker Lab, proses, cerita brand, kontak.
+- `index.html`: hero dengan empat jalur kebutuhan (cetak 3D, robotika, clicker, jasa projek), foto hasil asli dan testimoni, ringkasan harga cetak 3D, preview Clicker Lab, robotika & panduan, cuplikan jasa projek, cerita brand, kontak, serta data LocalBusiness (JSON-LD).
+- `cetak-3d.html` / `cetak-3d.js` / `cetak-3d.css`: daftar harga per gram (PLA & PETG), kalkulator kisaran harga, form pesanan yang menyusun pesan WhatsApp, perbandingan bahan, proses, dan FAQ. Harga ada di dua tempat: tabel HTML di `cetak-3d.html` dan konstanta `PRICE_PER_GRAM` di `cetak-3d.js` (juga ringkasannya di `index.html`); ubah bersamaan.
 - `clicker.html`: konfigurator pre-order 1–7 tombol, base solid/flexi/compact, enam bentuk base (termasuk Love dan Bunga 5 Kelopak), tiga font, dua belas simbol tertanam dari `clicker_keycaps_simbol_2_warna`, enam warna menurut bahan, harga, subtotal, draf WhatsApp, link desain, dan ekspor PNG. Pink hanya PLA; putih tersedia PLA/PETG; hitam, sky blue, orange, dan merah memakai PETG. Pasangan keycap dan huruf/simbol wajib satu bahan, sehingga pink hanya dipasangkan dengan putih atau pink. Simbol tetap wajib berbeda warna dari keycap. Bahan base bebas dikombinasikan karena dicetak terpisah. Lihat [CLICKER.md](./CLICKER.md).
 - Clicker sudah termasuk tali gantungan; warna tali dipilih Cetakin sesuai stok dan tidak dapat dikustom. Informasi ini tampil pada draf WhatsApp. FAQ menyertakan dua thumbnail foto asli clicker beserta tali yang dapat diperbesar melalui dialog.
-- `robotika.html`: katalog dengan pencarian, kategori, rentang harga, stok tersedia, dan pengurutan.
-- `panduan.html` / `panduan/`: 21 guide komponen dengan wiring, kode yang bisa disalin, daftar isi, checklist alat, dan langkah periksa masalah. Mencakup semua sensor, driver, dan aktuator dari Excel; detail dan pembaruan konten ada di [PANDUAN.md](./PANDUAN.md).
+- `robotika.html`: paket kit siap rakit, katalog dengan pencarian, kategori, rentang harga, stok tersedia, pengurutan, dan tombol **+ Keranjang** di setiap produk.
+- Keranjang (`catalog.js`, fungsi murni di `catalog-core.js`): disimpan di browser pengunjung (localStorage), harga dan stok selalu dibaca ulang dari katalog terbaru, lalu seluruh isi dikirim sebagai satu draf WhatsApp. Tersedia di `robotika.html` dan `produk.html`.
+- `kits.js`: daftar paket kit (kode produk + jumlah). Total paket dihitung otomatis dari harga katalog; komponen yang habis ditandai. Tes `tests/cart-kits.test.cjs` memastikan setiap kode produk masih aktif di data awal.
+- `panduan.html` / `panduan/`: 21 guide komponen dengan wiring, kode yang bisa disalin, daftar isi, checklist alat, dan langkah periksa masalah. Mencakup semua sensor, driver, dan aktuator dari Excel; detail dan pembaruan konten ada di [PANDUAN.md](./PANDUAN.md). Halaman ini dihasilkan oleh `node tools/build-guides.cjs`; jangan edit HTML-nya langsung.
+- Setelah wiring dan kode sebuah panduan diuji pada unit fisik, isi tanggalnya di `testedOnUnit` (bagian akhir `guide-data.js`), lalu jalankan `node tools/build-guides.cjs`. Catatan “belum diuji” berganti menjadi “✓ sudah diuji di workshop Cetakin”.
 - `gantungan-kunci.html`: katalog dengan filter asal desain/seri.
 - `produk.html?id=...`: satu gambar, harga, stok, deskripsi, spesifikasi, jumlah, subtotal, tautan produk, rekomendasi, dan pesanan WhatsApp.
 - `site-config.js`: nomor WhatsApp, sumber CSV, interval pembaruan.
@@ -55,8 +59,7 @@ Semua tautan halaman/aset lokal bersifat relatif sehingga kode tetap portabel ke
 ## Pemeriksaan pengembangan
 
 ```powershell
-node --test tests/catalog-core.test.cjs
-node --test tests/clicker-core.test.cjs
+npm test
 ```
 
 Pada lingkungan yang membatasi pembuatan child process, gunakan `node --test --test-isolation=none tests/catalog-core.test.cjs tests/clicker-core.test.cjs`.
@@ -70,6 +73,7 @@ Tinjau kedua katalog, stok habis, detail produk, filter kosong, menu ponsel, ser
 - Masukkan produk, harga, stok, spesifikasi, serta gambar nyata dan isi URL CSV.
 - Preview konfigurator clicker memakai ilustrasi; FAQ menyediakan dua foto asli produk beserta tali.
 - Owner: **Naufal Elyzar** dan **M. Fadlianur**, nama saja.
-- Instagram dan TikTok memakai handle usaha `@cetakin.bjb`.
-- Setelah domain final tersedia, tambahkan canonical, sitemap dan gambar Open Graph dengan URL absolut. Metadata detail diubah oleh JavaScript; preview sosial per produk belum digenerasi di server.
+- Instagram `@cetakin.bjb`, TikTok `@cetakin_bjb`. Ulasan Google: https://share.google/YHYClIMpTH0jfxGHk
+- Canonical, `sitemap.xml`, `robots.txt`, dan gambar Open Graph (`assets/og/`) memakai domain `https://www.cetak-in.my.id`. Jika domain utama berbeda (misalnya tanpa `www`), ganti di semua halaman, `sitemap.xml`, `robots.txt`, dan konstanta `SITE` di `tools/build-guides.cjs`. Metadata detail produk diubah oleh JavaScript; preview sosial per produk belum digenerasi di server.
+- Portal admin tidak lagi ditautkan dari footer publik. Buka langsung `/admin`.
 - File bisnis, QRIS, model 3D, dan spreadsheet keuangan di folder induk tidak diperlukan untuk deployment website.

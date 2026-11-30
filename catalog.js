@@ -43,6 +43,12 @@
     row.append(el('strong', '', core.money(product.price)), el('span', `stock-dot ${product.stock ? '' : 'sold-out'}`, product.stock ? `${product.stock} tersedia` : 'Habis'));
     body.append(row, el('span', 'card-details', 'Lihat detail'));
     link.append(visual, body); article.append(link);
+    const add = el('button', 'card-add', product.stock ? '+ Keranjang' : 'Stok habis');
+    add.type = 'button';
+    add.disabled = !product.stock;
+    add.setAttribute('aria-label', product.stock ? `Tambahkan ${product.name} ke keranjang` : `${product.name} stok habis`);
+    add.addEventListener('click', () => addToCart(product.id, 1));
+    article.append(add);
     return article;
   }
 
@@ -87,8 +93,9 @@
       $('#demo-notice').hidden = !state.demo;
       state.valid = true; state.loadedAt = Date.now();
       status.textContent = state.demo ? 'Mode contoh · harga dan stok belum mewakili produk yang dijual.' : `Data dimuat pukul ${new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(state.loadedAt))}${mode === 'api' ? ' · Sinkronisasi otomatis' : '. Pembaruan dari sumber dapat memiliki jeda.'}`;
-      if (page === 'catalog') { populateGroups(); renderCatalog(); }
+      if (page === 'catalog') { populateGroups(); renderCatalog(); renderKits(); }
       else renderDetail();
+      renderCart();
     } catch (error) {
       state.valid = false;
       status.textContent = state.loadedAt ? 'Pembaruan katalog gagal. Data sebelumnya masih ditampilkan; pemesanan dinonaktifkan sampai data berhasil dimuat kembali.' : 'Katalog belum dapat dimuat. Silakan coba lagi atau hubungi kami melalui WhatsApp.';
@@ -246,6 +253,11 @@
       link.target = '_blank'; link.rel = 'noopener noreferrer';
     } else link.removeAttribute('href');
     link.textContent = state.loading ? 'Memperbarui data…' : !state.valid ? 'Data belum tersedia' : !product.stock ? 'Stok habis' : state.demo ? 'Coba pesan WhatsApp ↗' : 'Beli via WhatsApp ↗';
+    const addButton = $('#add-to-cart');
+    if (addButton) {
+      addButton.disabled = !canBuy;
+      addButton.textContent = product.stock ? 'Tambah ke keranjang' : 'Stok habis';
+    }
     $('#purchase-note').textContent = state.demo ? 'Pesan percobaan diberi penanda simulasi. Harga dan stok ini hanya contoh.' : 'Stok belum dicadangkan sampai pesanan dikonfirmasi.';
   }
   if (page === 'product') {
@@ -258,6 +270,11 @@
       });
     }
     $('#product-order').addEventListener('click', (event) => { if (event.currentTarget.getAttribute('aria-disabled') === 'true') event.preventDefault(); });
+    $('#add-to-cart')?.addEventListener('click', () => {
+      if (!currentProduct) return;
+      const quantity = Number($('#quantity').value);
+      if (Number.isInteger(quantity) && quantity >= 1) addToCart(currentProduct.id, quantity);
+    });
     $('#share-product').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(location.href);
@@ -270,6 +287,170 @@
       }
     });
   }
+
+  // ---------- Keranjang (disimpan di browser pengunjung) ----------
+  const CART_KEY = 'cetakin-cart-v1';
+  const CART_KITS_KEY = 'cetakin-cart-kits-v1';
+  const storage = {
+    get(key, fallback) { try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch (_) { return fallback; } },
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* mode privat: keranjang hanya bertahan di halaman ini */ } },
+  };
+  let cartItems = core.sanitizeCart(storage.get(CART_KEY, []));
+  let cartKits = Array.isArray(storage.get(CART_KITS_KEY, [])) ? storage.get(CART_KITS_KEY, []).filter((name) => typeof name === 'string').slice(0, 10) : [];
+
+  const cartUI = (() => {
+    const fab = el('button', 'cart-fab');
+    fab.type = 'button'; fab.hidden = true; fab.setAttribute('aria-haspopup', 'dialog');
+    fab.innerHTML = '<span class="cart-fab-label">Keranjang</span><b class="cart-fab-count">0</b><span class="cart-fab-total"></span>';
+    const dialog = document.createElement('dialog');
+    dialog.className = 'cart-dialog'; dialog.setAttribute('aria-labelledby', 'cart-title');
+    dialog.innerHTML = `<div class="cart-head"><div><span class="section-index">PESANAN KOMPONEN</span><h2 id="cart-title">Keranjang</h2></div><button type="button" class="cart-close" aria-label="Tutup keranjang">Tutup ×</button></div>
+      <p class="cart-status" role="status" aria-live="polite"></p>
+      <ul class="cart-list"></ul>
+      <div class="cart-empty"><p>Keranjang masih kosong.</p><span>Tekan “+ Keranjang” pada produk atau pilih paket kit.</span></div>
+      <div class="cart-foot"><div class="cart-total"><span>Total produk</span><strong>-</strong></div>
+        <a class="button button-primary cart-order" target="_blank" rel="noopener noreferrer">Pesan semua via WhatsApp ↗</a>
+        <p class="purchase-note">Belum termasuk ongkir. Stok belum dicadangkan sampai pesanan dikonfirmasi admin.</p>
+        <button type="button" class="text-button cart-clear">Kosongkan keranjang</button></div>`;
+    const toast = el('div', 'cart-toast'); toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
+    document.body.append(fab, dialog, toast);
+    fab.addEventListener('click', () => { renderCart(); dialog.showModal(); });
+    dialog.querySelector('.cart-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.querySelector('.cart-clear').addEventListener('click', () => { cartItems = []; cartKits = []; saveCart(); });
+    dialog.querySelector('.cart-order').addEventListener('click', (event) => { if (event.currentTarget.getAttribute('aria-disabled') === 'true') event.preventDefault(); });
+    return { fab, dialog, toast, list: dialog.querySelector('.cart-list') };
+  })();
+
+  let toastTimer;
+  function showToast(message) {
+    cartUI.toast.textContent = message; cartUI.toast.classList.add('is-visible');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => cartUI.toast.classList.remove('is-visible'), 2400);
+  }
+  function saveCart() {
+    cartItems = core.sanitizeCart(cartItems);
+    if (!cartItems.length) cartKits = [];
+    storage.set(CART_KEY, cartItems); storage.set(CART_KITS_KEY, cartKits);
+    renderCart();
+  }
+  function addToCart(id, qty, quiet = false) {
+    const product = state.products.find((item) => item.id === id);
+    if (!product || !product.stock) return false;
+    const current = cartItems.find((item) => item.id === id);
+    const next = Math.min(product.stock, 999, (current?.qty || 0) + qty);
+    if (current) current.qty = next; else cartItems.push({ id, qty: next });
+    saveCart();
+    cartUI.fab.classList.remove('is-bumping'); void cartUI.fab.offsetWidth; cartUI.fab.classList.add('is-bumping');
+    if (!quiet) showToast(`${product.name.length > 48 ? `${product.name.slice(0, 45)}…` : product.name} masuk keranjang (${next} pcs).`);
+    return true;
+  }
+  function setCartQty(id, qty) {
+    cartItems = qty < 1 ? cartItems.filter((item) => item.id !== id) : cartItems.map((item) => item.id === id ? { id, qty } : item);
+    saveCart();
+  }
+  function renderCart() {
+    const ready = state.valid || state.loadedAt;
+    const summary = core.cartLines(cartItems, ready ? state.products : []);
+    const count = cartItems.reduce((sum, item) => sum + item.qty, 0);
+    cartUI.fab.hidden = !cartItems.length;
+    cartUI.fab.querySelector('.cart-fab-count').textContent = String(count);
+    cartUI.fab.querySelector('.cart-fab-total').textContent = ready && summary.total ? core.money(summary.total) : '';
+    cartUI.fab.setAttribute('aria-label', `Buka keranjang, ${count} barang`);
+    const { dialog, list } = cartUI;
+    list.replaceChildren();
+    dialog.querySelector('.cart-empty').hidden = cartItems.length > 0;
+    dialog.querySelector('.cart-foot').hidden = !cartItems.length;
+    const statusText = !ready ? 'Memuat harga dan stok terbaru…'
+      : summary.missing.length ? `${summary.missing.length} produk sudah tidak tersedia di katalog dan tidak ikut dipesan.`
+      : summary.adjusted ? 'Sebagian jumlah disesuaikan dengan stok yang tersedia.' : '';
+    dialog.querySelector('.cart-status').textContent = statusText;
+    for (const line of summary.lines) {
+      const item = el('li', 'cart-line');
+      const info = el('div', 'cart-line-info');
+      const name = el('a', 'cart-line-name', line.product.name); name.href = `./produk.html?id=${encodeURIComponent(line.product.id)}`;
+      info.append(name, el('span', 'cart-line-price', `${core.money(line.product.price)} / pcs`));
+      if (!line.product.stock) info.append(el('span', 'cart-line-warn', 'Stok habis'));
+      else if (line.requested > line.qty) info.append(el('span', 'cart-line-warn', `Stok tersisa ${line.product.stock}`));
+      const controls = el('div', 'cart-line-controls');
+      const minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', `Kurangi ${line.product.name}`);
+      const qty = el('span', 'cart-line-qty', String(line.qty));
+      const plus = el('button', '', '+'); plus.type = 'button'; plus.setAttribute('aria-label', `Tambah ${line.product.name}`);
+      plus.disabled = line.qty >= Math.min(line.product.stock, 999);
+      const remove = el('button', 'cart-line-remove', 'Hapus'); remove.type = 'button';
+      minus.addEventListener('click', () => setCartQty(line.product.id, line.requested - 1));
+      plus.addEventListener('click', () => setCartQty(line.product.id, line.qty + 1));
+      remove.addEventListener('click', () => setCartQty(line.product.id, 0));
+      controls.append(minus, qty, plus, remove);
+      item.append(info, controls, el('strong', 'cart-line-subtotal', core.money(line.subtotal)));
+      list.append(item);
+    }
+    dialog.querySelector('.cart-total strong').textContent = ready ? core.money(summary.total) : '-';
+    const order = dialog.querySelector('.cart-order');
+    const canOrder = state.valid && !state.loading && summary.lines.some((line) => line.qty > 0);
+    order.setAttribute('aria-disabled', String(!canOrder));
+    if (canOrder) order.href = window.CetakinContact.url(core.cartMessage(summary, state.demo, cartKits));
+    else order.removeAttribute('href');
+    order.textContent = state.demo ? 'Coba pesan via WhatsApp ↗' : 'Pesan semua via WhatsApp ↗';
+  }
+
+  // ---------- Paket kit (robotika.html) ----------
+  function renderKits() {
+    const grid = $('#kit-grid');
+    const kits = window.CetakinKits;
+    if (!grid || !Array.isArray(kits)) return;
+    grid.replaceChildren();
+    const guides = window.CetakinGuideCore;
+    for (const kit of kits) {
+      const summary = core.kitSummary(kit, state.products);
+      const card = el('article', 'kit-card'); card.id = kit.id;
+      const top = el('div', 'kit-top');
+      top.append(el('span', 'kit-level', kit.level || 'Paket'), el('span', 'kit-count', `${kit.items.length} komponen`));
+      const list = el('ul', 'kit-items');
+      for (const item of summary.items) {
+        const li = el('li', item.available ? '' : 'is-missing');
+        li.append(el('span', 'kit-qty', `${item.qty}×`), el('span', '', item.label || item.product?.name || item.id));
+        if (!item.available) li.append(el('small', '', item.product ? 'stok kurang' : 'tidak tersedia'));
+        list.append(li);
+      }
+      card.append(top, el('h3', '', kit.name), el('p', 'kit-summary', kit.summary), list);
+      const guideLinks = (kit.guides || []).map((id) => guides?.byId(id)).filter(Boolean);
+      if (guideLinks.length) {
+        const wrap = el('p', 'kit-guides'); wrap.append(el('span', '', 'Panduan: '));
+        guideLinks.forEach((guide, index) => {
+          const a = el('a', '', guide.title); a.href = guides.href(guide);
+          wrap.append(a); if (index < guideLinks.length - 1) wrap.append(document.createTextNode(', '));
+        });
+        card.append(wrap);
+      }
+      const foot = el('div', 'kit-foot');
+      const price = el('div', 'kit-price'); price.append(el('small', '', 'Total paket'), el('strong', '', core.money(summary.total)));
+      const button = el('button', 'button button-dark', summary.complete ? 'Masukkan ke keranjang' : 'Masukkan yang tersedia');
+      button.type = 'button';
+      button.disabled = !summary.items.some((item) => item.available);
+      button.addEventListener('click', () => {
+        let added = 0;
+        for (const item of summary.items) if (item.available && addToCart(item.id, item.qty, true)) added++;
+        if (added) {
+          if (!cartKits.includes(kit.name)) cartKits.push(kit.name);
+          saveCart();
+          showToast(`${kit.name}: ${added} komponen masuk keranjang.`);
+        }
+      });
+      foot.append(price, button);
+      card.append(foot);
+      if (!summary.complete) card.append(el('p', 'kit-warn', 'Sebagian komponen sedang kosong. Tanyakan alternatifnya lewat WhatsApp.'));
+      grid.append(card);
+    }
+    $('#kit-section').hidden = !kits.length;
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key !== CART_KEY && event.key !== CART_KITS_KEY) return;
+    cartItems = core.sanitizeCart(storage.get(CART_KEY, []));
+    cartKits = storage.get(CART_KITS_KEY, []);
+    renderCart();
+  });
+  renderCart();
+
   retry.addEventListener('click', loadCatalog);
   if (!state.demo) {
     const interval = Math.max(30000, Number(config.refreshMs) || 60000);

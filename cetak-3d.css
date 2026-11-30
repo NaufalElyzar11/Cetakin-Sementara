@@ -1,0 +1,111 @@
+.breadcrumbs{display:flex;gap:10px;align-items:center;font-size:13px;color:#5b6872;margin-bottom:26px}
+.breadcrumbs a:hover{color:var(--orange-deep)}
+.print-hero{padding:46px 0 80px}
+.print-hero-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center}
+.print-hero h1{font-size:clamp(50px,6vw,92px);margin:24px 0 24px}
+.print-hero h1 em{font-style:normal;color:var(--orange)}
+.print-facts{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:600px}
+.print-facts li{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:3px}
+.print-facts strong{font:600 17px var(--display);letter-spacing:-.02em}
+.print-facts span{font-size:13px;color:var(--muted)}
+.print-hero-photo{margin:0;border-radius:28px;overflow:hidden;background:var(--ink-deep);color:#fff;box-shadow:0 26px 60px rgba(17,26,35,.18)}
+.print-hero-photo img{width:100%;height:auto;aspect-ratio:1.1;object-fit:cover}
+.print-hero-photo figcaption{padding:22px 26px 26px}
+.print-hero-photo blockquote{margin:0 0 8px}
+.print-hero-photo blockquote p{font:600 23px/1.25 var(--display);letter-spacing:-.03em;margin:0}
+.print-hero-photo cite{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffb36b}
+
+.print-prices{background:#fff;padding:100px 0}
+.price-table-wrap{border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--paper)}
+.price-table{width:100%;border-collapse:collapse}
+.price-table th,.price-table td{padding:20px 28px;text-align:left;border-bottom:1px solid #e6e7e3;vertical-align:middle}
+.price-table tbody tr:last-child th,.price-table tbody tr:last-child td{border-bottom:0}
+.price-table thead th{font:700 11px var(--display);letter-spacing:.15em;text-transform:uppercase;color:#59666e;background:#fff}
+.price-table tbody th{font:600 30px var(--display);letter-spacing:-.04em;white-space:nowrap}
+.price-table tbody th small,.price-cell small{font:500 14px var(--body);letter-spacing:0;color:var(--muted);margin-left:4px}
+.price-cell{font:700 30px var(--display);letter-spacing:-.04em;color:var(--ink-deep);white-space:nowrap}
+.price-note{color:#56626b;line-height:1.6;font-size:15px}
+.price-foot{margin:18px 0 0;color:var(--muted);font-size:14px}
+.price-foot a{color:var(--ink);font-weight:700;border-bottom:1px solid currentColor;margin-left:6px}
+
+.print-tools{background:var(--paper);padding:100px 0}
+.print-tools-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}
+.calc-card,.brief-card{background:#fff;border:1px solid var(--line);border-radius:26px;padding:34px}
+.calc-card{position:sticky;top:110px;background:var(--ink-deep);color:#fff;border-color:var(--ink-deep)}
+.calc-card .section-index{color:#ffb36b}
+.calc-card h2,.brief-card h2{font-size:clamp(36px,3.6vw,52px);margin:16px 0 22px}
+.brief-card>p{color:var(--muted);line-height:1.6;margin:0 0 20px}
+.calc-form,.brief-form{display:grid;gap:8px}
+.calc-form label,.brief-form label,.brief-form legend{font-weight:700;font-size:14px;margin-top:8px;display:grid;gap:3px}
+.calc-form label small,.brief-form label small{font-weight:500;font-size:12px;color:#9aa6af}
+.brief-form label small{color:var(--muted)}
+.calc-input{display:flex;align-items:center;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);padding-right:14px}
+.calc-input input{flex:1;min-width:0;background:transparent;border:0;color:#fff;padding:14px 16px;font:600 20px var(--display)}
+.calc-input span{color:#b9c3cb;font-size:14px}
+.calc-form select{border-radius:14px;padding:14px 16px;font:600 15px var(--body);background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.calc-form select option{color:var(--ink)}
+.calc-input:focus-within,.calc-form select:focus{outline:3px solid var(--orange);outline-offset:2px}
+.calc-input input:focus{outline:none}
+.calc-result{margin-top:18px;display:grid;gap:4px;background:var(--orange);color:var(--ink-deep);border-radius:18px;padding:18px 20px}
+.calc-result span{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.calc-result strong{font:700 40px var(--display);letter-spacing:-.04em}
+.calc-result small{font-size:13px;font-weight:600}
+.calc-note{font-size:13px;line-height:1.6;color:#9aa6af;margin:10px 0 0}
+.brief-card .calc-note{color:var(--muted)}
+.brief-form input,.brief-form select,.brief-form textarea{width:100%;border:1px solid #cfd4d2;border-radius:12px;padding:12px 14px;font:500 15px var(--body);background:var(--paper);color:var(--ink)}
+.brief-form textarea{resize:vertical}
+.brief-form fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}
+.brief-form legend{width:100%;margin-bottom:8px}
+.brief-form .choice{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;border:1px solid #cfd4d2;border-radius:100px;padding:10px 16px;cursor:pointer;background:var(--paper)}
+.brief-form .choice:has(input:checked){border-color:var(--orange);background:#fff0e1}
+.brief-form .choice input{width:auto;accent-color:var(--orange-deep)}
+.brief-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.brief-row>div{display:grid;gap:8px}
+.brief-form .button{margin-top:16px;justify-self:start}
+
+.print-materials{background:#fff;padding:100px 0}
+.material-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.material-card{border:1px solid var(--line);border-radius:24px;padding:32px;background:var(--paper)}
+.material-card:last-child{background:var(--blue-pale);border-color:#cbe6f5}
+.material-card h3{font-size:46px;margin:0 0 10px}
+.material-card p{color:#4d5b68;line-height:1.6}
+.material-card ul{margin:0 0 18px;padding-left:20px;line-height:1.9;font-weight:600}
+.material-warn{font-size:14px;border-top:1px solid #d6d9d8;padding-top:14px;margin:0}
+
+.print-faq{padding:100px 0;background:var(--paper)}
+.print-faq-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:50px}
+.print-faq h2{margin-top:18px}
+.faq-list details{border-bottom:1px solid #d6d9d8;padding:20px 0}
+.faq-list summary{cursor:pointer;font:600 21px var(--display);letter-spacing:-.03em;list-style:none;display:flex;justify-content:space-between;gap:20px}
+.faq-list summary::after{content:'+';color:var(--orange-deep);font-size:26px;line-height:1}
+.faq-list details[open] summary::after{content:'−'}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list p{color:#4d5b68;line-height:1.7;margin:12px 0 0;max-width:640px}
+
+.print-cta{background:var(--orange);padding:80px 0}
+.print-cta-inner{display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap}
+.print-cta h2{margin:0;color:var(--ink-deep)}
+.print-cta h2 em{color:#fff}
+.print-cta-actions{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.print-cta .inline-link{margin:0;gap:14px}
+
+@media (max-width:1040px){
+  .print-hero-grid,.print-tools-grid,.print-faq-grid{grid-template-columns:1fr}
+  .calc-card{position:static}
+  .print-hero-photo{max-width:520px}
+}
+@media (max-width:700px){
+  .print-hero{padding:24px 0 56px}
+  .print-facts{grid-template-columns:1fr}
+  .price-table thead{display:none}
+  .price-table tr{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding:16px 18px;border-bottom:1px solid #e6e7e3}
+  .price-table th,.price-table td{padding:0;border:0}
+  .price-table tbody th,.price-cell{font-size:24px}
+  .price-cell{text-align:right}
+  .price-note{grid-column:1/-1;font-size:14px}
+  .print-prices,.print-tools,.print-materials,.print-faq{padding:64px 0}
+  .calc-card,.brief-card,.material-card{padding:24px}
+  .brief-row,.material-grid{grid-template-columns:1fr}
+  .print-cta{padding:56px 0}
+}
+.print-cta-inner p{margin:10px 0 0;font-size:17px;color:#3a2410}
