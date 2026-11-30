@@ -104,5 +104,55 @@
     const intro = demo ? 'Halo Kak, saya sedang mencoba contoh katalog Cetakin. Berikut simulasi pesanan saya:' : `Halo Kak, saya ingin memesan "${product.name}" dari Cetakin.`;
     return `${intro}\n\nProduk: ${product.name}\nKode: ${product.id}\nJumlah: ${quantity} pcs\nHarga satuan di katalog: ${money(product.price)}\nSubtotal produk: ${money(product.price * quantity)}\nTautan produk: ${link}\n\nMohon informasi total pembayaran termasuk ongkir dan langkah pemesanan selanjutnya. Terima kasih.`;
   }
-  return { parseCSV, productsFromCSV, safeImage, filterProducts, orderMessage, money, SORTS };
+
+  const MAX_CART_LINES = 40;
+  // Keranjang hanya menyimpan id dan jumlah; harga, nama, dan stok selalu dibaca ulang dari katalog terbaru.
+  function sanitizeCart(raw) {
+    if (!Array.isArray(raw)) return [];
+    const merged = new Map();
+    for (const item of raw) {
+      if (!item || typeof item.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(item.id)) continue;
+      const qty = Math.floor(Number(item.qty));
+      if (!Number.isFinite(qty) || qty < 1) continue;
+      merged.set(item.id, Math.min(999, (merged.get(item.id) || 0) + qty));
+      if (merged.size >= MAX_CART_LINES) break;
+    }
+    return [...merged].map(([id, qty]) => ({ id, qty }));
+  }
+
+  function cartLines(cart, products) {
+    const byId = new Map(products.map((product) => [product.id, product]));
+    const lines = []; const missing = []; let adjusted = false;
+    for (const { id, qty } of sanitizeCart(cart)) {
+      const product = byId.get(id);
+      if (!product) { missing.push(id); continue; }
+      const allowed = Math.min(qty, product.stock, 999);
+      if (allowed !== qty) adjusted = true;
+      lines.push({ product, qty: allowed, requested: qty, subtotal: product.price * allowed });
+    }
+    const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
+    const count = lines.reduce((sum, line) => sum + line.qty, 0);
+    return { lines, missing, adjusted, total, count };
+  }
+
+  function cartMessage(summary, demo, kitNames = []) {
+    const lines = summary.lines.filter((line) => line.qty > 0);
+    if (!lines.length) throw new Error('Keranjang kosong atau stok produk habis.');
+    const intro = demo ? 'Halo Kak, saya sedang mencoba contoh katalog Cetakin. Berikut simulasi pesanan saya:' : 'Halo Kak, saya ingin memesan komponen berikut dari Cetakin:';
+    const items = lines.map((line, index) => `${index + 1}. ${line.product.name}\n   Kode: ${line.product.id} · ${line.qty} pcs × ${money(line.product.price)} = ${money(line.subtotal)}`);
+    const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
+    const kits = kitNames.length ? `\nTermasuk paket: ${kitNames.join(', ')}\n` : '';
+    return `${intro}\n\n${items.join('\n')}\n${kits}\nTotal produk: ${money(total)}\n\nMohon konfirmasi ketersediaan stok serta total pembayaran termasuk ongkir. Terima kasih.`;
+  }
+
+  function kitSummary(kit, products) {
+    const byId = new Map(products.map((product) => [product.id, product]));
+    const items = kit.items.map((item) => {
+      const product = byId.get(item.id) || null;
+      const available = Boolean(product && product.stock >= item.qty);
+      return { ...item, product, available, subtotal: product ? product.price * item.qty : 0 };
+    });
+    return { items, total: items.reduce((sum, item) => sum + item.subtotal, 0), complete: items.every((item) => item.available) };
+  }
+  return { parseCSV, productsFromCSV, safeImage, filterProducts, orderMessage, money, SORTS, sanitizeCart, cartLines, cartMessage, kitSummary };
 });

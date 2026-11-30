@@ -1,11 +1,12 @@
 'use strict';
 
 const publicFiles = new Set([
-  'admin.html', 'clicker.html', 'index.html', 'panduan.html', 'produk.html', 'projek.html', 'robotika.html',
-  'admin.css', 'catalog.css', 'clicker.css', 'guide.css', 'projek.css', 'styles.css',
-  'admin.js', 'admin-table-core.js', 'analytics-init.js', 'app.js', 'catalog-core.js', 'catalog.js', 'clicker-assets.js',
+  'admin.html', 'cetak-3d.html', 'clicker.html', 'index.html', 'panduan.html', 'produk.html', 'projek.html', 'robotika.html',
+  'admin.css', 'catalog.css', 'cetak-3d.css', 'clicker.css', 'guide.css', 'projek.css', 'styles.css',
+  'admin.js', 'admin-table-core.js', 'analytics-init.js', 'app.js', 'catalog-core.js', 'catalog.js', 'cetak-3d.js', 'kits.js', 'clicker-assets.js',
   'clicker-core.js', 'clicker.js', 'contact.js', 'finance-core.js', 'guide-core.js', 'guide-data.js',
-  'guide-index.js', 'guide.js', 'site-config.js', 'data/products-demo.csv'
+  'guide-index.js', 'guide.js', 'site-config.js', 'data/products-demo.csv',
+  'robots.txt', 'sitemap.xml'
 ]);
 const publicDirectories = ['assets', 'panduan'];
 const publicAsset = /^assets\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:avif|gif|ico|jpe?g|png|svg|webp|ttf|woff2?)$/i;

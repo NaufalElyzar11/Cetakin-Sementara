@@ -25,7 +25,7 @@ function productPage(fetchProduct) {
       addEventListener(event, handler) { this.listeners[event] = handler; },
       setAttribute(name, value) { this[name] = value; },
       removeAttribute(name) { delete this[name]; },
-      append() {}, replaceChildren() {},
+      append() {}, replaceChildren() {}, querySelector: () => element(), showModal() {}, close() {},
     };
   }
   function select(selector) {
@@ -40,8 +40,9 @@ function productPage(fetchProduct) {
       CETAKIN_CONFIG: { catalog: { apiUrl, csvUrl, timeoutMs: 1000 } },
       CetakinContact: { url: () => 'https://example.test/order' },
       setTimeout(handler) { deadlines.add(handler); return handler; },
+      addEventListener() {},
     },
-    document: { body: { dataset: { page: 'product' } }, querySelector: select, createElement: element, addEventListener() {} },
+    document: { body: { dataset: { page: 'product' }, append() {} }, querySelector: select, createElement: element, addEventListener() {} },
     location: new URL('https://example.test/produk.html?id=01-044'),
     URL, URLSearchParams, AbortController,
     Date: class extends Date { static now() { return now; } },

@@ -290,5 +290,10 @@ void loop() {
       id, label, namePattern: name.source,
     }));
   }
+  // Setelah wiring dan kode sebuah panduan diuji pada unit fisik di workshop, isi tanggalnya (YYYY-MM-DD),
+  // lalu jalankan `node tools/build-guides.cjs`. Contoh: 'hc-sr04': '2026-11-25'.
+  const testedOnUnit = {
+  };
+  for (const guide of guides) guide.testedAt = testedOnUnit[guide.id] || '';
   return Object.freeze({ guides, updated: '2026-10-13' });
 });

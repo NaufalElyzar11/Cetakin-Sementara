@@ -86,3 +86,4 @@
 @media (max-width:600px){.reading-progress{top:70px}.guide-toc{top:70px}}
 @media(prefers-reduced-motion:reduce){.guide-card,.guide-card-art .component-art,.featured-guide,.guide-toast,.featured-cta>span,.wiring-svg [data-wire]{transition:none}.guide-card:hover{transform:none}.guide-card:hover .component-art{transform:none}}
 @media print{.site-header,.site-footer,.guide-toc,.reading-progress,.article-art,.copy-code,.diagram-expand,.article-hero-actions,.related-guides,.guide-end,.guide-toast{display:none!important}.article-layout{display:block}.container{width:100%}.article-hero{padding:0}.guide-section{break-inside:avoid}.wiring-svg{min-width:0}.code-block pre{white-space:pre-wrap}.code-block{background:#fff;color:#142936}.code-toolbar{background:#eee;color:#142936}.token-string,.token-keyword,.token-comment,.token-preprocessor{color:inherit}.guide-body{max-width:none}}
+.guide-references .hardware-note-tested{color:#1b6b3a;font-weight:700}
