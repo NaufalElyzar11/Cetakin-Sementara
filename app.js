@@ -30,7 +30,8 @@
     window.addEventListener('resize', () => { if (window.innerWidth > 1040) closeMenu(); });
   }
 
-  const colorLabels = { orange: 'orange', blue: 'sky blue', white: 'putih', black: 'hitam', red: 'merah', pink: 'pink' };
+  const colorLabels = { orange: 'orange', blue: 'sky blue', white: 'putih', black: 'hitam', red: 'merah', pink: 'pink', purple: 'ungu', brown: 'coklat', beige: 'beige' };
+  const plaColors = new Set(['pink', 'purple', 'brown', 'beige']);
   const colorButtons = Array.from(document.querySelectorAll('.color-option'));
 
   function renderPreview() {
@@ -39,7 +40,7 @@
     if (nameInput.value !== cleanName) nameInput.value = cleanName;
     const chosenColor = colorButtons.find((button) => button.getAttribute('aria-pressed') === 'true')?.dataset.color || 'orange';
     const colorName = colorLabels[chosenColor];
-    const baseMaterial = chosenColor === 'pink' ? 'PLA' : 'PETG';
+    const baseMaterial = plaColors.has(chosenColor) ? 'PLA' : 'PETG';
     previewWindow.dataset.color = chosenColor;
     previewKeys.replaceChildren();
 

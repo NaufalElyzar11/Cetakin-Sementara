@@ -17,7 +17,7 @@ test('each two-color symbol occupies one priced slot, independent of font or bas
   assert.deepEqual(C.validate(state), []);
 });
 test('one-key designs use solid; imported values remain inside the printable catalog', () => {
-  const s = C.normalize({ ...letters(1), mode: 'flexi', base: 'purple', font: '__proto__', shape: 'missing', quantity: 2.5 });
+  const s = C.normalize({ ...letters(1), mode: 'flexi', base: 'green', font: '__proto__', shape: 'missing', quantity: 2.5 });
   assert.equal(s.mode, 'solid'); assert.equal(s.base, 'blue'); assert.equal(s.font, 'nunito'); assert.equal(s.shape, 'round'); assert.equal(s.quantity, 1);
   assert.throws(() => C.normalize({ keys: [] })); assert.throws(() => C.normalize({ keys: Array(8).fill(C.makeKey('A')) }));
 });
@@ -233,25 +233,33 @@ test('WhatsApp states each symbol body and ink color without catalog-color ambig
   }
 });
 
-test('six stock colors include red and pink; red works across base, cap, ink, share link, and WhatsApp message', () => {
-  assert.deepEqual(Object.keys(C.COLORS), ['white', 'black', 'blue', 'orange', 'red', 'pink']);
+test('nine stock colors include red, pink, purple, brown, and beige across base, cap, ink, share link, and WhatsApp message', () => {
+  assert.deepEqual(Object.keys(C.COLORS), ['white', 'black', 'blue', 'orange', 'red', 'pink', 'purple', 'brown', 'beige']);
   assert.deepEqual(C.COLORS.red, { label: 'Merah', hex: '#DE3636' });
+  assert.deepEqual(C.COLORS.purple, { label: 'Ungu', hex: '#8758C7' });
+  assert.deepEqual(C.COLORS.brown, { label: 'Coklat', hex: '#7A5236' });
+  assert.deepEqual(C.COLORS.beige, { label: 'Beige', hex: '#DFC9A6' });
 
-  // Base red, Keycap red, and Ink red on separate keys
+  // Base red, Keycap red, Ink red, plus new PLA colors across keys
   const state = C.normalize({
-    ...letters(3),
-    base: 'red',
+    ...letters(5),
+    base: 'purple',
     keys: [
       { type: 'letter', value: 'R', cap: 'red', ink: 'white' },
       { type: 'letter', value: 'E', cap: 'white', ink: 'red' },
-      symbolKey('symbol-love', 'black', 'red')
+      symbolKey('symbol-love', 'black', 'red'),
+      { type: 'letter', value: 'B', cap: 'brown', ink: 'beige' },
+      symbolKey('symbol-star', 'beige', 'black')
     ]
   });
 
-  assert.equal(state.base, 'red');
+  assert.equal(state.base, 'purple');
   assert.equal(state.keys[0].cap, 'red');
   assert.equal(state.keys[1].ink, 'red');
   assert.equal(state.keys[2].ink, 'red');
+  assert.equal(state.keys[3].cap, 'brown');
+  assert.equal(state.keys[3].ink, 'beige');
+  assert.equal(state.keys[4].cap, 'beige');
   assert.deepEqual(C.validate(state), []);
 
   const encoded = C.encode(state);
@@ -259,45 +267,54 @@ test('six stock colors include red and pink; red works across base, cap, ink, sh
   assert.deepEqual(decoded, state);
 
   const text = C.message(state, 'https://cetakin.id/clicker.html');
-  assert.ok(text.includes('Warna base: Merah'));
-  assert.ok(text.includes('1. R | keycap Merah | huruf Putih'));
-  assert.ok(text.includes('2. E | keycap Putih | huruf Merah'));
-  assert.ok(text.includes(`3. ${C.assets.emojis['symbol-love'].label} | keycap Hitam | simbol Merah`));
+  assert.ok(text.includes('Warna base: Ungu\nBahan base: PLA'));
+  assert.ok(text.includes('1. R | keycap Merah | huruf Putih | bahan PETG'));
+  assert.ok(text.includes('2. E | keycap Putih | huruf Merah | bahan PETG'));
+  assert.ok(text.includes(`3. ${C.assets.emojis['symbol-love'].label} | keycap Hitam | simbol Merah | bahan PETG`));
+  assert.ok(text.includes('4. B | keycap Coklat | huruf Beige | bahan PLA'));
+  assert.ok(text.includes(`5. ${C.assets.emojis['symbol-star'].label} | keycap Beige | simbol Hitam | bahan PLA`));
 
   const svg = C.preview(state);
   assert.ok(svg.includes('fill="#DE3636"'));
+  assert.ok(svg.includes('fill="#8758C7"'));
+  assert.ok(svg.includes('fill="#7A5236"'));
+  assert.ok(svg.includes('fill="#DFC9A6"'));
 });
 
 test('stock materials determine compatibility for all keycap and ink pairs', () => {
-  assert.deepEqual(C.colorMaterials('pink'), ['PLA']);
-  assert.deepEqual(C.colorMaterials('white'), ['PLA', 'PETG']);
-  for (const color of ['black', 'blue', 'orange', 'red']) assert.deepEqual(C.colorMaterials(color), ['PETG']);
-  for (const color of ['purple', '__proto__', undefined]) {
+  const plaOnly = ['pink', 'purple', 'brown', 'beige'];
+  const petgOnly = ['blue', 'orange', 'red'];
+  for (const color of plaOnly) assert.deepEqual(C.colorMaterials(color), ['PLA']);
+  for (const color of ['white', 'black']) assert.deepEqual(C.colorMaterials(color), ['PLA', 'PETG']);
+  for (const color of petgOnly) assert.deepEqual(C.colorMaterials(color), ['PETG']);
+  for (const color of ['green', '__proto__', undefined]) {
     assert.deepEqual(C.colorMaterials(color), []);
     assert.equal(C.compatibleColors(color, 'white'), false);
   }
 
   let allowedSymbolPairs = 0;
   for (const cap of Object.keys(C.COLORS)) for (const ink of Object.keys(C.COLORS)) {
-    const hasPink = cap === 'pink' || ink === 'pink';
-    const expectedCompatible = !hasPink || [cap, ink].every((color) => ['pink', 'white'].includes(color));
+    const hasPlaOnly = plaOnly.includes(cap) || plaOnly.includes(ink);
+    const hasPetgOnly = petgOnly.includes(cap) || petgOnly.includes(ink);
+    const expectedCompatible = !(hasPlaOnly && hasPetgOnly);
     const letter = { type: 'letter', value: 'A', cap, ink };
     const state = C.normalize({ ...letters(1), keys: [letter] });
     assert.equal(C.compatibleColors(cap, ink), expectedCompatible, `${cap}/${ink}`);
-    assert.equal(C.keyMaterial(letter), expectedCompatible ? (hasPink ? 'PLA' : 'PETG') : null, `${cap}/${ink}`);
+    assert.equal(C.keyMaterial(letter), expectedCompatible ? (hasPlaOnly ? 'PLA' : 'PETG') : null, `${cap}/${ink}`);
     assert.equal(C.validate(state).length === 0, expectedCompatible, `${cap}/${ink}`);
     state.keys[0] = symbolKey('symbol-love', cap, ink);
     const expectedSymbol = expectedCompatible && cap !== ink;
     assert.equal(C.validate(state).length === 0, expectedSymbol, `symbol/${cap}/${ink}`);
     if (expectedSymbol) allowedSymbolPairs++;
   }
-  assert.equal(allowedSymbolPairs, 22);
+  assert.equal(allowedSymbolPairs, 48);
 });
 
 test('the separate base can use PLA or PETG independently from any valid keycap pair', () => {
+  const plaOnly = ['pink', 'purple', 'brown', 'beige'];
   for (const base of Object.keys(C.COLORS)) {
-    assert.equal(C.baseMaterial(base), base === 'pink' ? 'PLA' : 'PETG');
-    for (const [cap, ink] of [['black', 'red'], ['pink', 'white'], ['white', 'pink'], ['white', 'white']]) {
+    assert.equal(C.baseMaterial(base), plaOnly.includes(base) ? 'PLA' : 'PETG');
+    for (const [cap, ink] of [['black', 'red'], ['pink', 'white'], ['purple', 'black'], ['brown', 'beige'], ['white', 'white']]) {
       const state = C.normalize({ ...letters(1), base, keys: [{ type: 'letter', value: 'A', cap, ink }] });
       assert.deepEqual(C.validate(state), [], `${base}/${cap}/${ink}`);
       assert.doesNotThrow(() => C.message(state));
@@ -307,7 +324,7 @@ test('the separate base can use PLA or PETG independently from any valid keycap 
 });
 
 test('normalizing and sharing a mixed-material key preserves the invalid choices for correction', () => {
-  for (const type of ['letter', 'emoji']) for (const [cap, ink] of [['pink', 'black'], ['red', 'pink']]) {
+  for (const type of ['letter', 'emoji']) for (const [cap, ink] of [['pink', 'orange'], ['red', 'pink'], ['purple', 'blue'], ['orange', 'brown'], ['beige', 'red']]) {
     const key = { type, value: type === 'letter' ? 'A' : 'symbol-love', cap, ink };
     const state = C.normalize({ ...letters(1), base: 'pink', keys: [key] });
     assert.deepEqual(state.keys[0], key);
@@ -321,13 +338,15 @@ test('normalizing and sharing a mixed-material key preserves the invalid choices
 
 test('WhatsApp specifies the actual material for the base and each keycap', () => {
   const state = C.normalize({
-    ...letters(4),
+    ...letters(6),
     base: 'pink',
     keys: [
       { type: 'letter', value: 'P', cap: 'pink', ink: 'white' },
       symbolKey('symbol-love', 'white', 'pink'),
       { type: 'letter', value: 'T', cap: 'black', ink: 'red' },
-      { type: 'letter', value: 'G', cap: 'white', ink: 'white' }
+      { type: 'letter', value: 'G', cap: 'white', ink: 'white' },
+      { type: 'letter', value: 'U', cap: 'purple', ink: 'black' },
+      symbolKey('symbol-bear', 'brown', 'beige')
     ]
   });
   const text = C.message(state);
@@ -336,9 +355,17 @@ test('WhatsApp specifies the actual material for the base and each keycap', () =
   assert.ok(text.includes(`2. ${C.assets.emojis['symbol-love'].label} | keycap Putih | simbol Pink | bahan PLA`));
   assert.ok(text.includes('3. T | keycap Hitam | huruf Merah | bahan PETG'));
   assert.ok(text.includes('4. G | keycap Putih | huruf Putih | bahan PETG'));
+  assert.ok(text.includes('5. U | keycap Ungu | huruf Hitam | bahan PLA'));
+  assert.ok(text.includes(`6. ${C.assets.emojis['symbol-bear'].label} | keycap Coklat | simbol Beige | bahan PLA`));
   assert.ok(!/^Bahan: PETG$/m.test(text));
   state.base = 'white';
   assert.ok(C.message(state).includes('Warna base: Putih\nBahan base: PETG'));
+  state.base = 'black';
+  assert.ok(C.message(state).includes('Warna base: Hitam\nBahan base: PETG'));
+  state.base = 'brown';
+  assert.ok(C.message(state).includes('Warna base: Coklat\nBahan base: PLA'));
+  state.base = 'beige';
+  assert.ok(C.message(state).includes('Warna base: Beige\nBahan base: PLA'));
   state.base = 'blue';
   assert.ok(C.message(state).includes('Warna base: Sky blue\nBahan base: PETG'));
 });

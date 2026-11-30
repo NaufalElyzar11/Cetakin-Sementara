@@ -28,7 +28,7 @@
       const cap = part === 'cap' ? color : key.cap;
       const ink = part === 'ink' ? color : key.ink;
       const reason = !C.compatibleColors(cap, ink)
-        ? 'Beda bahan. Pink hanya bisa dipasangkan dengan putih atau pink. Pilih putih pada warna pasangannya untuk beralih.'
+        ? 'Beda bahan. Pilih putih atau hitam pada warna pasangannya untuk beralih antara PLA dan PETG.'
         : key.type === 'emoji' && cap === ink ? 'Simbol perlu warna yang berbeda dari keycap.' : '';
       button.disabled = !!reason;
       button.title = reason || `${C.COLORS[color].label} - ${C.keyMaterial({ cap, ink })}`;
@@ -75,7 +75,7 @@
     const material = C.keyMaterial(key);
     $('key-material-note').textContent = material
       ? `Bahan tombol ini: ${material}.`
-      : 'Pasangan warna ini berbeda bahan dan belum bisa dicetak. Pilih putih pada salah satunya.';
+      : 'Pasangan warna ini berbeda bahan dan belum bisa dicetak. Pilih putih atau hitam pada salah satunya.';
     $('apply-colors').disabled = !material || (key.cap === key.ink && state.keys.some((item) => item.type === 'emoji'));
     $('apply-colors').title = !material ? 'Pilih pasangan warna dengan bahan yang sama terlebih dahulu.'
       : key.cap === key.ink && state.keys.some((item) => item.type === 'emoji') ? 'Simbol memerlukan dua warna berbeda.' : '';

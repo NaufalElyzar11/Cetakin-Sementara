@@ -10,9 +10,9 @@ Halaman `clicker.html` berjalan sebagai HTML/CSS/JavaScript statis, sama seperti
 - Dua belas simbol dari koleksi `clicker_keycaps_simbol_2_warna`: Love, Bintang, Bunga, Awan, Bulan, Petir, Telapak, Kucing, Beruang, Labu, Hantu, dan Robot.
 - Base Solid (1–7), Flexi (2–7), dan Flexi compact (2–7).
 - Bentuk Silinder Beralur, Heksagon, Gear, Kaki Lucu, Love, dan Bunga 5 Kelopak.
-- Enam warna tersedia menurut bahan: pink hanya PLA; putih tersedia PLA dan PETG; hitam, sky blue, orange, dan merah memakai PETG. Warna huruf maupun simbol dipilih per tombol; tidak memakai emoji bawaan perangkat.
-- Keycap dan huruf/simbol pada satu tombol harus memakai bahan yang sama. Pink hanya dapat dipasangkan dengan putih atau pink. Pasangan warna PETG memakai putih, hitam, sky blue, orange, dan merah. Editor membatasi pilihan agar pasangan beda bahan tidak dapat dipilih.
-- Base dicetak terpisah, sehingga warna dan bahan base bebas dikombinasikan dengan keycap. Base pink PLA dapat dipakai bersama keycap PETG, dan sebaliknya.
+- Sembilan warna tersedia menurut bahan: pink, ungu, coklat, dan beige hanya PLA; putih dan hitam tersedia PLA dan PETG; sky blue, orange, dan merah memakai PETG. Warna huruf maupun simbol dipilih per tombol; tidak memakai emoji bawaan perangkat.
+- Keycap dan huruf/simbol pada satu tombol harus memakai bahan yang sama. Warna PLA (pink, ungu, coklat, beige) hanya dapat dipasangkan sesama PLA, putih, atau hitam. Pasangan warna PETG memakai putih, hitam, sky blue, orange, dan merah. Editor membatasi pilihan agar pasangan beda bahan tidak dapat dipilih.
+- Base dicetak terpisah, sehingga warna dan bahan base bebas dikombinasikan dengan keycap. Base PLA (pink, ungu, coklat, beige) dapat dipakai bersama keycap PETG, dan sebaliknya.
 - Huruf sewarna keycap tetap bisa dipesan sebagai huruf timbul satu warna, dengan catatan kontras pada editor.
 - Simbol tertanam rata pada muka keycap, sehingga warna simbol dan badan wajib berbeda. Pemesanan dan ekspor diblokir sampai kedua warna berbeda. Lubang mata Hantu dan Robot memperlihatkan warna badan; kelima bantalan Telapak memakai warna simbol yang sama.
 - Jumlah produk 1–99 pcs dengan desain yang sama, dan catatan maksimal 300 karakter.
@@ -44,7 +44,7 @@ Tautan `wa.me` mengisi teks, tanpa melampirkan file. `Unduh gambar` membuat PNG 
 
 Link versi 1 tetap bisa dibaca. Huruf dan warna lama dipertahankan; karakter dari koleksi lama menjadi slot `Pilih simbol`, sambil mempertahankan warna, jumlah pcs, catatan, dan pilihan lainnya. Customer harus memilih salah satu simbol baru sebelum memesan atau mengekspor. Tidak ada penggantian karakter otomatis, termasuk untuk nama yang mirip seperti Kucing atau Robot. ID katalog baru memakai awalan `symbol-` agar tidak tertukar dengan ID lama.
 
-Tautan desain dengan pasangan warna keycap dan huruf/simbol beda bahan perlu disesuaikan sebelum memesan atau mengekspor. Warna base tidak membatasi bahan pasangan tersebut. Preview singkat beranda hanya mengganti warna base: pink memakai PLA, warna lainnya memakai PETG, sedangkan keycap putih dan huruf hitam pada contoh tetap PETG.
+Tautan desain dengan pasangan warna keycap dan huruf/simbol beda bahan perlu disesuaikan sebelum memesan atau mengekspor. Warna base tidak membatasi bahan pasangan tersebut. Preview singkat beranda hanya mengganti warna base: pink, ungu, coklat, dan beige memakai PLA, warna lainnya memakai PETG, sedangkan keycap putih dan huruf hitam pada contoh tetap PETG.
 
 ## Preview dan batas model
 

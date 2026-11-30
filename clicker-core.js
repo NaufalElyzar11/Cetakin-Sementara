@@ -6,18 +6,20 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (assets) {
   'use strict';
   const PRICES = Object.freeze({ 1: 14000, 2: 17000, 3: 21000, 4: 26000, 5: 30000, 6: 34000, 7: 37000 });
-  const COLORS = Object.freeze({ white: { label: 'Putih', hex: '#F4F4EF' }, black: { label: 'Hitam', hex: '#24292E' }, blue: { label: 'Sky blue', hex: '#83CBE7' }, orange: { label: 'Orange', hex: '#EF8E3B' }, red: { label: 'Merah', hex: '#DE3636' }, pink: { label: 'Pink', hex: '#FC8395' } });
+  const COLORS = Object.freeze({ white: { label: 'Putih', hex: '#F4F4EF' }, black: { label: 'Hitam', hex: '#24292E' }, blue: { label: 'Sky blue', hex: '#83CBE7' }, orange: { label: 'Orange', hex: '#EF8E3B' }, red: { label: 'Merah', hex: '#DE3636' }, pink: { label: 'Pink', hex: '#FC8395' }, purple: { label: 'Ungu', hex: '#8758C7' }, brown: { label: 'Coklat', hex: '#7A5236' }, beige: { label: 'Beige', hex: '#DFC9A6' } });
   const PETG = Object.freeze(['PETG']), PLA = Object.freeze(['PLA']), BOTH_MATERIALS = Object.freeze(['PLA', 'PETG']), NO_MATERIALS = Object.freeze([]);
+  const PLA_COLORS = new Set(['pink', 'purple', 'brown', 'beige']);
+  const BOTH_COLORS = new Set(['white', 'black']);
   const FONTS = Object.freeze({ nunito: 'Nunito ExtraBold', bungee: 'Bungee', dynapuff: 'DynaPuff Bold' });
   const MODES = Object.freeze({ solid: { label: 'Solid', pitch: 24 }, flexi: { label: 'Flexi', pitch: 33 }, compact: { label: 'Flexi compact', pitch: 26.5 } });
   const DEFAULT_SYMBOL = 'symbol-love';
   const STRAP_NOTICE = 'Sudah termasuk tali gantungan. Warna tali dipilih Cetakin sesuai stok dan tidak dapat dikustom.';
   const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
   const choose = (object, key, fallback) => own(object, key) ? key : fallback;
-  function colorMaterials(color) { return !own(COLORS, color) ? NO_MATERIALS : color === 'white' ? BOTH_MATERIALS : color === 'pink' ? PLA : PETG; }
+  function colorMaterials(color) { return !own(COLORS, color) ? NO_MATERIALS : BOTH_COLORS.has(color) ? BOTH_MATERIALS : PLA_COLORS.has(color) ? PLA : PETG; }
   function compatibleColors(cap, ink) { return colorMaterials(cap).some((material) => colorMaterials(ink).includes(material)); }
-  function keyMaterial(key) { return !compatibleColors(key.cap, key.ink) ? null : key.cap === 'pink' || key.ink === 'pink' ? 'PLA' : 'PETG'; }
-  function baseMaterial(color) { return !own(COLORS, color) ? null : color === 'pink' ? 'PLA' : 'PETG'; }
+  function keyMaterial(key) { return !compatibleColors(key.cap, key.ink) ? null : PLA_COLORS.has(key.cap) || PLA_COLORS.has(key.ink) ? 'PLA' : 'PETG'; }
+  function baseMaterial(color) { return !own(COLORS, color) ? null : PLA_COLORS.has(color) ? 'PLA' : 'PETG'; }
   const rupiah = (amount) => `Rp${new Intl.NumberFormat('id-ID').format(amount)}`;
   const escape = (text) => String(text).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const makeKey = (value = '') => ({ type: 'letter', value, cap: 'white', ink: 'black' });
@@ -45,7 +47,7 @@
       if (key.type === 'letter' && !/^[A-Z1-9]$/.test(key.value)) errors.push(`Isi tombol ${i + 1} dengan huruf A–Z, angka 1–9, atau simbol.`);
       if (key.type === 'emoji' && !own(assets.emojis, key.value)) errors.push(`Pilih simbol yang tersedia untuk tombol ${i + 1}. Emoji versi lama sudah tidak digunakan.`);
       if (key.type === 'emoji' && key.cap === key.ink) errors.push(`Warna keycap dan simbol pada tombol ${i + 1} harus berbeda agar simbol inlay terlihat.`);
-      if (!compatibleColors(key.cap, key.ink)) errors.push(`Warna keycap dan ${inkName(key)} pada tombol ${i + 1} harus tersedia dalam bahan yang sama. Pink hanya dapat dipadukan dengan putih atau pink (PLA).`);
+      if (!compatibleColors(key.cap, key.ink)) errors.push(`Warna keycap dan ${inkName(key)} pada tombol ${i + 1} harus tersedia dalam bahan yang sama. Warna khusus PLA (pink, ungu, coklat, beige) hanya dapat dipadukan sesama PLA, putih, atau hitam.`);
     });
     const pitch = layout(state).pitch;
     for (let i = 0; i < state.keys.length - 1; i++) {
