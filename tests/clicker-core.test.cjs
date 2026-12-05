@@ -26,7 +26,7 @@ test('missing letters and unsupported zero cannot be ordered; single-color raise
   const s = letters(1); s.keys[0].ink = s.keys[0].cap; assert.deepEqual(C.validate(s), []); assert.ok(C.preview(s).includes('stroke-opacity=".2"'));
 });
 test('inset symbols fit beside one another on every base', () => {
-  for (const shape of Object.keys(C.assets.bases)) for (const mode of Object.keys(C.MODES)) {
+  for (const shape of Object.keys(C.assets.bases)) for (const mode of C.availableModes(shape, 2)) {
     const s = C.normalize({ ...letters(2), shape, mode, keys: ['symbol-paw', 'symbol-robot'].map((value) => symbolKey(value)) });
     assert.deepEqual(C.validate(s), [], `${shape}/${mode}`);
     assert.ok(C.layout(s).pitch + C.assets.keycap.bounds[1] - C.assets.keycap.bounds[3] >= 1);
@@ -68,12 +68,28 @@ test('preview scales from one to seven keys and includes the actual selected cha
   const s = C.defaults(); assert.ok(C.preview(s).includes(C.assets.emojis['symbol-love'].outline));
 });
 
-test('six base shapes use the spacing and profiles of their CAD models', () => {
-  assert.deepEqual(Object.keys(C.assets.bases), ['round', 'hex', 'gear', 'feet', 'love', 'flower']);
+test('nine base shapes use the spacing and profiles of their CAD models', () => {
+  assert.deepEqual(Object.keys(C.assets.bases), ['round', 'hex', 'gear', 'feet', 'love', 'flower', 'biscuit', 'toast', 'bubble']);
+  const expectedPitches = {
+    round: { solid: 24, flexi: 33, compact: 26.5 },
+    hex: { solid: 24, flexi: 33, compact: 26.5 },
+    gear: { solid: 24, flexi: 33, compact: 26.5 },
+    feet: { solid: 24, flexi: 33, compact: 26.5 },
+    love: { solid: 44, flexi: 44, compact: 32.5 },
+    flower: { solid: 44, flexi: 44, compact: 32.5 },
+    biscuit: { solid: 24, compact: 31.5 },
+    toast: { solid: 27, compact: 32 },
+    bubble: { solid: 24.8, compact: 27.6 },
+  };
   for (const [shape, base] of Object.entries(C.assets.bases)) {
-    const expected = ['love', 'flower'].includes(shape) ? [44, 44, 32.5] : [24, 33, 26.5];
-    assert.deepEqual(['solid', 'flexi', 'compact'].map((mode) => base.profiles[mode].pitch), expected, shape);
-    for (const mode of Object.keys(C.MODES)) {
+    const modes = C.availableModes(shape, 2);
+    assert.deepEqual(modes, Object.keys(expectedPitches[shape]), shape);
+    assert.deepEqual(
+      Object.fromEntries(modes.map((mode) => [mode, base.profiles[mode].pitch])),
+      expectedPitches[shape],
+      shape
+    );
+    for (const mode of modes) {
       const state = C.normalize({ ...letters(2), shape, mode });
       assert.equal(C.layout(state), base.profiles[mode]);
       assert.ok(C.preview(state).includes(`translate(0,${base.profiles[mode].pitch})`));
@@ -83,7 +99,7 @@ test('six base shapes use the spacing and profiles of their CAD models', () => {
 
 test('connected CAD eyelets and the metal ring fit the preview for every shape, mode and count', () => {
   for (const [shape, base] of Object.entries(C.assets.bases)) {
-    for (const mode of Object.keys(C.MODES)) {
+    for (const mode of C.availableModes(shape, 2)) {
       for (let count = mode === 'solid' ? 1 : 2; count <= 7; count++) {
         const state = C.normalize({ ...letters(count), shape, mode });
         const profile = C.layout(state);
@@ -137,11 +153,49 @@ test('keycap dimensions, icons and all fitted glyphs follow the reference body',
 });
 
 test('new base spacing accepts adjacent characters and survives sharing and WhatsApp', () => {
-  for (const shape of ['love', 'flower']) for (const mode of Object.keys(C.MODES)) {
+  for (const shape of ['love', 'flower', 'biscuit', 'toast', 'bubble']) for (const mode of C.availableModes(shape, 2)) {
     const state = C.normalize({ ...letters(2), shape, mode, keys: ['symbol-ghost', 'symbol-robot'].map((value) => symbolKey(value)) });
     assert.deepEqual(C.validate(state), [], `${shape}/${mode}`);
     assert.deepEqual(C.decode(C.encode(state)), state);
     assert.ok(C.message(state).includes(`${C.MODES[mode].label} - ${C.assets.bases[shape].label}`));
+  }
+});
+
+test('Seri Cafe bases support Solid and Flexi compact only, normalize flexi safely, and render without solid spine overflow', () => {
+  const cafeShapes = [
+    ['biscuit', 'Biskuit Gelombang', 24, 31.5],
+    ['toast', 'Roti Toast', 27, 32],
+    ['bubble', 'Cokelat Bubble', 24.8, 27.6],
+  ];
+  for (const [shape, label, solidPitch, compactPitch] of cafeShapes) {
+    assert.equal(C.assets.bases[shape].label, label);
+    assert.equal(C.assets.bases[shape].series, 'Seri Cafe');
+    assert.deepEqual(C.availableModes(shape, 1), ['solid']);
+    assert.deepEqual(C.availableModes(shape, 4), ['solid', 'compact']);
+    assert.equal(C.supportsMode(shape, 'flexi', 4), false);
+
+    const normalized = C.normalize({ ...letters(4), shape, mode: 'flexi', base: 'beige' });
+    assert.equal(normalized.mode, 'compact');
+    assert.equal(C.layout(normalized).pitch, compactPitch);
+    assert.deepEqual(C.validate(normalized), []);
+
+    const solid = C.normalize({
+      ...letters(4),
+      shape,
+      mode: 'solid',
+      base: 'brown',
+      keys: [...'CAFE'].map((value) => ({ type: 'letter', value, cap: 'beige', ink: 'brown' })),
+    });
+    assert.equal(C.layout(solid).pitch, solidPitch);
+    assert.equal(C.layout(solid).spineWidth, 0);
+    assert.ok(!C.preview(solid).includes('<rect '));
+    assert.deepEqual(C.decode(C.encode(solid)), solid);
+    assert.ok(C.message(solid).includes(`Base: Solid - ${label}`));
+
+    const rawUnsupported = { ...solid, mode: 'flexi' };
+    assert.ok(C.validate(rawUnsupported).some((err) => err.includes('Solid atau Flexi compact')));
+    assert.throws(() => C.message(rawUnsupported));
+    assert.doesNotThrow(() => C.preview(rawUnsupported));
   }
 });
 

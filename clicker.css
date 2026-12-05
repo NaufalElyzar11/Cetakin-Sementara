@@ -173,13 +173,12 @@
 }
 
 .svg-key {
-  cursor: pointer;
-  outline: none
+  cursor: pointer
 }
 
-.svg-key:focus>rect:first-child {
-  stroke: #a44500;
-  stroke-width: 1.2
+.svg-key:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px
 }
 
 .svg-key:hover {
@@ -756,6 +755,19 @@ summary {
   margin-top: auto
 }
 
+.mode-options button:disabled {
+  opacity: 1;
+  background: #edf0ec;
+  border-style: dashed;
+  color: #4d5963;
+  cursor: not-allowed
+}
+
+.mode-options button:disabled span,
+.mode-options button:disabled small {
+  color: #4d5963
+}
+
 .shape-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -767,15 +779,28 @@ summary {
   border: 1px solid #dce0dd;
   border-radius: 8px;
   background: #fff;
-  padding: 11px 3px 9px;
+  padding: 11px 4px 9px;
   font-size: 9px;
-  font-weight: 600
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 76px
 }
 
 .shape-options img {
   height: 40px;
   width: 40px;
   margin: 0 auto 8px
+}
+
+.shape-series {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 500;
+  color: #53606a
 }
 
 .font-options {
@@ -1344,6 +1369,10 @@ summary {
   }
 
   .shape-options button {
+    font-size: 8px
+  }
+
+  .shape-series {
     font-size: 8px
   }
 

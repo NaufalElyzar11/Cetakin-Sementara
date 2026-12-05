@@ -42,7 +42,7 @@
     }
   }
   $('count-options').innerHTML = Object.entries(C.PRICES).map(([count, price]) => `<button type="button" data-count="${count}" aria-label="${count} tombol, ${C.rupiah(price)}" aria-pressed="false"><b>${count}</b><small>${price / 1000}k</small></button>`).join('');
-  $('shape-options').innerHTML = Object.entries(C.assets.bases).map(([key, base]) => `<button type="button" data-shape="${key}" aria-pressed="false"><img src="./assets/clicker/base-${key}.svg" alt="" width="40" height="40"><span>${base.label}</span></button>`).join('');
+  $('shape-options').innerHTML = Object.entries(C.assets.bases).map(([key, base]) => `<button type="button" data-shape="${key}" aria-pressed="false"><img src="./assets/clicker/base-${key}.svg" alt="" width="40" height="40"><span>${C.escape(base.label)}</span>${base.series ? `<small class="shape-series">${C.escape(base.series)}</small>` : ''}</button>`).join('');
   $('emoji-options').innerHTML = Object.entries(C.assets.emojis).map(([key, emoji]) => `<button type="button" data-emoji="${key}" aria-pressed="false"><img src="./assets/clicker/${key}.svg" alt="" width="42" height="42"><span>${emoji.label}</span></button>`).join('');
   $('font-options').innerHTML = Object.entries(C.FONTS).map(([key, label]) => `<button type="button" data-font="${key}" aria-pressed="false"><b class="font-${key}">AB</b><span>${label.replace(' ExtraBold', '').replace(' Bold', '')}</span></button>`).join('');
   $('price-list').innerHTML = Object.entries(C.PRICES).map(([count, amount]) => `<div><span>${count} tombol</span><b>${C.rupiah(amount)}</b></div>`).join('');
@@ -92,8 +92,23 @@
     $('cap-color-label').textContent = C.COLORS[key.cap].label;
     $('ink-color-label').textContent = C.COLORS[key.ink].label;
     $('base-color-label').textContent = C.COLORS[state.base].label;
+    const activeBase = C.assets.bases[state.shape];
     document.querySelectorAll('[data-count]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.count) === state.keys.length)));
-    document.querySelectorAll('[data-mode]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)); b.disabled = state.keys.length === 1 && b.dataset.mode !== 'solid'; });
+    document.querySelectorAll('[data-mode]').forEach((b) => {
+      const mode = b.dataset.mode;
+      const supported = C.supportsMode(state.shape, mode, state.keys.length);
+      const reason = state.keys.length === 1 && mode !== 'solid'
+        ? 'Untuk satu tombol, gunakan Solid.'
+        : !supported
+          ? `${activeBase.label} tersedia dalam Solid dan Flexi compact.`
+          : '';
+      b.setAttribute('aria-pressed', String(mode === state.mode));
+      b.disabled = !supported;
+      b.title = reason;
+    });
+    $('base-help').textContent = !C.supportsMode(state.shape, 'flexi', 2)
+      ? `${activeBase.label} (${activeBase.series || 'seri ini'}) tersedia dalam Solid (1-7 tombol) dan Flexi compact (2-7 tombol). Flexi bergerak pada sendinya; bahan cetaknya tetap kaku.`
+      : 'Flexi bergerak pada sendinya; bahan cetaknya tetap kaku. Untuk satu tombol, gunakan Solid.';
     document.querySelectorAll('[data-shape]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shape === state.shape)));
     document.querySelectorAll('[data-font]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.font === state.font)));
     document.querySelectorAll('[data-key-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.keyType === key.type)));
@@ -132,8 +147,15 @@
       if (count === 1) state.mode = 'solid';
       $('quick-text').value = '';
     } else if (data.slot !== undefined) active = Number(data.slot);
-    else if (data.mode) state.mode = data.mode;
-    else if (data.shape) state.shape = data.shape;
+    else if (data.mode && C.supportsMode(state.shape, data.mode, state.keys.length)) state.mode = data.mode;
+    else if (data.shape) {
+      state.shape = data.shape;
+      if (!C.supportsMode(state.shape, state.mode, state.keys.length)) {
+        const fallback = state.mode === 'flexi' && C.supportsMode(state.shape, 'compact', state.keys.length) ? 'compact' : 'solid';
+        state.mode = fallback;
+        announce(`${C.assets.bases[state.shape].label} tersedia dalam Solid dan Flexi compact. Jenis base dialihkan ke ${C.MODES[fallback].label}.`);
+      }
+    }
     else if (data.font) state.font = data.font;
     else if (data.keyType) { key.type = data.keyType; key.value = data.keyType === 'emoji' ? C.DEFAULT_SYMBOL : ''; $('quick-text').value = ''; }
     else if (data.emoji) key.value = data.emoji;

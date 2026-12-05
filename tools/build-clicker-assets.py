@@ -6,14 +6,25 @@ Does not run the CAD builders or modify their outputs.
 from pathlib import Path
 import importlib.util
 import json
+import os
 import sys
 import shutil
 
 sys.dont_write_bytecode = True
 SITE = Path(__file__).resolve().parents[1]
-CAD = SITE.parent / 'Model 3D/Free/Ai'
+CAD_CANDIDATES = [
+    *(Path(p) for p in [os.environ.get('CLICKER_CAD_DIR')] if p),
+    SITE.parent / '3D Print/Model 3D/Free/Ai',
+    SITE.parent / 'Model 3D/Free/Ai',
+]
+CAD = next((path for path in CAD_CANDIDATES if path.is_dir()), CAD_CANDIDATES[-1])
 sys.path.insert(0, str(CAD / '.cad_tools'))
+sys.path.insert(0, str(CAD / 'tools/keycaps'))
 sys.path.insert(0, str(CAD / 'models/keycaps'))
+
+
+def first_existing(*paths):
+    return next((p for p in paths if p.exists()), paths[0])
 
 
 def module(name, path):
@@ -25,17 +36,24 @@ def module(name, path):
 
 engine = module('base_mesh_engine', CAD / 'models/bases/clicker_bases/mesh_engine.py')
 sys.modules['mesh_engine'] = engine
-symbols = module('symbol_contours', CAD / 'models/keycaps/clicker_keycaps_simbol_2_warna/glyphs.py')
+symbols = module('symbol_contours', first_existing(
+    CAD / 'models/keycaps/simbol/glyphs.py',
+    CAD / 'models/keycaps/clicker_keycaps_simbol_2_warna/glyphs.py',
+))
 bases = module('base_contours', CAD / 'models/bases/clicker_bases_2_7_huruf/base_geometry.py')
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 import keycap_template as template_geometry
 import reference_font_builder as font_builder
-font_geometry = module('font_contours', CAD / 'models/keycaps/clicker_keycaps_alphanumeric_2_font/mesh_font_tools.py')
+font_geometry = module('font_contours', first_existing(
+    CAD / 'tools/keycaps/mesh_font_tools.py',
+    CAD / 'models/keycaps/clicker_keycaps_alphanumeric_2_font/mesh_font_tools.py',
+))
 
 # Import contour-only entry points; none of their build/main functions run.
 love = module('love_contours', CAD / 'models/bases/clicker_bases_love_bunga/build_love_bunga.py')
 compact_love = module('compact_love_contours', CAD / 'models/bases/clicker_bases_love_bunga_flexi_compact_2_7/build_compact_love_bunga.py')
+cafe = module('cafe_contours', CAD / 'models/bases/clicker_bases_seri_cafe/build_seri_cafe.py')
 
 
 def path(shape):
@@ -94,10 +112,14 @@ def profile(outline, pitch, spine_width=22):
             'eyeletOverlap': round(outline.intersection(ear).area, 3), 'headComponents': 1}
 
 
-def export_base(key, design, profiles):
+def export_base(key, design, profiles, series=None):
     item = {'label': design['label'], 'slug': design['slug'],
-            'path': profiles['solid']['path'], 'flexi': profiles['flexi']['path'],
+            'path': profiles['solid']['path'],
             'compact': profiles['compact']['path'], 'profiles': profiles}
+    if 'flexi' in profiles:
+        item['flexi'] = profiles['flexi']['path']
+    if series:
+        item['series'] = series
     data['bases'][key] = item
     xmin, ymin, xmax, ymax = design['outline'].bounds
     padding = 3
@@ -126,6 +148,18 @@ for key, single, design, compact in zip(['love', 'flower'], love.designs(), love
         'compact': profile(compact['outline'], 32.5),
     })
 
+# Seri Cafe provides single/solid (overlapping body, no spine) and flexi compact only.
+def compact_contour(shape):
+    return shape.simplify(0.02, preserve_topology=True) if len(shape.exterior.coords) > 400 else shape
+
+for key, design in zip(['biscuit', 'toast', 'bubble'], cafe.designs()):
+    solid_outline = compact_contour(design['outline'])
+    flexi_outline = compact_contour(design['flexi_outline'])
+    export_base(key, {**design, 'outline': solid_outline}, {
+        'solid': profile(solid_outline, design['solid_pitch'], 0),
+        'compact': profile(flexi_outline, design['flexi_pitch']),
+    }, series='Seri Cafe')
+
 # Convert the actual fonts to paths, so exported PNGs use the same lettering
 # even when the browser cannot load font resources inside an SVG image.
 from fontTools.ttLib import TTFont
@@ -137,7 +171,10 @@ font_specs = [
     ('dynapuff', 'clicker_keycaps_cute_dynapuff_2_warna', 'DynaPuff-VF.ttf', 'DynaPuff-OFL.txt', 700),
 ]
 for key, package, filename, license_name, weight in font_specs:
-    folder = CAD / 'models/keycaps' / package / 'FONTS'
+    folder = first_existing(
+        CAD / 'models/keycaps/font/FONTS',
+        CAD / 'models/keycaps' / package / 'FONTS',
+    )
     font = TTFont(folder / filename)
     if weight:
         font = instantiateVariableFont(font, {'wght': weight})

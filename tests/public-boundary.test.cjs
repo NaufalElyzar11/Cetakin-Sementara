@@ -25,7 +25,7 @@ test('HTTP only exposes public storefront files and keeps API routes available',
     '/', '/robotika.html', '/produk.html?id=01-044', '/clicker.html', '/projek.html', '/cetak-3d.html',
     '/cetak-3d.js', '/cetak-3d-core.js', '/cetak-3d-viewer.js', '/cetak-3d-worker.js', '/kits.js', '/sitemap.xml', '/robots.txt', '/assets/og/og-beranda.jpg', '/assets/foto/daftar-harga-cetak-3d.webp',
     '/panduan.html', '/panduan/hc-sr04.html', '/admin', '/admin.js', '/admin-table-core.js', '/finance-core.js',
-    '/assets/clicker/Bungee-Regular.ttf', '/assets/projek/aac-result-720.webp', '/data/products-demo.csv',
+    '/assets/clicker/Bungee-Regular.ttf', '/assets/clicker/base-biscuit.svg', '/assets/clicker/base-toast.svg', '/assets/clicker/base-bubble.svg', '/assets/projek/aac-result-720.webp', '/data/products-demo.csv',
     '/api/health', '/api/index.js/health'
   ]) {
     assert.equal(await status(path), 200, path);

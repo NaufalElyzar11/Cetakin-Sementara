@@ -23,9 +23,15 @@
   const rupiah = (amount) => `Rp${new Intl.NumberFormat('id-ID').format(amount)}`;
   const escape = (text) => String(text).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const makeKey = (value = '') => ({ type: 'letter', value, cap: 'white', ink: 'black' });
+  function availableModes(shape, count = 2) {
+    if (!own(assets.bases, shape) || count === 1) return ['solid'];
+    return Object.keys(MODES).filter((mode) => own(assets.bases[shape].profiles, mode));
+  }
+  function supportsMode(shape, mode, count = 2) { return availableModes(shape, count).includes(mode); }
   function layout(state) {
     const profiles = assets.bases[state.shape].profiles;
-    return state.keys.length === 1 ? profiles.single || profiles.solid : profiles[state.mode];
+    if (state.keys.length === 1) return profiles.single || profiles.solid;
+    return profiles[state.mode] || profiles.compact || profiles.solid;
   }
   function defaults() {
     return { mode: 'compact', shape: 'round', base: 'blue', font: 'dynapuff', quantity: 1, note: '', keys: [...'ANA'].map(makeKey).concat({ ...makeKey(DEFAULT_SYMBOL), type: 'emoji', ink: 'orange' }) };
@@ -39,10 +45,21 @@
       return { type, value: type === 'emoji' ? choose(assets.emojis, key.value, '') : (/^[A-Z1-9]$/.test(value) ? value : ''), cap: choose(COLORS, key.cap, 'white'), ink: choose(COLORS, key.ink, 'black') };
     });
     const quantity = Number(input.quantity);
-    return { keys, mode: keys.length === 1 ? 'solid' : choose(MODES, input.mode, 'solid'), shape: choose(assets.bases, input.shape, 'round'), base: choose(COLORS, input.base, 'blue'), font: choose(FONTS, input.font, 'nunito'), quantity: Number.isInteger(quantity) && quantity >= 1 && quantity <= 99 ? quantity : 1, note: String(input.note || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, 300) };
+    const shape = choose(assets.bases, input.shape, 'round');
+    const requestedMode = keys.length === 1 ? 'solid' : choose(MODES, input.mode, 'solid');
+    const mode = supportsMode(shape, requestedMode, keys.length)
+      ? requestedMode
+      : requestedMode === 'flexi' && supportsMode(shape, 'compact', keys.length)
+        ? 'compact'
+        : 'solid';
+    return { keys, mode, shape, base: choose(COLORS, input.base, 'blue'), font: choose(FONTS, input.font, 'nunito'), quantity: Number.isInteger(quantity) && quantity >= 1 && quantity <= 99 ? quantity : 1, note: String(input.note || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, 300) };
   }
   function validate(state) {
     const errors = [];
+    if (!supportsMode(state.shape, state.mode, state.keys.length)) {
+      const allowed = availableModes(state.shape, state.keys.length).map((mode) => MODES[mode].label).join(' atau ');
+      errors.push(`Jenis base ${MODES[state.mode]?.label || state.mode} belum tersedia untuk bentuk ${assets.bases[state.shape].label}. Pilih ${allowed}.`);
+    }
     state.keys.forEach((key, i) => {
       if (key.type === 'letter' && !/^[A-Z1-9]$/.test(key.value)) errors.push(`Isi tombol ${i + 1} dengan huruf A–Z, angka 1–9, atau simbol.`);
       if (key.type === 'emoji' && !own(assets.emojis, key.value)) errors.push(`Pilih simbol yang tersedia untuk tombol ${i + 1}. Emoji versi lama sudah tidak digunakan.`);
@@ -103,11 +120,21 @@
   }
   function preview(state) {
     const profile = layout(state), pitch = profile.pitch, last = (state.keys.length - 1) * pitch, color = COLORS[state.base].hex;
+    const isSolid = state.mode === 'solid';
     // The first housing already includes a connected, hollow CAD eyelet.
-    const base = state.keys.map((_, i) => `<g transform="translate(0,${i * pitch})"><path d="${i === 0 ? profile.head : profile.path}" fill="${color}" stroke="#17212b" stroke-opacity=".25" stroke-width=".45"/></g>`).join('');
-    const join = state.keys.slice(1).map((_, i) => state.mode === 'solid'
-      ? `<rect x="${-profile.spineWidth / 2}" y="${i * pitch}" width="${profile.spineWidth}" height="${pitch}" fill="${color}"/>`
+    const baseFill = state.keys.map((_, i) => `<g transform="translate(0,${i * pitch})"><path d="${i === 0 ? profile.head : profile.path}" fill="${color}"/></g>`).join('');
+    const baseStroke = isSolid
+      ? state.keys.map((_, i) => `<g transform="translate(0,${i * pitch})"><path d="${i === 0 ? profile.head : profile.path}" fill="${color}" stroke="#17212b" stroke-opacity=".25" stroke-width=".9" stroke-linejoin="round"/></g>`).join('')
+      : state.keys.map((_, i) => `<g transform="translate(0,${i * pitch})"><path d="${i === 0 ? profile.head : profile.path}" fill="${color}" stroke="#17212b" stroke-opacity=".25" stroke-width=".45"/></g>`).join('');
+    const join = state.keys.slice(1).map((_, i) => isSolid
+      ? (profile.spineWidth ? `<rect x="${-profile.spineWidth / 2}" y="${i * pitch}" width="${profile.spineWidth}" height="${pitch}" fill="${color}"/>` : '')
       : `<g><rect x="-3.5" y="${i * pitch + 9}" width="7" height="${pitch - 18}" rx="3.5" fill="${color}"/><ellipse cx="0" cy="${i * pitch + pitch / 2}" rx="4.8" ry="3.5" fill="${color}" stroke="#17212b" stroke-opacity=".3" stroke-width=".5"/><circle cx="0" cy="${i * pitch + pitch / 2}" r="1.2" fill="#17212b" fill-opacity=".35"/></g>`).join('');
+    const joinStroke = isSolid && profile.spineWidth
+      ? state.keys.slice(1).map((_, i) => `<rect x="${-profile.spineWidth / 2}" y="${i * pitch}" width="${profile.spineWidth}" height="${pitch}" fill="${color}" stroke="#17212b" stroke-opacity=".25" stroke-width=".9"/>`).join('')
+      : '';
+    // Paint solid exterior strokes behind fills so overlapping modules merge into one body.
+    const base = isSolid ? `${baseStroke}${joinStroke}${join}${baseFill}` : `${join}${baseStroke}`;
+    const shadow = `${join}${baseFill}`;
     const feet = state.shape === 'feet' ? `<g fill="${color}" stroke="#17212b" stroke-opacity=".2" stroke-width=".4"><ellipse cx="-7" cy="${last + 16}" rx="5.4" ry="5.8"/><ellipse cx="7" cy="${last + 16}" rx="5.4" ry="5.8"/></g>` : '';
     const keys = state.keys.map((key, i) => `<g data-key-index="${i}" role="button" tabindex="0" aria-label="Edit tombol ${i + 1}: ${escape(describe(key))}" transform="translate(0,${i * pitch})" class="svg-key">${keyGraphic(key, state.font)}</g>`).join('');
     const ringY = profile.eyelet[1] - 8;
@@ -116,7 +143,7 @@
     const keyBottom = tail.type === 'emoji' && own(assets.emojis, tail.value) ? Math.max(-assets.keycap.bounds[1], -assets.emojis[tail.value].bounds[1]) : -assets.keycap.bounds[1];
     const bottom = last + Math.max(-profile.bounds[1], keyBottom, state.shape === 'feet' ? 21.8 : 0) + 7;
     const left = Math.min(-34, profile.bounds[0] - 8), right = Math.max(34, profile.bounds[2] + 8);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${right - left} ${bottom - top}" class="clicker-svg" fill-rule="evenodd" aria-label="Ilustrasi susunan ${escape(state.keys.map(describe).join(', '))}"><title>Clicker custom Cetakin, urutan dari gantungan ke bawah</title><g data-part="keyring"><circle cx="0" cy="${ringY}" r="9" fill="none" stroke="#8b969e" stroke-width="1.6"/><circle cx="0" cy="${ringY}" r="7.5" fill="none" stroke="#d0d7db" stroke-width=".7"/></g><g transform="translate(0,1.8)" opacity=".15">${join}${base}${feet}</g>${join}${base}${feet}${keys}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${right - left} ${bottom - top}" class="clicker-svg" fill-rule="evenodd" aria-label="Ilustrasi susunan ${escape(state.keys.map(describe).join(', '))}"><title>Clicker custom Cetakin, urutan dari gantungan ke bawah</title><g data-part="keyring"><circle cx="0" cy="${ringY}" r="9" fill="none" stroke="#8b969e" stroke-width="1.6"/><circle cx="0" cy="${ringY}" r="7.5" fill="none" stroke="#d0d7db" stroke-width=".7"/></g><g transform="translate(0,1.8)" opacity=".15">${shadow}${feet}</g>${base}${feet}${keys}</svg>`;
   }
-  return { PRICES, COLORS, FONTS, MODES, DEFAULT_SYMBOL, STRAP_NOTICE, assets, defaults, makeKey, normalize, layout, validate, price, describe, inkName, colorMaterials, compatibleColors, keyMaterial, baseMaterial, encode, decode, designUrl, message, keyGraphic, preview, rupiah, escape };
+  return { PRICES, COLORS, FONTS, MODES, DEFAULT_SYMBOL, STRAP_NOTICE, assets, defaults, makeKey, normalize, availableModes, supportsMode, layout, validate, price, describe, inkName, colorMaterials, compatibleColors, keyMaterial, baseMaterial, encode, decode, designUrl, message, keyGraphic, preview, rupiah, escape };
 });
