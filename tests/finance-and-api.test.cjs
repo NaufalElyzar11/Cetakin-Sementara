@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const finance = require('../finance-core.js');
+const catalogCore = require('../catalog-core.js');
 const { server } = require('../server.js');
 
 test('Kalkulator HPP Jasa 3D Print sesuai dengan baseline Excel (Bracket 4 pcs, 180g+20g, 6 jam, layer 0.20mm)', () => {
@@ -140,7 +141,7 @@ test('API Server: Role Guard, CRUD Katalog, Keuangan 2 Divisi, dan Rekonsiliasi 
     assert.ok(!csvText.includes('cost_price')); // HPP tidak boleh bocor ke publik
     const publicCatalog = await (await fetch(`${base}/api/catalog`)).json();
     assert.ok(publicCatalog.products.length > 0);
-    const publicFields = new Set('id type name category origin price stock image_url description material dimensions weight_grams active featured updated_at group'.split(' '));
+    const publicFields = new Set('id type name category origin price stock unit image_url description material dimensions weight_grams active featured updated_at group'.split(' '));
     for (const product of publicCatalog.products) {
       assert.ok(Object.keys(product).every((key) => publicFields.has(key)));
       assert.equal(product.active, true);
@@ -312,6 +313,136 @@ test('API Server: Role Guard, CRUD Katalog, Keuangan 2 Divisi, dan Rekonsiliasi 
     const item2 = catCheck1.products.find((p) => p.id === testId2);
     assert.equal(item1.stock, 20 - 3); // 17
     assert.equal(item2.stock, 15 - 2); // 13
+
+    // 7. Produk kabel per meter dengan stok & penjualan desimal (mis. 1.5 m, 0.5 m, 0.3 m)
+    const cableId = 'test-robo-kabel-' + Date.now();
+    const createCableRes = await fetch(`${base}/api/admin/catalog`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminRoboAuth.token}`
+      },
+      body: JSON.stringify({
+        id: cableId,
+        type: 'robotika',
+        name: 'Kabel AWG 22 Merah',
+        category: 'Kabel',
+        price: 5000,
+        cost_price: 2750,
+        unit: 'm',
+        stock: 10.5
+      })
+    });
+    assert.equal(createCableRes.status, 201);
+    const createdCable = await createCableRes.json();
+    assert.equal(createdCable.product.unit, 'm');
+    assert.equal(createdCable.product.stock, 10.5);
+
+    // Pastikan /api/catalog?format=csv dapat diparse bersih oleh catalog-core.js dengan stok desimal
+    const csvWithCable = await (await fetch(`${base}/api/catalog?format=csv`)).text();
+    const parsedPublic = catalogCore.productsFromCSV(csvWithCable);
+    const publicCable = parsedPublic.find((p) => p.id === cableId);
+    assert.ok(publicCable);
+    assert.equal(publicCable.unit, 'm');
+    assert.equal(publicCable.stock, 10.5);
+
+    // Pesanan 1.5 meter kabel -> stok berkurang 10.5 - 1.5 = 9
+    const cableOrderRes = await fetch(`${base}/api/finance/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminRoboAuth.token}`
+      },
+      body: JSON.stringify({
+        unit: 'robotika',
+        date: '2026-12-04',
+        customer: 'Pembeli Kabel',
+        items: [
+          {
+            productId: cableId,
+            productName: 'Kabel AWG 22 Merah',
+            quantity: 1.5,
+            unit: 'm',
+            price: 5000,
+            hpp: 2750
+          }
+        ],
+        netBill: 7500,
+        initialHpp: 4125,
+        status: 'Selesai',
+        deductStock: true,
+        autoRecordPayment: false
+      })
+    });
+    assert.equal(cableOrderRes.status, 201);
+    const cableOrderData = await cableOrderRes.json();
+    assert.equal(cableOrderData.order.quantity, 1.5);
+    assert.equal(cableOrderData.order.items[0].quantity, 1.5);
+    assert.equal(cableOrderData.order.items[0].unit, 'm');
+    assert.match(cableOrderData.order.productName, /1,5 m/);
+
+    // Pesanan kedua 0.3 meter -> stok berkurang 9 - 0.3 = 8.7 (tanpa floating-point drift)
+    const cableOrder2Res = await fetch(`${base}/api/finance/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminRoboAuth.token}`
+      },
+      body: JSON.stringify({
+        unit: 'robotika',
+        date: '2026-12-04',
+        customer: 'Pembeli Kabel 2',
+        items: [
+          {
+            productId: cableId,
+            productName: 'Kabel AWG 22 Merah',
+            quantity: 0.3,
+            unit: 'm',
+            price: 5000,
+            hpp: 2750
+          }
+        ],
+        netBill: 1500,
+        initialHpp: 825,
+        status: 'Selesai',
+        deductStock: true,
+        autoRecordPayment: false
+      })
+    });
+    assert.equal(cableOrder2Res.status, 201);
+    const cableOrder2Data = await cableOrder2Res.json();
+
+    const catAfterCable = await (await fetch(`${base}/api/admin/catalog`, {
+      headers: { Authorization: `Bearer ${adminRoboAuth.token}` }
+    })).json();
+    const updatedCable = catAfterCable.products.find((p) => p.id === cableId);
+    assert.equal(updatedCable.stock, 8.7);
+
+    // Update stok memakai format koma Indonesia ('12,5') tetap tersimpan 12.5
+    const commaUpdateRes = await fetch(`${base}/api/admin/catalog/${encodeURIComponent(cableId)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminRoboAuth.token}`
+      },
+      body: JSON.stringify({ stock: '12,5' })
+    });
+    assert.equal(commaUpdateRes.status, 200);
+    assert.equal((await commaUpdateRes.json()).product.stock, 12.5);
+
+    // Bersihkan data tes kabel agar idempotent
+    for (const ordId of [cableOrderData?.order?.id, cableOrder2Data?.order?.id]) {
+      if (ordId) {
+        await fetch(`${base}/api/finance/orders/${encodeURIComponent(ordId)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${adminRoboAuth.token}` }
+        });
+      }
+    }
+    await fetch(`${base}/api/admin/catalog/${encodeURIComponent(cableId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminRoboAuth.token}` }
+    });
 
     // Bersihkan data tes agar idempotent
     if (multiOrderData?.order?.id) {

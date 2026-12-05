@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f7f4">
   <title>Jasa Print 3D Banjarbaru mulai Rp400/gram | Cetakin</title>
-  <meta name="description" content="Jasa cetak 3D di Banjarbaru dengan bahan PLA &amp; PETG. Harga mulai Rp400/gram sesuai ketebalan layer. Hitung kisaran harga, kirim file STL/3MF, ambil di workshop atau kirim.">
+  <meta name="description" content="Jasa cetak 3D di Banjarbaru dengan bahan PLA &amp; PETG. Harga mulai Rp400/gram sesuai ketebalan layer. Cek harga otomatis dari file STL/3MF, ambil di workshop atau kirim.">
   <link rel="canonical" href="https://www.cetak-in.my.id/cetak-3d.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cetakin">
   <meta property="og:locale" content="id_ID">
   <meta property="og:title" content="Jasa Print 3D Banjarbaru mulai Rp400/gram | Cetakin">
-  <meta property="og:description" content="Jasa cetak 3D di Banjarbaru dengan bahan PLA &amp; PETG. Harga mulai Rp400/gram sesuai ketebalan layer. Hitung kisaran harga, kirim file STL/3MF, ambil di workshop atau kirim.">
+  <meta property="og:description" content="Jasa cetak 3D di Banjarbaru dengan bahan PLA &amp; PETG. Harga mulai Rp400/gram sesuai ketebalan layer. Cek harga otomatis dari file STL/3MF, ambil di workshop atau kirim.">
   <meta property="og:url" content="https://www.cetak-in.my.id/cetak-3d.html">
   <meta property="og:image" content="https://www.cetak-in.my.id/assets/og/og-cetak-3d.jpg">
   <meta property="og:image:width" content="1200">
@@ -22,12 +22,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=20261120b">
-  <link rel="stylesheet" href="./cetak-3d.css?v=20261120b">
+  <link rel="stylesheet" href="./cetak-3d.css?v=20261203">
   <script type="module" src="./analytics-init.js"></script>
   <script src="./site-config.js" defer></script>
   <script src="./contact.js" defer></script>
   <script src="./app.js?v=20261120b" defer></script>
-  <script src="./cetak-3d.js?v=20261120b" defer></script>
+  <script src="./cetak-3d-core.js?v=20261203" defer></script>
+  <script src="./cetak-3d-viewer.js?v=20261203" defer></script>
+  <script src="./cetak-3d.js?v=20261203" defer></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Service","name":"Jasa cetak 3D","serviceType":"Cetak 3D FDM (PLA & PETG)","areaServed":"Banjarbaru, Kalimantan Selatan","provider":{"@id":"https://www.cetak-in.my.id/#bisnis","@type":"LocalBusiness","name":"Cetakin","telephone":"+6285822801431","address":{"@type":"PostalAddress","streetAddress":"Jl. Dahlina Raya III, Guntung Paikat","addressLocality":"Banjarbaru Selatan","addressRegion":"Kalimantan Selatan","postalCode":"70714","addressCountry":"ID"}},"offers":{"@type":"AggregateOffer","priceCurrency":"IDR","lowPrice":"400","highPrice":"1100","description":"Harga per gram sesuai ketebalan layer"}}
   </script>
@@ -48,7 +50,7 @@
             <p class="hero-lead">Kirim file STL/3MF atau foto dan ukuran bendanya lewat WhatsApp. Kami cek di slicer, kabari harga pastinya, lalu cetak dengan PLA atau PETG.</p>
             <div class="hero-actions">
               <a class="button button-primary" data-wa-context="custom" href="https://wa.me/6285822801431">Kirim file lewat WhatsApp <span aria-hidden="true">↗</span></a>
-              <a class="button button-text" href="#kalkulator">Hitung kisaran harga</a>
+              <a class="button button-text" href="#cek-file">Cek harga dari file 3D</a>
             </div>
             <ul class="print-facts" aria-label="Ringkasan layanan">
               <li><strong>PLA &amp; PETG</strong><span>Pilih sesuai pemakaian</span></li>
@@ -63,6 +65,89 @@
               <cite>Pelanggan cetak 3D · casing mouse</cite>
             </figcaption>
           </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="print-check" id="cek-file" aria-labelledby="cek-title">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="section-index">CEK HARGA DARI FILE</span>
+            <h2 id="cek-title">Taruh file 3D, harganya langsung keluar.</h2>
+          </div>
+          <p>File dibaca di perangkatmu dan tidak diunggah ke mana pun. Posisi cetak, support, dinding, dan isian diatur otomatis. Kamu cukup pilih ketebalan layer.</p>
+        </div>
+        <div class="check-grid">
+          <div class="check-stage" id="check-stage" data-state="empty">
+            <input id="model-file" class="sr-only" type="file" accept=".stl,.3mf,.obj">
+            <canvas id="model-view" tabindex="0" aria-label="Pratinjau 3D model. Geser untuk memutar, scroll atau cubit untuk zoom, klik dua kali untuk kembali."></canvas>
+            <label class="drop-zone" for="model-file">
+              <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M32 6 54 18v28L32 58 10 46V18Z" fill="#fff" stroke="#1f2937" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 18l22 12 22-12M32 30v28" fill="none" stroke="#1f2937" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 30 54 18v28L32 58Z" fill="#ff7a00"/><path d="M32 30 54 18v28L32 58Z" fill="none" stroke="#1f2937" stroke-width="2.5" stroke-linejoin="round"/></svg>
+              <strong>Tarik file STL, 3MF, atau OBJ ke sini</strong>
+              <span>atau <u>pilih dari perangkat</u> · maks. 200 MB</span>
+            </label>
+            <div class="stage-top">
+              <span class="file-chip" id="file-name"></span>
+              <label class="stage-button" for="model-file">Ganti file</label>
+            </div>
+            <p class="stage-legend" id="stage-legend"><span class="legend-dot" aria-hidden="true"></span><span id="stage-legend-text">Geser untuk memutar, scroll untuk zoom</span></p>
+            <div class="stage-progress" role="status" aria-live="polite"><span class="progress-bar"><i id="check-progress-bar"></i></span><span id="check-progress-label">Membaca file…</span></div>
+            <div class="stage-error" role="alert"><strong>File belum bisa dihitung</strong><span id="check-error-text"></span><label class="stage-button" for="model-file">Pilih file lain</label></div>
+          </div>
+
+          <div class="check-panel">
+            <form id="check-form" class="check-form" novalidate>
+              <fieldset class="seg seg-layer">
+                <legend>Ketebalan layer</legend>
+                <div class="seg-options">
+                  <label><input type="radio" name="layer" value="0.28"><span><b>0,28</b><small>Rp400/g</small></span></label>
+                  <label><input type="radio" name="layer" value="0.20" checked><span><b>0,20</b><small>Rp600/g</small></span></label>
+                  <label><input type="radio" name="layer" value="0.16"><span><b>0,16</b><small>Rp750/g</small></span></label>
+                  <label><input type="radio" name="layer" value="0.12"><span><b>0,12</b><small>Rp850/g</small></span></label>
+                  <label><input type="radio" name="layer" value="0.10"><span><b>0,10</b><small>Rp1.100/g</small></span></label>
+                </div>
+              </fieldset>
+              <div class="check-row">
+                <fieldset class="seg">
+                  <legend>Bahan</legend>
+                  <div class="seg-options seg-two">
+                    <label><input type="radio" name="material" value="PLA" checked><span><b>PLA</b></span></label>
+                    <label><input type="radio" name="material" value="PETG"><span><b>PETG</b></span></label>
+                  </div>
+                </fieldset>
+                <div class="check-qty"><label for="check-qty">Jumlah</label>
+                  <div class="calc-input"><input id="check-qty" name="qty" type="number" inputmode="numeric" min="1" max="500" step="1" value="1"><span>pcs</span></div></div>
+              </div>
+              <details class="check-more">
+                <summary>Ubah ukuran atau posisi cetak</summary>
+                <div class="check-row">
+                  <div><label for="check-scale">Skala</label>
+                    <div class="calc-input"><input id="check-scale" name="scale" type="number" inputmode="decimal" min="1" max="10000" step="1" value="100"><span>%</span></div></div>
+                  <fieldset class="seg">
+                    <legend>Posisi cetak</legend>
+                    <div class="seg-options seg-two">
+                      <label><input type="radio" name="orientation" value="auto" checked><span><b>Otomatis</b></span></label>
+                      <label><input type="radio" name="orientation" value="file"><span><b>Sesuai file</b></span></label>
+                    </div>
+                  </fieldset>
+                </div>
+              </details>
+            </form>
+            <output id="check-result" class="calc-result" for="check-form" aria-live="polite">
+              <span>Perkiraan biaya cetak</span><strong>-</strong><small>Taruh file dulu untuk melihat harganya.</small>
+            </output>
+            <dl class="check-specs" id="check-specs">
+              <div><dt>Berat</dt><dd data-spec="weight">-</dd></div>
+              <div><dt>Waktu cetak</dt><dd data-spec="time">-</dd></div>
+              <div><dt>Ukuran</dt><dd data-spec="size">-</dd></div>
+              <div><dt>Support</dt><dd data-spec="support">Otomatis</dd></div>
+              <div><dt>Posisi cetak</dt><dd data-spec="orientation">Otomatis</dd></div>
+              <div><dt>Dinding · isian</dt><dd data-spec="infill">2 garis · 15%</dd></div>
+            </dl>
+            <ul class="check-warnings" id="check-warnings" hidden></ul>
+            <a id="check-send" class="button button-primary" href="https://wa.me/6285822801431" target="_blank" rel="noopener noreferrer" aria-disabled="true">Pesan lewat WhatsApp <span aria-hidden="true">↗</span></a>
+            <p class="calc-note">Perkiraan otomatis, biasanya selisih di bawah 15% dari slicer. Admin tetap mengecek file dan mengonfirmasi harga pasti. File dikirim di chat WhatsApp.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -90,7 +175,7 @@
       <div class="container print-tools-grid">
         <div class="calc-card reveal">
           <span class="section-index">KALKULATOR</span>
-          <h2 id="kalkulator-title">Hitung kisaran harga</h2>
+          <h2 id="kalkulator-title">Sudah tahu beratnya?</h2>
           <form id="print-calc" class="calc-form" novalidate>
             <label for="calc-gram">Berat benda (gram)<small>Lihat di slicer, misalnya Bambu Studio, Cura, atau PrusaSlicer.</small></label>
             <div class="calc-input"><input id="calc-gram" name="gram" type="number" inputmode="decimal" min="1" max="5000" step="1" value="50" required><span>gram</span></div>
@@ -200,6 +285,8 @@
         <div><span class="section-index">FAQ</span><h2 id="faq-title">Pertanyaan umum</h2></div>
         <div class="faq-list reveal">
           <details><summary>Bagaimana harga dihitung?</summary><p>Berat benda dari slicer (gram) dikalikan harga per gram sesuai layer yang dipilih. Contoh: benda 50 gram dengan layer 0,20 mm = 50 × Rp600 = Rp30.000.</p></details>
+          <details><summary>Seberapa akurat cek harga dari file?</summary><p>Cek harga meniru pengaturan slicer kami: dinding 2 garis, isian 15%, dan support otomatis untuk bagian yang menggantung. Biasanya selisihnya di bawah 15%. Harga pasti tetap dari slicer setelah file dicek admin.</p></details>
+          <details><summary>Apakah file saya diunggah ke server?</summary><p>Tidak. File dibaca dan dihitung langsung di browser perangkatmu. Kami baru menerima file saat kamu mengirimnya sendiri lewat WhatsApp.</p></details>
           <details><summary>Saya belum punya file 3D. Bisa?</summary><p>Bisa diskusi dulu. Kirim sketsa, foto, atau ukuran benda lewat WhatsApp, lalu kita bahas kemungkinan bentuk dan prosesnya.</p></details>
           <details><summary>File apa yang diterima?</summary><p>File .STL dan .3MF. Kalau formatnya lain, kirim saja dulu, kami cek apakah bisa dipakai.</p></details>
           <details><summary>Berapa lama pengerjaannya?</summary><p>Tergantung ukuran, jumlah, dan ketebalan layer. Estimasi waktu cetak diberikan bersama harga setelah file dicek.</p></details>

@@ -25,10 +25,33 @@ test('Invalid sources and ambiguous active inventory fail instead of offering wr
   assert.throws(() => core.parseCSV('id,name\na,b'));
   assert.throws(() => core.parseCSV(header + '\na,b'));
   assert.throws(() => core.productsFromCSV(csv([row, row])));
-  for (const invalid of [change(0, '../escape'), change(1, 'unknown'), change(3, ''), change(5, '25.000'), change(5, '0'), change(5, '9007199254740991'), change(6, '-1'), change(6, '1.5'), change(9, '')]) {
+  for (const invalid of [change(0, '../escape'), change(1, 'unknown'), change(3, ''), change(5, '25.000'), change(5, '0'), change(5, '9007199254740991'), change(6, '-1'), change(6, '1.000'), change(6, '1.255'), change(9, '')]) {
     assert.throws(() => core.productsFromCSV(csv([invalid])));
   }
   assert.equal(core.productsFromCSV(csv([change(6, '0')]))[0].stock, 0);
+  assert.equal(core.productsFromCSV(csv([change(6, '1.5')]))[0].stock, 1.5);
+  assert.equal(core.productsFromCSV(csv([change(6, '1.5')]))[0].unit, 'pcs');
+});
+
+test('CSV optional unit column and meter products support decimal stock and WhatsApp order messages', () => {
+  const unitCsv = `${header},unit\r\n"kabel-awg22","robotika","Kabel AWG 22","Kabel","","5000","8.5","","Kabel serabut per meter","TRUE","m"`;
+  const [cable] = core.productsFromCSV(unitCsv);
+  assert.equal(cable.unit, 'm');
+  assert.equal(cable.stock, 8.5);
+
+  const url = 'https://cetakin.example/produk.html?id=kabel-awg22';
+  const msg = core.orderMessage(cable, 1.5, url, false);
+  assert.match(msg, /Jumlah: 1,5 m/);
+  assert.match(msg, /Harga satuan di katalog: Rp\s?5\.000 \/ m/);
+  assert.ok(msg.includes(core.money(7500)));
+
+  const halfMsg = core.orderMessage(cable, 0.5, url, false);
+  assert.match(halfMsg, /Jumlah: 0,5 m/);
+  assert.ok(halfMsg.includes(core.money(2500)));
+
+  for (const invalid of [0, -0.5, 1.255, 9, NaN]) {
+    assert.throws(() => core.orderMessage(cable, invalid, url, false));
+  }
 });
 
 test('Inactive template rows stay hidden; keychains use origin, not category', () => {

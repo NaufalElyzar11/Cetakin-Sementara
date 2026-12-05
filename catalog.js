@@ -30,6 +30,10 @@
     return image;
   }
   function card(product) {
+    const unit = core.normalizeUnit(product.unit);
+    const decimalAllowed = core.isDecimalUnit(unit);
+    const maxOrderable = decimalAllowed ? Math.min(product.stock, 999) : Math.min(Math.floor(product.stock), 999);
+    const orderable = decimalAllowed ? maxOrderable >= 0.01 : maxOrderable >= 1;
     const article = el('article', 'catalog-card');
     const link = el('a', 'catalog-card-link');
     link.href = `./produk.html?id=${encodeURIComponent(product.id)}`;
@@ -40,14 +44,16 @@
     const body = el('div', 'catalog-card-body');
     body.append(el('p', 'card-group', product.group), el('h2', 'card-name', product.name));
     const row = el('div', 'card-price-row');
-    row.append(el('strong', '', core.money(product.price)), el('span', `stock-dot ${product.stock ? '' : 'sold-out'}`, product.stock ? `${product.stock} tersedia` : 'Habis'));
+    const priceText = unit !== 'pcs' ? `${core.money(product.price)} / ${unit}` : core.money(product.price);
+    const stockText = orderable ? `${core.formatQty(product.stock)}${unit !== 'pcs' ? ` ${unit}` : ''} tersedia` : 'Habis';
+    row.append(el('strong', '', priceText), el('span', `stock-dot ${orderable ? '' : 'sold-out'}`, stockText));
     body.append(row, el('span', 'card-details', 'Lihat detail'));
     link.append(visual, body); article.append(link);
-    const add = el('button', 'card-add', product.stock ? '+ Keranjang' : 'Stok habis');
+    const add = el('button', 'card-add', orderable ? '+ Keranjang' : 'Stok habis');
     add.type = 'button';
-    add.disabled = !product.stock;
-    add.setAttribute('aria-label', product.stock ? `Tambahkan ${product.name} ke keranjang` : `${product.name} stok habis`);
-    add.addEventListener('click', () => addToCart(product.id, 1));
+    add.disabled = !orderable;
+    add.setAttribute('aria-label', orderable ? `Tambahkan ${product.name} ke keranjang` : `${product.name} stok habis`);
+    add.addEventListener('click', () => addToCart(product.id, decimalAllowed ? Math.min(1, maxOrderable) : 1));
     article.append(add);
     return article;
   }
@@ -201,7 +207,11 @@
     $('#detail-group').textContent = product.group;
     $('#detail-name').textContent = product.name;
     $('#detail-sku').textContent = `KODE PRODUK / ${product.id.toUpperCase()}`;
-    $('#detail-price').textContent = core.money(product.price);
+    const unit = core.normalizeUnit(product.unit);
+    const decimalAllowed = core.isDecimalUnit(unit);
+    const maxOrderable = decimalAllowed ? Math.min(product.stock, 999) : Math.min(Math.floor(product.stock), 999);
+    const orderable = decimalAllowed ? maxOrderable >= 0.01 : maxOrderable >= 1;
+    $('#detail-price').textContent = unit !== 'pcs' ? `${core.money(product.price)} / ${unit}` : core.money(product.price);
     $('#detail-description').textContent = product.description;
     const guide = window.CetakinGuideCore?.forProduct(product);
     const guideLink = $('#product-guide');
@@ -216,12 +226,18 @@
     image.onerror = () => { image.onerror = null; image.src = './assets/catalog/placeholder.svg'; };
     image.src = product.image; image.alt = product.name; image.referrerPolicy = 'no-referrer';
     $('#detail-image-label').hidden = !state.demo;
-    $('#detail-stock').textContent = product.stock ? `${product.stock} tersedia` : 'Stok habis';
-    $('#detail-stock').classList.toggle('is-empty', !product.stock);
+    $('#detail-stock').textContent = orderable ? `${core.formatQty(product.stock)}${unit !== 'pcs' ? ` ${unit}` : ''} tersedia` : 'Stok habis';
+    $('#detail-stock').classList.toggle('is-empty', !orderable);
+    const qtyLabel = $('#quantity-label');
+    if (qtyLabel) qtyLabel.textContent = unit !== 'pcs' ? `Jumlah (${unit})` : 'Jumlah';
+    const qtyInput = $('#quantity');
+    if (qtyInput && decimalAllowed && orderable && maxOrderable < 1 && (!qtyInput.value || Number(qtyInput.value) > maxOrderable)) {
+      qtyInput.value = String(maxOrderable);
+    }
     document.title = `${product.name} - Cetakin`;
     document.querySelector('meta[name="description"]').content = product.description.slice(0, 160);
     const specs = $('#detail-specs'); specs.replaceChildren();
-    const entries = [[product.type === 'robotika' ? 'Kategori' : 'Asal desain', product.group], ['Material', product.material], ['Ukuran', product.dimensions], ['Berat produk', product.weight_grams ? `${product.weight_grams} g` : ''], ['Kode produk', product.id]];
+    const entries = [[product.type === 'robotika' ? 'Kategori' : 'Asal desain', product.group], ['Satuan jual', unit !== 'pcs' ? unit : ''], ['Material', product.material], ['Ukuran', product.dimensions], ['Berat produk', product.weight_grams ? `${product.weight_grams} g` : ''], ['Kode produk', product.id]];
     entries.filter(([, value]) => value).forEach(([label, value]) => { specs.append(el('dt', '', label), el('dd', '', value)); });
     const related = state.products.filter((item) => item.type === product.type && item.id !== product.id).sort((a, b) => Number(b.group === product.group) - Number(a.group === product.group)).slice(0, 3);
     $('#related-section').hidden = !related.length;
@@ -233,30 +249,43 @@
     const link = $('#product-order');
     if (!link || !currentProduct) return;
     const product = currentProduct;
+    const unit = core.normalizeUnit(product.unit);
+    const decimalAllowed = core.isDecimalUnit(unit);
+    const step = core.qtyStep(unit);
     const input = $('#quantity');
-    const max = Math.min(product.stock, 999);
-    input.max = String(Math.max(1, max));
-    const quantity = Number(input.value);
-    const validQuantity = input.value.trim() !== '' && Number.isInteger(quantity) && quantity >= 1 && quantity <= max;
-    const canBuy = state.valid && !state.loading && validQuantity && product.stock > 0;
-    input.disabled = !state.valid || !product.stock;
-    $('#minus-quantity').disabled = input.disabled || quantity <= 1;
-    $('#plus-quantity').disabled = input.disabled || quantity >= max;
-    $('#quantity-error').hidden = validQuantity || !product.stock;
-    $('#quantity-error').textContent = `Masukkan jumlah 1–${max} pcs sesuai stok yang tersedia.`;
-    input.setAttribute('aria-invalid', String(!validQuantity && product.stock > 0));
-    $('#detail-subtotal').textContent = validQuantity ? core.money(product.price * quantity) : '-';
+    const max = decimalAllowed ? Math.min(product.stock, 999) : Math.min(Math.floor(product.stock), 999);
+    const orderable = decimalAllowed ? max >= 0.01 : max >= 1;
+    input.min = decimalAllowed ? '0.01' : '1';
+    input.step = decimalAllowed ? 'any' : '1';
+    input.inputMode = decimalAllowed ? 'decimal' : 'numeric';
+    input.max = String(Math.max(decimalAllowed ? 0.01 : 1, max));
+    const raw = core.parseDecimal(input.value);
+    const quantity = core.roundQty(raw);
+    const validQuantity = input.value.trim() !== '' && Number.isFinite(raw) && (decimalAllowed
+      ? (quantity >= 0.01 && quantity <= max && Math.abs(raw - quantity) < 1e-9)
+      : (Number.isInteger(raw) && raw >= 1 && raw <= max));
+    const canBuy = state.valid && !state.loading && validQuantity && orderable;
+    input.disabled = !state.valid || !orderable;
+    const minStepVal = decimalAllowed ? Math.min(step, max) : 1;
+    $('#minus-quantity').disabled = input.disabled || !Number.isFinite(raw) || raw <= minStepVal;
+    $('#plus-quantity').disabled = input.disabled || !Number.isFinite(raw) || raw >= max;
+    $('#quantity-error').hidden = validQuantity || !orderable;
+    $('#quantity-error').textContent = decimalAllowed
+      ? `Masukkan jumlah 0,01–${core.formatQty(max)} ${unit} (maks. 2 angka desimal) sesuai stok tersedia.`
+      : `Masukkan jumlah 1–${max} ${unit} sesuai stok yang tersedia.`;
+    input.setAttribute('aria-invalid', String(!validQuantity && orderable));
+    $('#detail-subtotal').textContent = validQuantity ? core.money(Math.round(product.price * quantity)) : '-';
     link.setAttribute('aria-disabled', String(!canBuy)); link.tabIndex = 0;
     if (canBuy) {
       const productURL = guideId === null ? new URL(`./produk.html?id=${encodeURIComponent(product.id)}`, location.href).href : location.href;
       link.href = window.CetakinContact.url(core.orderMessage(product, quantity, productURL, state.demo));
       link.target = '_blank'; link.rel = 'noopener noreferrer';
     } else link.removeAttribute('href');
-    link.textContent = state.loading ? 'Memperbarui data…' : !state.valid ? 'Data belum tersedia' : !product.stock ? 'Stok habis' : state.demo ? 'Coba pesan WhatsApp ↗' : 'Beli via WhatsApp ↗';
+    link.textContent = state.loading ? 'Memperbarui data…' : !state.valid ? 'Data belum tersedia' : !orderable ? 'Stok habis' : state.demo ? 'Coba pesan WhatsApp ↗' : 'Beli via WhatsApp ↗';
     const addButton = $('#add-to-cart');
     if (addButton) {
       addButton.disabled = !canBuy;
-      addButton.textContent = product.stock ? 'Tambah ke keranjang' : 'Stok habis';
+      addButton.textContent = orderable ? 'Tambah ke keranjang' : 'Stok habis';
     }
     $('#purchase-note').textContent = state.demo ? 'Pesan percobaan diberi penanda simulasi. Harga dan stok ini hanya contoh.' : 'Stok belum dicadangkan sampai pesanan dikonfirmasi.';
   }
@@ -264,16 +293,30 @@
     $('#quantity').addEventListener('input', updatePurchase);
     for (const [id, delta] of [['#minus-quantity', -1], ['#plus-quantity', 1]]) {
       $(id).addEventListener('click', () => {
-        const current = Number($('#quantity').value) || 1;
-        $('#quantity').value = Math.max(1, Math.min(currentProduct.stock, 999, current + delta));
+        if (!currentProduct) return;
+        const unit = core.normalizeUnit(currentProduct.unit);
+        const decimalAllowed = core.isDecimalUnit(unit);
+        const step = core.qtyStep(unit);
+        const max = decimalAllowed ? Math.min(currentProduct.stock, 999) : Math.min(Math.floor(currentProduct.stock), 999);
+        const minBtn = decimalAllowed ? Math.min(step, max) : 1;
+        const parsed = core.parseDecimal($('#quantity').value);
+        const current = Number.isFinite(parsed) && parsed > 0 ? parsed : minBtn;
+        const next = core.roundQty(Math.max(minBtn, Math.min(max, current + delta * step)));
+        $('#quantity').value = String(next);
         updatePurchase();
       });
     }
     $('#product-order').addEventListener('click', (event) => { if (event.currentTarget.getAttribute('aria-disabled') === 'true') event.preventDefault(); });
     $('#add-to-cart')?.addEventListener('click', () => {
       if (!currentProduct) return;
-      const quantity = Number($('#quantity').value);
-      if (Number.isInteger(quantity) && quantity >= 1) addToCart(currentProduct.id, quantity);
+      const unit = core.normalizeUnit(currentProduct.unit);
+      const decimalAllowed = core.isDecimalUnit(unit);
+      const raw = core.parseDecimal($('#quantity').value);
+      const quantity = core.roundQty(raw);
+      const valid = decimalAllowed
+        ? (Number.isFinite(raw) && quantity >= 0.01 && Math.abs(raw - quantity) < 1e-9)
+        : (Number.isInteger(raw) && raw >= 1);
+      if (valid) addToCart(currentProduct.id, quantity);
     });
     $('#share-product').addEventListener('click', async () => {
       try {
@@ -335,27 +378,35 @@
   }
   function addToCart(id, qty, quiet = false) {
     const product = state.products.find((item) => item.id === id);
-    if (!product || !product.stock) return false;
+    if (!product) return false;
+    const unit = core.normalizeUnit(product.unit);
+    const decimalAllowed = core.isDecimalUnit(unit);
+    const max = decimalAllowed ? Math.min(product.stock, 999) : Math.min(Math.floor(product.stock), 999);
+    if (decimalAllowed ? max < 0.01 : max < 1) return false;
     const current = cartItems.find((item) => item.id === id);
-    const next = Math.min(product.stock, 999, (current?.qty || 0) + qty);
+    const addQty = decimalAllowed ? core.roundQty(qty) : Math.floor(Number(qty) || 1);
+    const next = core.roundQty(Math.min(max, (current?.qty || 0) + addQty));
     if (current) current.qty = next; else cartItems.push({ id, qty: next });
     saveCart();
     cartUI.fab.classList.remove('is-bumping'); void cartUI.fab.offsetWidth; cartUI.fab.classList.add('is-bumping');
-    if (!quiet) showToast(`${product.name.length > 48 ? `${product.name.slice(0, 45)}…` : product.name} masuk keranjang (${next} pcs).`);
+    if (!quiet) showToast(`${product.name.length > 48 ? `${product.name.slice(0, 45)}…` : product.name} masuk keranjang (${core.formatQty(next)} ${unit}).`);
     return true;
   }
   function setCartQty(id, qty) {
-    cartItems = qty < 1 ? cartItems.filter((item) => item.id !== id) : cartItems.map((item) => item.id === id ? { id, qty } : item);
+    const rounded = core.roundQty(qty);
+    cartItems = rounded < 0.01 ? cartItems.filter((item) => item.id !== id) : cartItems.map((item) => item.id === id ? { id, qty: rounded } : item);
     saveCart();
   }
   function renderCart() {
     const ready = state.valid || state.loadedAt;
     const summary = core.cartLines(cartItems, ready ? state.products : []);
-    const count = cartItems.reduce((sum, item) => sum + item.qty, 0);
+    const allWhole = cartItems.every((item) => Number.isInteger(item.qty));
+    const count = core.roundQty(cartItems.reduce((sum, item) => sum + item.qty, 0));
+    const fabCountText = allWhole ? String(count) : String(cartItems.length);
     cartUI.fab.hidden = !cartItems.length;
-    cartUI.fab.querySelector('.cart-fab-count').textContent = String(count);
+    cartUI.fab.querySelector('.cart-fab-count').textContent = fabCountText;
     cartUI.fab.querySelector('.cart-fab-total').textContent = ready && summary.total ? core.money(summary.total) : '';
-    cartUI.fab.setAttribute('aria-label', `Buka keranjang, ${count} barang`);
+    cartUI.fab.setAttribute('aria-label', allWhole ? `Buka keranjang, ${count} barang` : `Buka keranjang, ${cartItems.length} jenis barang`);
     const { dialog, list } = cartUI;
     list.replaceChildren();
     dialog.querySelector('.cart-empty').hidden = cartItems.length > 0;
@@ -365,20 +416,27 @@
       : summary.adjusted ? 'Sebagian jumlah disesuaikan dengan stok yang tersedia.' : '';
     dialog.querySelector('.cart-status').textContent = statusText;
     for (const line of summary.lines) {
+      const unit = core.normalizeUnit(line.product.unit);
+      const decimalAllowed = core.isDecimalUnit(unit);
+      const step = core.qtyStep(unit);
+      const max = decimalAllowed ? Math.min(line.product.stock, 999) : Math.min(Math.floor(line.product.stock), 999);
       const item = el('li', 'cart-line');
       const info = el('div', 'cart-line-info');
       const name = el('a', 'cart-line-name', line.product.name); name.href = `./produk.html?id=${encodeURIComponent(line.product.id)}`;
-      info.append(name, el('span', 'cart-line-price', `${core.money(line.product.price)} / pcs`));
-      if (!line.product.stock) info.append(el('span', 'cart-line-warn', 'Stok habis'));
-      else if (line.requested > line.qty) info.append(el('span', 'cart-line-warn', `Stok tersisa ${line.product.stock}`));
+      info.append(name, el('span', 'cart-line-price', `${core.money(line.product.price)} / ${unit}`));
+      if (max < (decimalAllowed ? 0.01 : 1)) info.append(el('span', 'cart-line-warn', 'Stok habis'));
+      else if (line.requested > line.qty) info.append(el('span', 'cart-line-warn', `Stok tersisa ${core.formatQty(line.product.stock)} ${unit}`));
       const controls = el('div', 'cart-line-controls');
       const minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', `Kurangi ${line.product.name}`);
-      const qty = el('span', 'cart-line-qty', String(line.qty));
+      const qty = el('span', 'cart-line-qty', `${core.formatQty(line.qty)}${unit !== 'pcs' ? ` ${unit}` : ''}`);
       const plus = el('button', '', '+'); plus.type = 'button'; plus.setAttribute('aria-label', `Tambah ${line.product.name}`);
-      plus.disabled = line.qty >= Math.min(line.product.stock, 999);
+      plus.disabled = line.qty >= max;
       const remove = el('button', 'cart-line-remove', 'Hapus'); remove.type = 'button';
-      minus.addEventListener('click', () => setCartQty(line.product.id, line.requested - 1));
-      plus.addEventListener('click', () => setCartQty(line.product.id, line.qty + 1));
+      minus.addEventListener('click', () => {
+        const nextQty = core.roundQty(line.qty - step);
+        setCartQty(line.product.id, nextQty < (decimalAllowed ? 0.01 : 1) ? 0 : nextQty);
+      });
+      plus.addEventListener('click', () => setCartQty(line.product.id, Math.min(max, core.roundQty(line.qty + step))));
       remove.addEventListener('click', () => setCartQty(line.product.id, 0));
       controls.append(minus, qty, plus, remove);
       item.append(info, controls, el('strong', 'cart-line-subtotal', core.money(line.subtotal)));

@@ -3,7 +3,27 @@
 const { loadDb, saveDb } = require('../config/db.js');
 const { canManageCatalogType } = require('../middleware/auth.js');
 
-const PUBLIC_FIELDS = ['id', 'type', 'name', 'category', 'origin', 'price', 'stock', 'image_url', 'description', 'material', 'dimensions', 'weight_grams', 'active', 'featured', 'updated_at'];
+const PUBLIC_FIELDS = ['id', 'type', 'name', 'category', 'origin', 'price', 'stock', 'unit', 'image_url', 'description', 'material', 'dimensions', 'weight_grams', 'active', 'featured', 'updated_at'];
+
+function parseDecimalNumber(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  const text = String(value ?? '').trim().replace(',', '.');
+  if (!text) return NaN;
+  const num = Number(text);
+  return Number.isFinite(num) ? num : NaN;
+}
+
+function normalizeStock(value) {
+  const num = parseDecimalNumber(value);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.round((num + Number.EPSILON) * 100) / 100;
+}
+
+function normalizeUnit(value) {
+  const cleaned = String(value ?? '').trim().toLowerCase();
+  if (!cleaned || cleaned.length > 16 || !/^[a-z0-9/%.-]+$/.test(cleaned)) return 'pcs';
+  return cleaned;
+}
 
 function productGroup(item) {
   return String((item.type === 'robotika' ? item.category : item.origin) ?? '').trim();
@@ -27,7 +47,8 @@ function toPublicCsv(catalog) {
     const row = {
       ...item,
       price: Math.max(1, Math.round(Number(item.price) || 1000)),
-      stock: Math.max(0, Math.round(Number(item.stock) || 0)),
+      stock: normalizeStock(item.stock),
+      unit: normalizeUnit(item.unit),
       active: 'TRUE',
       featured: item.featured ? 'TRUE' : 'FALSE'
     };
@@ -44,6 +65,8 @@ async function getPublicCatalog(req, res, next) {
       .filter((item) => item.active && productGroup(item))
       .map((item) => ({
         ...Object.fromEntries(PUBLIC_FIELDS.map((key) => [key, item[key]])),
+        stock: normalizeStock(item.stock),
+        unit: normalizeUnit(item.unit),
         group: productGroup(item)
       }));
 
@@ -68,7 +91,11 @@ async function getAdminCatalog(req, res, next) {
       if (user.role === 'admin_3d') return item.type === 'gantungan-kunci';
       if (user.role === 'admin_robotika') return item.type === 'robotika';
       return false;
-    });
+    }).map((item) => ({
+      ...item,
+      stock: normalizeStock(item.stock),
+      unit: normalizeUnit(item.unit)
+    }));
     return res.json({ ok: true, products: items });
   } catch (err) {
     next(err);
@@ -110,7 +137,8 @@ async function createProduct(req, res, next) {
       origin: type === 'gantungan-kunci' ? groupVal : '',
       price: Math.max(100, Math.round(Number(body.price) || 0)),
       cost_price: Math.max(0, Math.round(Number(body.cost_price) || 0)),
-      stock: Math.max(0, Math.round(Number(body.stock) || 0)),
+      stock: normalizeStock(body.stock),
+      unit: normalizeUnit(body.unit),
       image_url: String(body.image_url || '').trim(),
       description: String(body.description ?? '').trim() || name,
       material: String(body.material || '').trim(),
@@ -169,7 +197,8 @@ async function updateProduct(req, res, next) {
       origin: nextType === 'gantungan-kunci' ? groupVal : '',
       price: body.price !== undefined ? Math.max(100, Math.round(Number(body.price) || 0)) : existing.price,
       cost_price: body.cost_price !== undefined ? Math.max(0, Math.round(Number(body.cost_price) || 0)) : (existing.cost_price || 0),
-      stock: body.stock !== undefined ? Math.max(0, Math.round(Number(body.stock) || 0)) : existing.stock,
+      stock: body.stock !== undefined ? normalizeStock(body.stock) : normalizeStock(existing.stock),
+      unit: body.unit !== undefined ? normalizeUnit(body.unit) : normalizeUnit(existing.unit),
       image_url: body.image_url !== undefined ? String(body.image_url).trim() : existing.image_url,
       description: String(body.description ?? existing.description ?? '').trim() || name,
       material: body.material !== undefined ? String(body.material).trim() : existing.material,

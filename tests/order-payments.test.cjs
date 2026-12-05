@@ -225,3 +225,33 @@ test('Bill edits and cancelled orders preserve actual receipts and expose the ex
   assert.equal(result.dpHeld, 143550);
   assert.equal(result.remainingBill, 0);
 });
+
+test('Decimal meter orders preserve fractional quantities and deduct stock cleanly without drift', async () => {
+  const db = emptyDb();
+  db.catalog.push({ id: 'kabel-awg', type: 'robotika', name: 'Kabel AWG 22', category: 'Kabel', unit: 'm', price: 5000, cost_price: 2750, stock: 10, active: true });
+  const fixture = apiFixture(db);
+  const first = await fixture.call('createOrder', {
+    user: roboAdmin,
+    body: {
+      unit: 'robotika', date: '2026-12-04', customer: 'Budi',
+      items: [{ productId: 'kabel-awg', productName: 'Kabel AWG 22', quantity: 1.5, price: 5000, hpp: 2750 }],
+      netBill: 7500, initialHpp: 4125, status: 'Selesai', deductStock: true
+    }
+  });
+  assert.equal(first.statusCode, 201);
+  assert.equal(first.body.order.quantity, 1.5);
+  assert.equal(first.body.order.items[0].unit, 'm');
+  assert.equal(fixture.db.catalog[0].stock, 8.5);
+
+  const second = await fixture.call('createOrder', {
+    user: roboAdmin,
+    body: {
+      unit: 'robotika', date: '2026-12-04', customer: 'Ani',
+      items: [{ productId: 'kabel-awg', productName: 'Kabel AWG 22', quantity: 0.3, price: 5000, hpp: 2750 }],
+      netBill: 1500, initialHpp: 825, status: 'Selesai', deductStock: true
+    }
+  });
+  assert.equal(second.statusCode, 201);
+  assert.equal(second.body.order.quantity, 0.3);
+  assert.equal(fixture.db.catalog[0].stock, 8.2);
+});

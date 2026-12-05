@@ -7,7 +7,41 @@
   const REQUIRED = ['id', 'type', 'name', 'category', 'origin', 'price', 'stock', 'image_url', 'description', 'active'];
   const TYPES = ['robotika', 'gantungan-kunci'];
   const SORTS = ['featured', 'price-low', 'price-high', 'name'];
+  const DECIMAL_UNITS = new Set(['m', 'meter', 'cm', 'mm', 'kg', 'gram', 'g', 'liter', 'l', 'ml']);
+  const HALF_STEP_UNITS = new Set(['m', 'meter', 'kg', 'liter', 'l']);
   const money = (value) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+
+  function parseDecimal(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+    const text = String(value ?? '').trim().replace(',', '.');
+    if (!text) return NaN;
+    const num = Number(text);
+    return Number.isFinite(num) ? num : NaN;
+  }
+
+  function roundQty(value) {
+    const num = parseDecimal(value);
+    if (!Number.isFinite(num)) return 0;
+    return Math.round((num + Number.EPSILON) * 100) / 100;
+  }
+
+  function normalizeUnit(value) {
+    const cleaned = String(value ?? '').trim().toLowerCase();
+    if (!cleaned || cleaned.length > 16 || !/^[a-z0-9/%.-]+$/.test(cleaned)) return 'pcs';
+    return cleaned;
+  }
+
+  function isDecimalUnit(unit) {
+    return DECIMAL_UNITS.has(normalizeUnit(unit));
+  }
+
+  function qtyStep(unit) {
+    return HALF_STEP_UNITS.has(normalizeUnit(unit)) ? 0.5 : 1;
+  }
+
+  function formatQty(value) {
+    return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2, useGrouping: false }).format(roundQty(value));
+  }
 
   function parseCSV(text) {
     text = String(text).replace(/^\uFEFF/, '');
@@ -53,13 +87,14 @@
       if (!['true', 'false'].includes(row.active.toLowerCase())) throw new Error(`active pada baris ${index + 2} harus TRUE atau FALSE.`);
       if (row.active.toLowerCase() === 'false') return;
       const integer = (value) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value));
+      const stockNumber = (value) => /^\d+(?:\.\d{1,2})?$/.test(value) && Number.isFinite(Number(value)) && Number(value) <= Number.MAX_SAFE_INTEGER;
       if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(row.id) || seen.has(row.id)) throw new Error(`ID tidak valid atau berulang pada baris ${index + 2}.`);
       if (!TYPES.includes(row.type) || !row.name || !row.description) throw new Error(`Data produk pada baris ${index + 2} belum lengkap.`);
-      if (!integer(row.price) || Number(row.price) <= 0 || Number(row.price) > Math.floor(Number.MAX_SAFE_INTEGER / 999) || !integer(row.stock)) throw new Error(`Harga/stok pada baris ${index + 2} harus bilangan bulat yang valid.`);
+      if (!integer(row.price) || Number(row.price) <= 0 || Number(row.price) > Math.floor(Number.MAX_SAFE_INTEGER / 999) || !stockNumber(row.stock)) throw new Error(`Harga/stok pada baris ${index + 2} tidak valid.`);
       const group = row.type === 'robotika' ? row.category : row.origin;
       if (!group) throw new Error(`Kategori atau asal desain kosong pada baris ${index + 2}.`);
       seen.add(row.id);
-      products.push({ ...row, group, price: Number(row.price), stock: Number(row.stock), image: safeImage(row.image_url), featured: row.featured?.toLowerCase() === 'true' });
+      products.push({ ...row, group, unit: normalizeUnit(row.unit), price: Number(row.price), stock: roundQty(Number(row.stock)), image: safeImage(row.image_url), featured: row.featured?.toLowerCase() === 'true' });
     });
     return products;
   }
@@ -100,9 +135,18 @@
   }
 
   function orderMessage(product, quantity, link, demo) {
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(product.stock, 999)) throw new Error('Jumlah pesanan melebihi stok atau tidak valid.');
+    const unit = normalizeUnit(product.unit);
+    const decimalAllowed = isDecimalUnit(unit);
+    const parsed = parseDecimal(quantity);
+    const qty = roundQty(parsed);
+    const max = decimalAllowed ? Math.min(product.stock, 999) : Math.min(Math.floor(product.stock), 999);
+    const valid = decimalAllowed
+      ? (Number.isFinite(parsed) && qty >= 0.01 && qty <= max && Math.abs(parsed - qty) < 1e-9)
+      : (Number.isInteger(quantity) && quantity >= 1 && quantity <= max);
+    if (!valid) throw new Error('Jumlah pesanan melebihi stok atau tidak valid.');
     const intro = demo ? 'Halo Kak, saya sedang mencoba contoh katalog Cetakin. Berikut simulasi pesanan saya:' : `Halo Kak, saya ingin memesan "${product.name}" dari Cetakin.`;
-    return `${intro}\n\nProduk: ${product.name}\nKode: ${product.id}\nJumlah: ${quantity} pcs\nHarga satuan di katalog: ${money(product.price)}\nSubtotal produk: ${money(product.price * quantity)}\nTautan produk: ${link}\n\nMohon informasi total pembayaran termasuk ongkir dan langkah pemesanan selanjutnya. Terima kasih.`;
+    const unitPriceText = unit !== 'pcs' ? `${money(product.price)} / ${unit}` : money(product.price);
+    return `${intro}\n\nProduk: ${product.name}\nKode: ${product.id}\nJumlah: ${formatQty(qty)} ${unit}\nHarga satuan di katalog: ${unitPriceText}\nSubtotal produk: ${money(Math.round(product.price * qty))}\nTautan produk: ${link}\n\nMohon informasi total pembayaran termasuk ongkir dan langkah pemesanan selanjutnya. Terima kasih.`;
   }
 
   const MAX_CART_LINES = 40;
@@ -112,9 +156,10 @@
     const merged = new Map();
     for (const item of raw) {
       if (!item || typeof item.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(item.id)) continue;
-      const qty = Math.floor(Number(item.qty));
-      if (!Number.isFinite(qty) || qty < 1) continue;
-      merged.set(item.id, Math.min(999, (merged.get(item.id) || 0) + qty));
+      const parsed = parseDecimal(item.qty);
+      const qty = roundQty(parsed);
+      if (!Number.isFinite(parsed) || qty < 0.01) continue;
+      merged.set(item.id, Math.min(999, roundQty((merged.get(item.id) || 0) + qty)));
       if (merged.size >= MAX_CART_LINES) break;
     }
     return [...merged].map(([id, qty]) => ({ id, qty }));
@@ -126,12 +171,16 @@
     for (const { id, qty } of sanitizeCart(cart)) {
       const product = byId.get(id);
       if (!product) { missing.push(id); continue; }
-      const allowed = Math.min(qty, product.stock, 999);
+      const unit = normalizeUnit(product.unit);
+      const decimalAllowed = isDecimalUnit(unit);
+      const max = decimalAllowed ? Math.min(product.stock, 999) : Math.min(Math.floor(product.stock), 999);
+      const baseQty = decimalAllowed ? qty : Math.floor(qty);
+      const allowed = Math.max(0, roundQty(Math.min(baseQty, max)));
       if (allowed !== qty) adjusted = true;
-      lines.push({ product, qty: allowed, requested: qty, subtotal: product.price * allowed });
+      lines.push({ product, qty: allowed, requested: qty, subtotal: Math.round(product.price * allowed) });
     }
     const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
-    const count = lines.reduce((sum, line) => sum + line.qty, 0);
+    const count = roundQty(lines.reduce((sum, line) => sum + line.qty, 0));
     return { lines, missing, adjusted, total, count };
   }
 
@@ -139,7 +188,7 @@
     const lines = summary.lines.filter((line) => line.qty > 0);
     if (!lines.length) throw new Error('Keranjang kosong atau stok produk habis.');
     const intro = demo ? 'Halo Kak, saya sedang mencoba contoh katalog Cetakin. Berikut simulasi pesanan saya:' : 'Halo Kak, saya ingin memesan komponen berikut dari Cetakin:';
-    const items = lines.map((line, index) => `${index + 1}. ${line.product.name}\n   Kode: ${line.product.id} · ${line.qty} pcs × ${money(line.product.price)} = ${money(line.subtotal)}`);
+    const items = lines.map((line, index) => `${index + 1}. ${line.product.name}\n   Kode: ${line.product.id} · ${formatQty(line.qty)} ${normalizeUnit(line.product.unit)} × ${money(line.product.price)} = ${money(line.subtotal)}`);
     const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
     const kits = kitNames.length ? `\nTermasuk paket: ${kitNames.join(', ')}\n` : '';
     return `${intro}\n\n${items.join('\n')}\n${kits}\nTotal produk: ${money(total)}\n\nMohon konfirmasi ketersediaan stok serta total pembayaran termasuk ongkir. Terima kasih.`;
@@ -150,9 +199,9 @@
     const items = kit.items.map((item) => {
       const product = byId.get(item.id) || null;
       const available = Boolean(product && product.stock >= item.qty);
-      return { ...item, product, available, subtotal: product ? product.price * item.qty : 0 };
+      return { ...item, product, available, subtotal: product ? Math.round(product.price * item.qty) : 0 };
     });
     return { items, total: items.reduce((sum, item) => sum + item.subtotal, 0), complete: items.every((item) => item.available) };
   }
-  return { parseCSV, productsFromCSV, safeImage, filterProducts, orderMessage, money, SORTS, sanitizeCart, cartLines, cartMessage, kitSummary };
+  return { parseCSV, productsFromCSV, safeImage, filterProducts, orderMessage, money, SORTS, sanitizeCart, cartLines, cartMessage, kitSummary, normalizeUnit, isDecimalUnit, qtyStep, roundQty, formatQty, parseDecimal };
 });

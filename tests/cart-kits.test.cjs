@@ -42,6 +42,29 @@ test('cartMessage lists every orderable line with a total and optional kit names
   assert.throws(() => core.cartMessage(core.cartLines([], products), false), /kosong/);
 });
 
+test('cart supports decimal meter quantities while keeping pcs items whole', () => {
+  const cable = { ...product('kabel-1', 5000, 8.5, 'Kabel AWG 22'), unit: 'm' };
+  const sensor = product('sensor-1', 20000, 4, 'Sensor Jarak');
+  const merged = core.sanitizeCart([
+    { id: 'kabel-1', qty: 1.5 },
+    { id: 'kabel-1', qty: 0.5 },
+    { id: 'sensor-1', qty: 2.7 },
+  ]);
+  assert.deepEqual(merged, [{ id: 'kabel-1', qty: 2 }, { id: 'sensor-1', qty: 2.7 }]);
+
+  const summary = core.cartLines([{ id: 'kabel-1', qty: 1.5 }, { id: 'sensor-1', qty: 2.7 }], [cable, sensor]);
+  assert.equal(summary.lines[0].qty, 1.5);
+  assert.equal(summary.lines[0].subtotal, 7500);
+  assert.equal(summary.lines[1].qty, 2);
+  assert.equal(summary.lines[1].subtotal, 40000);
+  assert.equal(summary.adjusted, true);
+  assert.equal(summary.total, 47500);
+
+  const message = core.cartMessage(summary, false);
+  assert.match(message, /Kode: kabel-1 · 1,5 m × Rp\s?5\.000 = Rp\s?7\.500/);
+  assert.match(message, /Kode: sensor-1 · 2 pcs × Rp\s?20\.000 = Rp\s?40\.000/);
+});
+
 test('kitSummary totals available items and flags missing or short stock', () => {
   const kit = { items: [{ id: 'a-1', qty: 2 }, { id: 'b-2', qty: 3 }, { id: 'hilang', qty: 1 }] };
   const summary = core.kitSummary(kit, [product('a-1', 10000, 5), product('b-2', 1000, 2)]);

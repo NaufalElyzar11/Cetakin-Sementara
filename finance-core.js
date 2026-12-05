@@ -202,7 +202,10 @@
    */
   function calculateRobotikaItem(input, settings = DEFAULT_SETTINGS) {
     const cfg = { ...DEFAULT_SETTINGS, ...settings };
-    const units = Math.max(1, Math.floor(Number(input.units) || 1));
+    const rawUnits = Number(String(input.units ?? '').trim().replace(',', '.'));
+    const units = Number.isFinite(rawUnits) && rawUnits > 0
+      ? Math.max(0.01, Math.round((rawUnits + Number.EPSILON) * 100) / 100)
+      : 1;
 
     // Optional preset lookup
     let preset = null;

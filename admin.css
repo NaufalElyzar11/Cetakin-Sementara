@@ -1372,10 +1372,11 @@ body.admin-body {
 }
 
 .quick-stock-stepper span {
-  min-width: 44px;
+  min-width: 54px;
   text-align: center;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Modal Dialog */
@@ -2127,7 +2128,7 @@ body.admin-body {
 
 .order-item-card-grid {
   display: grid;
-  grid-template-columns: 2fr 75px 1.1fr 1.1fr 1.1fr;
+  grid-template-columns: 2fr 92px 1.1fr 1.1fr 1.1fr;
   gap: 8px;
   align-items: flex-end;
 }

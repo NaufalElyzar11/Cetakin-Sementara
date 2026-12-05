@@ -5,6 +5,46 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const money = (v) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(v) || 0);
   const pct = (v) => `${((Number(v) || 0) * 100).toFixed(1)}%`;
+  const DECIMAL_UNITS = new Set(['m', 'meter', 'cm', 'mm', 'kg', 'gram', 'g', 'liter', 'l', 'ml']);
+  const HALF_STEP_UNITS = new Set(['m', 'meter', 'kg', 'liter', 'l']);
+  const parseDecimalNumber = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+    const text = String(v ?? '').trim().replace(',', '.');
+    if (!text) return NaN;
+    const num = Number(text);
+    return Number.isFinite(num) ? num : NaN;
+  };
+  const roundQty = (v) => {
+    const num = parseDecimalNumber(v);
+    if (!Number.isFinite(num)) return 0;
+    return Math.round((num + Number.EPSILON) * 100) / 100;
+  };
+  const normalizeOrderQty = (v) => {
+    const rounded = roundQty(v);
+    return rounded > 0 ? Math.max(0.01, rounded) : 1;
+  };
+  const normalizeUnit = (v) => {
+    const cleaned = String(v ?? '').trim().toLowerCase();
+    if (!cleaned || cleaned.length > 16 || !/^[a-z0-9/%.-]+$/.test(cleaned)) return 'pcs';
+    return cleaned;
+  };
+  const isDecimalUnit = (u) => DECIMAL_UNITS.has(normalizeUnit(u));
+  const quickStockStep = (u) => (HALF_STEP_UNITS.has(normalizeUnit(u)) ? 0.5 : 1);
+  const formatQty = (v) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2, useGrouping: false }).format(roundQty(v));
+  const formatItemSummary = (item) => {
+    const unit = normalizeUnit(item.unit);
+    const qtyText = formatQty(item.quantity);
+    return unit !== 'pcs' ? `${item.productName} (${qtyText} ${unit})` : `${item.productName} (${qtyText}x)`;
+  };
+  const formatOrderQtyDisplay = (order) => {
+    const items = Array.isArray(order.items) && order.items.length ? order.items : null;
+    if (items) {
+      const units = [...new Set(items.map((it) => normalizeUnit(it.unit)))];
+      if (units.length === 1) return `${formatQty(order.quantity)} ${units[0]}`;
+      return `${items.length} item`;
+    }
+    return `${formatQty(order.quantity)} pcs`;
+  };
 
   const state = {
     token: localStorage.getItem('cetakin_token') || '',
@@ -565,8 +605,11 @@
       const payment = window.CetakinAdminTables.paymentStatus(o);
       const paymentClass = payment === 'paid' ? 'badge-success' : payment === 'cancelled' ? 'badge-danger' : 'badge-warn';
       const tr = document.createElement('tr');
+      const orderUnits = Array.isArray(o.items) && o.items.length
+        ? [...new Set(o.items.map((it) => normalizeUnit(it.unit)))]
+        : ['pcs'];
       const itemsCountBadge = (Array.isArray(o.items) && o.items.length > 1)
-        ? `<div class="table-secondary">${o.items.length} macam barang (${escapeHtml(o.quantity)} pcs total)</div>`
+        ? `<div class="table-secondary">${o.items.length} macam barang${orderUnits.length === 1 ? ` (${escapeHtml(formatQty(o.quantity))} ${escapeHtml(orderUnits[0])} total)` : ''}</div>`
         : '';
       tr.innerHTML = `
         <td data-label="ID &amp; tanggal">
@@ -578,7 +621,7 @@
           ${itemsCountBadge}
           <div class="table-secondary">Pelanggan: ${escapeHtml(o.customer)}</div>
         </td>
-        <td class="table-number" data-label="Qty">${escapeHtml(o.quantity)} pcs</td>
+        <td class="table-number" data-label="Qty">${escapeHtml(formatOrderQtyDisplay(o))}</td>
         <td class="table-number" data-label="Tagihan">
           <strong>${money(effectiveBill)}</strong>
           ${effectiveBill !== Number(o.netBill) ? `<div class="table-secondary">Awal ${money(o.netBill)}</div>` : ''}
@@ -736,7 +779,7 @@
 
   // Form input pesanan multi-item, mutasi kas, dan upah
   state.orderFormItems = [
-    { productId: '', productName: '', quantity: 1, price: 0, hpp: 0 }
+    { productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }
   ];
 
   function getCatalogOptionsForUnit() {
@@ -748,25 +791,34 @@
     const container = $('#ord-items-container');
     if (!container) return;
     if (!state.orderFormItems || !state.orderFormItems.length) {
-      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, price: 0, hpp: 0 }];
+      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }];
     }
 
     const catalogItems = getCatalogOptionsForUnit();
     container.replaceChildren();
 
     state.orderFormItems.forEach((item, idx) => {
+      if (item.productId) {
+        const matchedProd = (state.catalog || []).find((p) => p.id === item.productId);
+        if (matchedProd) item.unit = normalizeUnit(matchedProd.unit);
+      }
+      const itemUnit = normalizeUnit(item.unit);
+      item.unit = itemUnit;
+
       const card = document.createElement('div');
       card.className = 'order-item-card';
       card.dataset.index = idx;
 
       const optionsHtml = [
         `<option value="">-- Ketik Manual / Jasa Kustom --</option>`,
-        ...catalogItems.map(
-          (c) => `<option value="${c.id}" ${c.id === item.productId ? 'selected' : ''}>[${c.id}] ${c.name} (Stok: ${c.stock}) - Jual: ${money(c.price)} | HPP: ${money(c.cost_price || 0)}</option>`
-        )
+        ...catalogItems.map((c) => {
+          const cUnit = normalizeUnit(c.unit);
+          return `<option value="${escapeHtml(c.id)}" ${c.id === item.productId ? 'selected' : ''}>[${escapeHtml(c.id)}] ${escapeHtml(c.name)} (Stok: ${formatQty(c.stock)} ${escapeHtml(cUnit)}) - Jual: ${money(c.price)}/${escapeHtml(cUnit)} | HPP: ${money(c.cost_price || 0)}</option>`;
+        })
       ].join('');
 
-      const subtotal = Math.max(0, (Number(item.quantity) || 1) * (Number(item.price) || 0));
+      const itemQty = Math.max(0, roundQty(item.quantity));
+      const subtotal = Math.max(0, Math.round(itemQty * (Number(item.price) || 0)));
 
       card.innerHTML = `
         <div class="order-item-card-top">
@@ -782,15 +834,15 @@
             <input type="text" class="ord-item-name" value="${escapeHtml(item.productName || '')}" placeholder="Contoh: Sensor Ultrasonik HC-SR04" required />
           </div>
           <div class="form-field">
-            <label>Qty (pcs)</label>
-            <input type="number" min="1" step="1" class="ord-item-qty" value="${item.quantity || 1}" required />
+            <label class="ord-item-qty-label">Qty (${escapeHtml(itemUnit)})</label>
+            <input type="number" min="0.01" step="any" inputmode="decimal" class="ord-item-qty" value="${item.quantity ?? 1}" placeholder="${isDecimalUnit(itemUnit) ? '1.5' : '1'}" required />
           </div>
           <div class="form-field">
-            <label>Harga Satuan (Rp)</label>
+            <label class="ord-item-price-label">Harga Satuan${itemUnit !== 'pcs' ? ` / ${escapeHtml(itemUnit)}` : ''} (Rp)</label>
             <input type="number" min="0" step="1" class="ord-item-price" value="${item.price ?? 0}" required />
           </div>
           <div class="form-field">
-            <label>HPP Satuan (Rp)</label>
+            <label class="ord-item-cost-label">HPP Satuan${itemUnit !== 'pcs' ? ` / ${escapeHtml(itemUnit)}` : ''} (Rp)</label>
             <input type="number" min="0" step="1" class="ord-item-cost" value="${item.hpp ?? 0}" />
           </div>
           <div class="form-field">
@@ -803,10 +855,21 @@
       const catSelect = card.querySelector('.ord-item-catalog');
       const nameInput = card.querySelector('.ord-item-name');
       const qtyInput = card.querySelector('.ord-item-qty');
+      const qtyLabel = card.querySelector('.ord-item-qty-label');
+      const priceLabel = card.querySelector('.ord-item-price-label');
+      const costLabel = card.querySelector('.ord-item-cost-label');
       const priceInput = card.querySelector('.ord-item-price');
       const costInput = card.querySelector('.ord-item-cost');
       const subtotalVal = card.querySelector('.ord-item-subtotal-val');
       const removeBtn = card.querySelector('.ord-item-remove-btn');
+
+      const syncRowUnitLabels = () => {
+        const u = normalizeUnit(item.unit);
+        if (qtyLabel) qtyLabel.textContent = `Qty (${u})`;
+        if (priceLabel) priceLabel.textContent = u !== 'pcs' ? `Harga Satuan / ${u} (Rp)` : 'Harga Satuan (Rp)';
+        if (costLabel) costLabel.textContent = u !== 'pcs' ? `HPP Satuan / ${u} (Rp)` : 'HPP Satuan (Rp)';
+        if (qtyInput) qtyInput.placeholder = isDecimalUnit(u) ? '1.5' : '1';
+      };
 
       catSelect?.addEventListener('change', () => {
         const prodId = catSelect.value;
@@ -815,22 +878,27 @@
           const prod = (state.catalog || []).find((p) => p.id === prodId);
           if (prod) {
             item.productName = prod.name;
+            item.unit = normalizeUnit(prod.unit);
             item.price = prod.price;
             item.hpp = prod.cost_price || 0;
             nameInput.value = prod.name;
             priceInput.value = prod.price;
             costInput.value = prod.cost_price || 0;
           }
+        } else {
+          item.unit = 'pcs';
         }
+        syncRowUnitLabels();
         recalcRow();
       });
 
       const recalcRow = () => {
         item.productName = nameInput.value.trim();
-        item.quantity = Math.max(1, Math.round(Number(qtyInput.value) || 1));
+        const parsedQty = parseDecimalNumber(qtyInput.value);
+        item.quantity = Number.isFinite(parsedQty) && parsedQty > 0 ? roundQty(parsedQty) : 0;
         item.price = Math.max(0, Math.round(Number(priceInput.value) || 0));
         item.hpp = Math.max(0, Math.round(Number(costInput.value) || 0));
-        subtotalVal.textContent = money(item.quantity * item.price);
+        subtotalVal.textContent = money(Math.round(item.quantity * item.price));
         recalcOrderFormTotals();
       };
 
@@ -846,7 +914,7 @@
         if (state.orderFormItems.length > 1) {
           state.orderFormItems.splice(idx, 1);
         } else {
-          state.orderFormItems = [{ productId: '', productName: '', quantity: 1, price: 0, hpp: 0 }];
+          state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }];
         }
         renderOrderFormItems();
       });
@@ -861,14 +929,16 @@
     let totalQty = 0;
     let totalBill = 0;
     let totalHpp = 0;
+    const units = new Set();
 
     for (const it of state.orderFormItems) {
-      const q = Math.max(1, Math.round(Number(it.quantity) || 1));
+      const q = Math.max(0, roundQty(it.quantity));
       const p = Math.max(0, Math.round(Number(it.price) || 0));
       const h = Math.max(0, Math.round(Number(it.hpp) || 0));
-      totalQty += q;
-      totalBill += q * p;
-      totalHpp += q * h;
+      units.add(normalizeUnit(it.unit));
+      totalQty = roundQty(totalQty + q);
+      totalBill += Math.round(q * p);
+      totalHpp += Math.round(q * h);
     }
 
     const netbillInput = $('#ord-netbill');
@@ -880,7 +950,10 @@
     if (hppInput) hppInput.value = totalHpp;
     if (hiddenQty) hiddenQty.value = totalQty;
     if (summarySpan) {
-      summarySpan.textContent = `Total: ${totalQty} unit · Tagihan: ${money(totalBill)} · HPP: ${money(totalHpp)}`;
+      const qtySummary = units.size === 1
+        ? `${formatQty(totalQty)} ${[...units][0]}`
+        : `${state.orderFormItems.length} macam barang`;
+      summarySpan.textContent = `Total: ${qtySummary} · Tagihan: ${money(totalBill)} · HPP: ${money(totalHpp)}`;
     }
     updateOrderSummaryFields();
   }
@@ -890,7 +963,7 @@
     if (!hiddenName) return;
     const validNames = state.orderFormItems
       .filter((it) => it.productName)
-      .map((it) => `${it.productName} (${it.quantity || 1}x)`);
+      .map((it) => formatItemSummary({ ...it, quantity: it.quantity > 0 ? it.quantity : 1 }));
     hiddenName.value = validNames.join(', ') || 'Pesanan Komponen';
   }
 
@@ -898,7 +971,8 @@
     state.orderFormItems.push({
       productId: initialData.productId || '',
       productName: initialData.productName || '',
-      quantity: initialData.quantity || 1,
+      quantity: initialData.quantity !== undefined ? normalizeOrderQty(initialData.quantity) : 1,
+      unit: normalizeUnit(initialData.unit),
       price: initialData.price || 0,
       hpp: initialData.hpp || 0
     });
@@ -907,12 +981,13 @@
 
   function setOrderFormItems(items) {
     if (!Array.isArray(items) || !items.length) {
-      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, price: 0, hpp: 0 }];
+      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }];
     } else {
       state.orderFormItems = items.map((it) => ({
         productId: it.productId || '',
         productName: it.productName || '',
-        quantity: Math.max(1, Number(it.quantity) || 1),
+        quantity: normalizeOrderQty(it.quantity),
+        unit: normalizeUnit(it.unit),
         price: Math.max(0, Number(it.price) || 0),
         hpp: Math.max(0, Number(it.hpp) || 0)
       }));
@@ -944,22 +1019,28 @@
       const netBill = Number($('#ord-netbill').value) || 0;
       const initialHpp = Number($('#ord-hpp').value) || 0;
 
+      if (state.orderFormItems.some((it) => !(roundQty(it.quantity) >= 0.01))) {
+        throw new Error('Jumlah barang (Qty) harus lebih besar dari 0.');
+      }
+
       const items = state.orderFormItems.map((it) => {
-        const q = Math.max(1, Math.round(Number(it.quantity) || 1));
+        const q = normalizeOrderQty(it.quantity);
+        const u = normalizeUnit(it.unit);
         const p = Math.max(0, Math.round(Number(it.price) || 0));
         const h = Math.max(0, Math.round(Number(it.hpp) || 0));
         return {
           productId: it.productId || '',
           productName: it.productName || 'Komponen',
           quantity: q,
+          unit: u,
           price: p,
           hpp: h,
-          subtotal: q * p
+          subtotal: Math.round(q * p)
         };
       });
 
-      const totalQuantity = items.reduce((sum, it) => sum + it.quantity, 0);
-      const summaryProductName = items.map((it) => `${it.productName} (${it.quantity}x)`).join(', ') || 'Pesanan Komponen';
+      const totalQuantity = roundQty(items.reduce((sum, it) => sum + it.quantity, 0));
+      const summaryProductName = items.map((it) => formatItemSummary(it)).join(', ') || 'Pesanan Komponen';
 
       const payload = {
         unit: state.activeUnit,
@@ -982,7 +1063,7 @@
       await apiFetch('./api/finance/orders', { method: 'POST', body: payload });
       showToast('Pesanan & transaksi berhasil disimpan.');
       $('#ord-customer').value = '';
-      setOrderFormItems([{ productId: '', productName: '', quantity: 1, price: 0, hpp: 0 }]);
+      setOrderFormItems([{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }]);
       await Promise.all([loadDashboardData(), loadAdminCatalog()]);
     } catch (err) {
       showToast(err.message);
@@ -1409,16 +1490,19 @@
       card.className = `admin-prod-card ${p.active ? '' : 'inactive'}`;
       const groupName = p.type === 'robotika' ? (p.category || 'Robotika') : (p.origin || 'Ganci');
       const imgSrc = p.image_url || './assets/catalog/placeholder.svg';
+      const unit = normalizeUnit(p.unit);
+      const step = quickStockStep(unit);
+      const unitSuffix = unit !== 'pcs' ? ` / ${escapeHtml(unit)}` : '';
 
       card.innerHTML = `
         <div class="admin-prod-top">
-          <img class="admin-prod-img" src="${imgSrc}" alt="${p.name}" loading="lazy" onerror="this.src='./assets/catalog/placeholder.svg'" />
+          <img class="admin-prod-img" src="${imgSrc}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='./assets/catalog/placeholder.svg'" />
           <div class="admin-prod-meta">
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <span class="badge ${p.type === 'robotika' ? 'badge-info' : 'badge-warn'}">${p.id}</span>
-              <span style="font-size:11px; color:var(--muted); font-weight:700;">${groupName}</span>
+              <span class="badge ${p.type === 'robotika' ? 'badge-info' : 'badge-warn'}">${escapeHtml(p.id)}</span>
+              <span style="font-size:11px; color:var(--muted); font-weight:700;">${escapeHtml(groupName)}</span>
             </div>
-            <h4 title="${p.name}">${p.name}</h4>
+            <h4 title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</h4>
             <span class="badge ${p.active ? 'badge-success' : 'badge-danger'}">
               ${p.active ? '● Tampil di Web' : '○ Disembunyikan'}
             </span>
@@ -1427,16 +1511,16 @@
 
         <div class="admin-prod-prices">
           <div>
-            <span>Harga Publik</span>
+            <span>Harga Publik${unitSuffix}</span>
             <strong>${money(p.price)}</strong>
           </div>
           <div>
-            <span>HPP Stok</span>
+            <span>HPP Stok${unitSuffix}</span>
             <strong style="color:#0284c7;">${money(p.cost_price || 0)}</strong>
           </div>
           ${p.cost_full ? `
           <div>
-            <span>Biaya Penuh</span>
+            <span>Biaya Penuh${unitSuffix}</span>
             <strong style="color:#a855f7;">${money(p.cost_full)}</strong>
           </div>
           ` : ''}
@@ -1449,18 +1533,18 @@
 
         <div class="admin-prod-controls">
           <div class="admin-prod-controls-row">
-            <div class="quick-stock-stepper" title="Ubah stok cepat">
-              <button type="button" data-step-id="${p.id}" data-step="-1" aria-label="Kurangi stok">−</button>
-              <span>${p.stock} pcs</span>
-              <button type="button" data-step-id="${p.id}" data-step="1" aria-label="Tambah stok">+</button>
+            <div class="quick-stock-stepper" title="Ubah stok cepat (±${formatQty(step)} ${escapeHtml(unit)})">
+              <button type="button" data-step-id="${escapeHtml(p.id)}" data-step="-${step}" aria-label="Kurangi stok ${formatQty(step)} ${escapeHtml(unit)}">−</button>
+              <span>${formatQty(p.stock)} ${escapeHtml(unit)}</span>
+              <button type="button" data-step-id="${escapeHtml(p.id)}" data-step="${step}" aria-label="Tambah stok ${formatQty(step)} ${escapeHtml(unit)}">+</button>
             </div>
-            <button type="button" class="btn btn-outline btn-sm btn-vis-toggle" data-toggle-active="${p.id}" title="${p.active ? 'Sembunyikan dari web' : 'Tampilkan di web'}">
+            <button type="button" class="btn btn-outline btn-sm btn-vis-toggle" data-toggle-active="${escapeHtml(p.id)}" title="${p.active ? 'Sembunyikan dari web' : 'Tampilkan di web'}">
               ${p.active ? 'Sembunyikan' : 'Tampilkan'}
             </button>
           </div>
           <div class="admin-prod-actions-row">
-            <button type="button" class="btn btn-dark btn-sm btn-edit-card" data-edit-prod="${p.id}">Edit</button>
-            <button type="button" class="btn btn-danger btn-sm btn-del-card" data-del-prod="${p.id}" title="Hapus Produk">Hapus</button>
+            <button type="button" class="btn btn-dark btn-sm btn-edit-card" data-edit-prod="${escapeHtml(p.id)}">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm btn-del-card" data-del-prod="${escapeHtml(p.id)}" title="Hapus Produk">Hapus</button>
           </div>
         </div>
       `;
@@ -1472,7 +1556,8 @@
       btn.addEventListener('click', async () => {
         const prod = state.catalog.find((item) => item.id === btn.dataset.stepId);
         if (!prod) return;
-        const nextStock = Math.max(0, (Number(prod.stock) || 0) + Number(btn.dataset.step));
+        const unit = normalizeUnit(prod.unit);
+        const nextStock = Math.max(0, roundQty((parseDecimalNumber(prod.stock) || 0) + parseDecimalNumber(btn.dataset.step)));
         try {
           await apiFetch(`./api/admin/catalog/${encodeURIComponent(prod.id)}`, {
             method: 'PUT',
@@ -1480,7 +1565,7 @@
           });
           prod.stock = nextStock;
           renderAdminCatalog();
-          showToast(`Stok ${prod.name} diperbarui menjadi ${nextStock} pcs`);
+          showToast(`Stok ${prod.name} diperbarui menjadi ${formatQty(nextStock)} ${unit}`);
         } catch (err) {
           showToast(err.message);
         }
@@ -1540,6 +1625,42 @@
   }
   $('#pf-type')?.addEventListener('change', syncProductModalType);
 
+  function syncProductUnitLabels() {
+    const unit = normalizeUnit($('#pf-unit')?.value);
+    const stockLabel = $('#pf-stock-label');
+    const priceLabel = $('#pf-price-label');
+    const costLabel = $('#pf-cost-label');
+    const stockHint = $('#pf-stock-hint');
+    if (stockLabel) stockLabel.textContent = `Stok Tersedia (${unit})`;
+    if (priceLabel) priceLabel.textContent = unit !== 'pcs' ? `Harga Jual Publik per ${unit} (Rp)` : 'Harga Jual Publik (Rp)';
+    if (costLabel) {
+      costLabel.innerHTML = unit !== 'pcs'
+        ? `HPP / Modal Beli per ${escapeHtml(unit)} (Rp) <small>(Rahasia Admin)</small>`
+        : 'HPP / Modal Beli Stok (Rp) <small>(Rahasia Admin)</small>';
+    }
+    if (stockHint) {
+      stockHint.textContent = isDecimalUnit(unit)
+        ? `Isi total stok dalam ${unit} (bisa koma/desimal, misalnya 8.5). Pastikan harga & HPP di atas per 1 ${unit}.`
+        : 'Bisa isi angka desimal hingga 2 angka di belakang koma jika dibutuhkan (misalnya 8.5).';
+    }
+  }
+  $('#pf-unit')?.addEventListener('change', syncProductUnitLabels);
+
+  function setProductUnitSelect(unitValue) {
+    const select = $('#pf-unit');
+    if (!select) return;
+    const unit = normalizeUnit(unitValue);
+    const hasOption = Array.from(select.options || []).some((opt) => opt.value === unit);
+    if (!hasOption && typeof document.createElement === 'function') {
+      const opt = document.createElement('option');
+      opt.value = unit;
+      opt.textContent = unit;
+      select.appendChild(opt);
+    }
+    select.value = unit;
+    syncProductUnitLabels();
+  }
+
   function openProductModal(editId = null) {
     const modal = $('#product-modal');
     modal.hidden = false;
@@ -1557,6 +1678,7 @@
       $('#pf-price').value = '';
       $('#pf-cost').value = '';
       if ($('#pf-cost-full')) $('#pf-cost-full').value = '';
+      setProductUnitSelect('pcs');
       $('#pf-stock').value = 5;
       $('#pf-weight').value = '';
       $('#pf-material').value = defaultType === 'gantungan-kunci' ? 'PETG' : '';
@@ -1579,6 +1701,7 @@
       $('#pf-price').value = prod.price;
       $('#pf-cost').value = prod.cost_price || 0;
       if ($('#pf-cost-full')) $('#pf-cost-full').value = prod.cost_full || '';
+      setProductUnitSelect(prod.unit);
       $('#pf-stock').value = prod.stock;
       $('#pf-weight').value = prod.weight_grams || '';
       $('#pf-material').value = prod.material || '';
@@ -1631,7 +1754,8 @@
       price: Number($('#pf-price').value) || 0,
       cost_price: Number($('#pf-cost').value) || 0,
       cost_full: Number($('#pf-cost-full')?.value) || 0,
-      stock: Number($('#pf-stock').value) || 0,
+      unit: normalizeUnit($('#pf-unit')?.value),
+      stock: Math.max(0, roundQty($('#pf-stock').value)),
       weight_grams: $('#pf-weight').value.trim(),
       material: $('#pf-material').value.trim(),
       dimensions: $('#pf-dimensions').value.trim(),
@@ -1861,25 +1985,28 @@
         if (customSpec && order.items.length === 1) {
           itemSpec = customSpec;
         }
-        const q = Math.max(1, Number(it.quantity) || 1);
+        const q = normalizeOrderQty(it.quantity);
+        const unit = normalizeUnit(it.unit || prodMatch?.unit);
         const p = Math.max(0, Math.round(Number(it.price) || 0));
         const sub = Math.max(0, Math.round(Number(it.subtotal) || (q * p)));
         return {
           name: it.productName || 'Komponen',
           spec: itemSpec,
           qty: q,
+          unit,
           unitPrice: p,
           subtotal: sub
         };
       });
     } else {
-      const q = Math.max(1, Number(order.quantity) || 1);
+      const q = normalizeOrderQty(order.quantity);
       const netBillBase = Math.max(0, Number(order.netBill) || 0);
       const p = Math.round(netBillBase / q);
       items = [{
         name: order.productName || 'Pesanan',
         spec: customSpec,
         qty: q,
+        unit: 'pcs',
         unitPrice: p,
         subtotal: netBillBase
       }];
@@ -2038,7 +2165,7 @@
                   <div class="inv-item-title">${escapeHtml(it.name)}</div>
                   ${it.spec ? `<div class="inv-item-spec">${escapeHtml(it.spec)}</div>` : ''}
                 </td>
-                <td style="text-align:center; font-weight:700;">${it.qty} pcs</td>
+                <td style="text-align:center; font-weight:700;">${escapeHtml(formatQty(it.qty))} ${escapeHtml(it.unit || 'pcs')}</td>
                 <td style="text-align:right;">${money(it.unitPrice)}</td>
                 <td style="text-align:right; font-weight:800; color:#0f172a;">${money(it.subtotal)}</td>
               </tr>
@@ -2438,7 +2565,7 @@
       ctx.textAlign = 'center';
       ctx.font = '700 25px "DM Sans", sans-serif';
       ctx.fillStyle = '#0f172a';
-      ctx.fillText(`${pi.it.qty} pcs`, padX + 910, itemTextY);
+      ctx.fillText(`${formatQty(pi.it.qty)} ${pi.it.unit || 'pcs'}`, padX + 910, itemTextY);
 
       ctx.textAlign = 'right';
       ctx.font = '600 25px "DM Sans", sans-serif';

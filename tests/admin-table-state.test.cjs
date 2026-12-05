@@ -132,3 +132,26 @@ test('Displayed payable bills match sorting after refunds while retaining the or
   assert.match(billCell, /<strong>Rp\s*20\.000<\/strong>/);
   assert.match(billCell, /Awal Rp\s*100\.000/);
 });
+
+test('Order table renders meter quantities with their unit and mixed-unit orders cleanly', () => {
+  const fixture = tableFixture();
+  const rows = fixture.api.state.dashboard.units['3d-print'].orders;
+  rows.splice(0, rows.length,
+    {
+      ...rows[0], id: 'METER-1', productName: 'Kabel AWG 22 (1,5 m)', quantity: 1.5,
+      items: [{ productId: 'k-1', productName: 'Kabel AWG 22', quantity: 1.5, unit: 'm', price: 5000, subtotal: 7500 }]
+    },
+    {
+      ...rows[1], id: 'MIXED-1', productName: 'Arduino (1x), Kabel AWG 22 (1,5 m)', quantity: 2.5,
+      items: [
+        { productId: 'a-1', productName: 'Arduino', quantity: 1, unit: 'pcs', price: 80000, subtotal: 80000 },
+        { productId: 'k-1', productName: 'Kabel AWG 22', quantity: 1.5, unit: 'm', price: 5000, subtotal: 7500 }
+      ]
+    }
+  );
+  fixture.api.renderActiveTable('orders');
+  const meterRow = fixture.tbody.children.find((row) => row.innerHTML.includes('METER-1'));
+  const mixedRow = fixture.tbody.children.find((row) => row.innerHTML.includes('MIXED-1'));
+  assert.match(meterRow.innerHTML, /data-label="Qty">1,5 m<\/td>/);
+  assert.match(mixedRow.innerHTML, /data-label="Qty">2 item<\/td>/);
+});

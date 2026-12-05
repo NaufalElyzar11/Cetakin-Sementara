@@ -4,6 +4,7 @@ const publicFiles = new Set([
   'admin.html', 'cetak-3d.html', 'clicker.html', 'index.html', 'panduan.html', 'produk.html', 'projek.html', 'robotika.html',
   'admin.css', 'catalog.css', 'cetak-3d.css', 'clicker.css', 'guide.css', 'projek.css', 'styles.css',
   'admin.js', 'admin-table-core.js', 'analytics-init.js', 'app.js', 'catalog-core.js', 'catalog.js', 'cetak-3d.js', 'kits.js', 'clicker-assets.js',
+  'cetak-3d-core.js', 'cetak-3d-viewer.js', 'cetak-3d-worker.js',
   'clicker-core.js', 'clicker.js', 'contact.js', 'finance-core.js', 'guide-core.js', 'guide-data.js',
   'guide-index.js', 'guide.js', 'site-config.js', 'data/products-demo.csv',
   'robots.txt', 'sitemap.xml'

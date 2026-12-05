@@ -4,6 +4,43 @@ const { loadDb, saveDb } = require('../config/db.js');
 const { canAccessUnit } = require('../middleware/auth.js');
 const financeCore = require('../../finance-core.js');
 
+function parseDecimalNumber(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  const text = String(value ?? '').trim().replace(',', '.');
+  if (!text) return NaN;
+  const num = Number(text);
+  return Number.isFinite(num) ? num : NaN;
+}
+
+function roundQty(value) {
+  const num = parseDecimalNumber(value);
+  if (!Number.isFinite(num)) return 0;
+  return Math.round((num + Number.EPSILON) * 100) / 100;
+}
+
+function normalizeOrderQty(value) {
+  const rounded = roundQty(value);
+  return rounded > 0 ? Math.max(0.01, rounded) : 1;
+}
+
+function normalizeUnit(value) {
+  const cleaned = String(value ?? '').trim().toLowerCase();
+  if (!cleaned || cleaned.length > 16 || !/^[a-z0-9/%.-]+$/.test(cleaned)) return 'pcs';
+  return cleaned;
+}
+
+function formatQty(value) {
+  const num = roundQty(value);
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2, useGrouping: false }).format(num);
+}
+
+function formatItemSummary(item) {
+  const qtyText = formatQty(item.quantity);
+  return item.unit && item.unit !== 'pcs'
+    ? `${item.productName} (${qtyText} ${item.unit})`
+    : `${item.productName} (${qtyText}x)`;
+}
+
 function orderSequenceFromId(id, prefix) {
   const value = String(id || '');
   if (!value.startsWith(prefix)) return 0;
@@ -101,31 +138,42 @@ async function createOrder(req, res, next) {
     const completedDate = status === 'Selesai' ? (body.completedDate || date) : (body.completedDate || '');
 
     const rawItems = Array.isArray(body.items) && body.items.length > 0 ? body.items : null;
+    const findCatalogProd = (prodId) => (prodId ? (db.catalog || []).find((p) => p.id === prodId) : null);
     const items = rawItems
       ? rawItems.map((it) => {
-          const itQty = Math.max(1, Math.round(Number(it.quantity) || 1));
+          const itProductId = String(it.productId || '').trim();
+          const prod = findCatalogProd(itProductId);
+          const itQty = normalizeOrderQty(it.quantity);
           const itPrice = Math.max(0, Math.round(Number(it.price) || 0));
           const itHpp = Math.max(0, Math.round(Number(it.hpp) || 0));
+          const itUnit = normalizeUnit(it.unit || prod?.unit);
           return {
-            productId: String(it.productId || '').trim(),
+            productId: itProductId,
             productName: String(it.productName || 'Komponen').trim(),
             quantity: itQty,
+            unit: itUnit,
             price: itPrice,
             hpp: itHpp,
             subtotal: Math.max(0, Math.round(Number(it.subtotal) || (itQty * itPrice)))
           };
         })
-      : [{
-          productId: String(body.productId || '').trim(),
-          productName: String(body.productName || 'Pesanan').trim(),
-          quantity: Math.max(1, Math.round(Number(body.quantity) || 1)),
-          price: Math.max(0, Math.round(Number(body.price || (Number(body.netBill) || 0) / (Number(body.quantity) || 1)))),
-          hpp: Math.max(0, Math.round(Number(body.hpp || (Number(body.initialHpp) || 0) / (Number(body.quantity) || 1)))),
-          subtotal: Math.max(0, Math.round(Number(body.netBill) || 0))
-        }];
+      : (() => {
+          const singleProductId = String(body.productId || '').trim();
+          const prod = findCatalogProd(singleProductId);
+          const singleQty = normalizeOrderQty(body.quantity);
+          return [{
+            productId: singleProductId,
+            productName: String(body.productName || 'Pesanan').trim(),
+            quantity: singleQty,
+            unit: normalizeUnit(body.itemUnit || prod?.unit),
+            price: Math.max(0, Math.round(Number(body.price || (Number(body.netBill) || 0) / singleQty))),
+            hpp: Math.max(0, Math.round(Number(body.hpp || (Number(body.initialHpp) || 0) / singleQty))),
+            subtotal: Math.max(0, Math.round(Number(body.netBill) || 0))
+          }];
+        })();
 
-    const totalQuantity = items.reduce((sum, it) => sum + it.quantity, 0);
-    const summaryProductName = String(body.productName || '').trim() || items.map((it) => `${it.productName} (${it.quantity}x)`).join(', ');
+    const totalQuantity = roundQty(items.reduce((sum, it) => sum + it.quantity, 0));
+    const summaryProductName = String(body.productName || '').trim() || items.map((it) => formatItemSummary(it)).join(', ');
 
     const newOrder = {
       id,
@@ -150,7 +198,7 @@ async function createOrder(req, res, next) {
         if (it.productId) {
           const prod = (db.catalog || []).find((p) => p.id === it.productId);
           if (prod) {
-            prod.stock = Math.max(0, (Number(prod.stock) || 0) - it.quantity);
+            prod.stock = Math.max(0, roundQty((parseDecimalNumber(prod.stock) || 0) - it.quantity));
             prod.updated_at = date;
           }
         }
@@ -224,7 +272,7 @@ async function updateOrder(req, res, next) {
       ...existing,
       customer: body.customer !== undefined ? String(body.customer).trim() : existing.customer,
       productName: body.productName !== undefined ? String(body.productName).trim() : existing.productName,
-      quantity: body.quantity !== undefined ? Math.max(1, Math.round(Number(body.quantity))) : existing.quantity,
+      quantity: body.quantity !== undefined ? normalizeOrderQty(body.quantity) : existing.quantity,
       netBill: body.netBill !== undefined ? Math.max(0, Math.round(Number(body.netBill))) : existing.netBill,
       initialHpp: body.initialHpp !== undefined ? Math.max(0, Math.round(Number(body.initialHpp))) : existing.initialHpp,
       wageInHpp: body.wageInHpp !== undefined ? Math.max(0, Math.round(Number(body.wageInHpp))) : existing.wageInHpp,

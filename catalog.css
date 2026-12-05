@@ -110,7 +110,7 @@ button:disabled{cursor:not-allowed}
 .quantity-control button{width:40px;min-height:42px;border:0;background:none;color:var(--ink);font-size:19px}
 .quantity-control button:hover:not(:disabled){background:#edf5f7}
 .quantity-control button:disabled{color:#b2b8bb;background:#f1f1ee}
-.quantity-control input{appearance:textfield;-moz-appearance:textfield;width:52px;border:0;background:transparent;text-align:center;font-size:14px;color:var(--ink);border-radius:0}
+.quantity-control input{appearance:textfield;-moz-appearance:textfield;width:64px;border:0;background:transparent;text-align:center;font-size:14px;color:var(--ink);border-radius:0}
 .quantity-control input::-webkit-inner-spin-button{appearance:none}
 .subtotal-row{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:24px 0 17px;font-size:12px}
 .subtotal-row strong{font-size:18px}
@@ -248,7 +248,7 @@ button:disabled{cursor:not-allowed}
 .cart-line-controls button{width:32px;height:32px;border-radius:50%;border:1px solid #c9d0d0;background:#fff;font-size:17px;line-height:1}
 .cart-line-controls button:disabled{opacity:.4;cursor:not-allowed}
 .cart-line-controls .cart-line-remove{width:auto;border:0;background:none;color:var(--muted);font-size:12px;font-weight:700;margin-left:6px;text-decoration:underline;text-underline-offset:3px}
-.cart-line-qty{min-width:28px;text-align:center;font-weight:700}
+.cart-line-qty{min-width:44px;text-align:center;font-weight:700;white-space:nowrap}
 .cart-line-subtotal{align-self:center;font:700 17px var(--display)}
 .cart-empty{padding:30px 24px;flex:1}
 .cart-empty p{font:600 22px var(--display);margin:0 0 6px}

@@ -13,11 +13,11 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./admin.css?v=tables" />
+  <link rel="stylesheet" href="./admin.css?v=20261205" />
   <script type="module" src="./analytics-init.js"></script>
-  <script src="./finance-core.js?v=private-config" defer></script>
+  <script src="./finance-core.js?v=20261205" defer></script>
   <script src="./admin-table-core.js?v=tables" defer></script>
-  <script src="./admin.js?v=tables" defer></script>
+  <script src="./admin.js?v=20261205" defer></script>
 </head>
 
 <body class="admin-body">
@@ -967,8 +967,8 @@
                 <input id="cr-name" type="text" />
               </div>
               <div class="form-field">
-                <label for="cr-units">Jumlah Barang (pcs / paket)</label>
-                <input id="cr-units" type="number" min="1" value="1" />
+                <label for="cr-units">Jumlah Barang (pcs / m / paket)</label>
+                <input id="cr-units" type="number" min="0.01" step="any" inputmode="decimal" value="1" />
               </div>
               <div class="form-field">
                 <label for="cr-buy-unit">HPP Stok Supplier / Unit (Rp)</label>
@@ -1246,11 +1246,11 @@
             <input id="pf-origin" type="text" placeholder="Contoh: How to Train Your Dragon / Desain Cetakin" />
           </div>
           <div class="form-field">
-            <label for="pf-price">Harga Jual Publik (Rp)</label>
+            <label id="pf-price-label" for="pf-price">Harga Jual Publik (Rp)</label>
             <input id="pf-price" type="number" min="0" step="1" placeholder="Contoh: 25000" required />
           </div>
           <div class="form-field">
-            <label for="pf-cost">HPP / Modal Beli Stok (Rp) <small>(Rahasia Admin)</small></label>
+            <label id="pf-cost-label" for="pf-cost">HPP / Modal Beli Stok (Rp) <small>(Rahasia Admin)</small></label>
             <input id="pf-cost" type="number" min="0" step="1" placeholder="Contoh: 15431" />
           </div>
           <div class="form-field">
@@ -1258,8 +1258,22 @@
             <input id="pf-cost-full" type="number" min="0" step="1" placeholder="Contoh: 17500" />
           </div>
           <div class="form-field">
-            <label for="pf-stock">Stok Tersedia (pcs)</label>
-            <input id="pf-stock" type="number" min="0" value="5" required />
+            <label for="pf-unit">Satuan Jual</label>
+            <select id="pf-unit">
+              <option value="pcs">pcs (satuan bulat)</option>
+              <option value="m">m (meter, bisa desimal)</option>
+              <option value="cm">cm (sentimeter, bisa desimal)</option>
+              <option value="roll">roll (gulungan)</option>
+              <option value="set">set</option>
+              <option value="pack">pack</option>
+              <option value="gram">gram (bisa desimal)</option>
+              <option value="kg">kg (kilogram, bisa desimal)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label id="pf-stock-label" for="pf-stock">Stok Tersedia (pcs)</label>
+            <input id="pf-stock" type="number" min="0" step="any" inputmode="decimal" value="5" required />
+            <small id="pf-stock-hint">Bisa isi angka desimal hingga 2 angka di belakang koma, misalnya 8.5</small>
           </div>
           <div class="form-field">
             <label for="pf-weight">Berat (gram) <small>(Opsional)</small></label>
