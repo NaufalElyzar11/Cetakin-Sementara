@@ -481,18 +481,28 @@ h1 em{position:relative}
 .hero-home .hero-grid{min-height:0;padding:44px 0 80px;align-items:center}
 .hero-home .hero-copy{padding:0}
 .hero-home .hero-lead{margin-bottom:22px}
-.hero-paths{display:grid;gap:10px;max-width:600px}
-.hero-path{display:flex;align-items:center;gap:16px;padding:14px 18px 14px 14px;background:#fff;border:1px solid var(--line);border-radius:18px;transition:border-color .2s,transform .2s,box-shadow .2s}
-.hero-path:hover,.hero-path:focus-visible{border-color:var(--orange);transform:translateX(4px);box-shadow:0 10px 24px rgba(31,41,55,.07)}
-.hero-path-num{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--blue-pale);color:#0f5f86;font:800 15px var(--display);letter-spacing:-.02em}
-.hero-path:nth-child(1) .hero-path-num{background:#fff0e1;color:var(--orange-deep)}
-.hero-path:nth-child(3) .hero-path-num{background:#ffe9f1;color:#a2224f}
-.hero-path:nth-child(4) .hero-path-num{background:#ecedf0;color:var(--ink)}
+.hero-paths{display:grid;gap:12px;max-width:600px}
+.hero-path{--accent:#ff7a00;--deep:var(--orange-deep);--soft:#fff0e1;--glow:rgba(255,122,0,.3);position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:16px;padding:14px 16px 14px 14px;background:#fff;border:1px solid var(--line);border-radius:20px}
+.hero-path[data-path=io]{--accent:#1b8bbd;--deep:#0f5f86;--soft:#e4f4fc;--glow:rgba(56,189,248,.36)}
+.hero-path[data-path=clicker]{--accent:#d4336f;--deep:#a2224f;--soft:#ffe9f1;--glow:rgba(212,51,111,.26)}
+.hero-path[data-path=custom]{--accent:#18222b;--deep:#18222b;--soft:#ecedf0;--glow:rgba(24,34,43,.24)}
+.hero-path::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--soft),rgba(255,255,255,0) 90%);opacity:0}
+.hero-path::after{content:"";position:absolute;left:0;top:20%;bottom:20%;width:4px;border-radius:0 4px 4px 0;background:var(--accent);opacity:0}
+.hero-path:hover,.hero-path:focus-visible{border-color:var(--accent);box-shadow:0 16px 30px -16px var(--glow)}
+.hero-path:hover::before,.hero-path:focus-visible::before,.hero-path:hover::after,.hero-path:focus-visible::after{opacity:1}
+.hero-path:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.hero-path-icon{--bg:var(--soft);--fg:var(--deep);flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:15px;background:var(--bg);color:var(--fg)}
+.hero-path:hover .hero-path-icon,.hero-path:focus-visible .hero-path-icon{--bg:var(--accent);--fg:#fff}
+.hero-path-icon svg{width:28px;height:28px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ico-layers path{fill:var(--bg)}
+.ico-layers .l3{transform:translateY(7px)}.ico-layers .l2{transform:translateY(3.5px)}
+.ico-chip .core,.ico-key .key{transform-box:fill-box;transform-origin:center}
 .hero-path-text{display:grid;gap:3px;min-width:0}
 .hero-path-text strong{font:600 18px var(--display);letter-spacing:-.03em;color:var(--ink-deep)}
 .hero-path-text small{font-size:14px;color:var(--muted)}
-.hero-path-arrow{margin-left:auto;font-size:20px;color:var(--orange-deep);transition:transform .2s}
-.hero-path:hover .hero-path-arrow{transform:translateX(3px)}
+.hero-path-arrow{margin-left:auto;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--deep)}
+.hero-path-arrow svg{width:16px;height:16px}
+.hero-path:hover .hero-path-arrow,.hero-path:focus-visible .hero-path-arrow{background:var(--accent);color:#fff}
 .hero-help{margin:20px 0 0;font-size:15px;color:#4d5b68}
 .hero-help a{font-weight:700;border-bottom:1px solid currentColor;color:var(--ink)}
 .hero-help a:hover{color:var(--orange-deep)}
@@ -588,8 +598,10 @@ h1 em{position:relative}
   .teaser-card small{display:none}
 }
 @media (max-width:600px){
-  .hero-path{padding:12px 14px 12px 12px;gap:12px}
-  .hero-path-num{width:40px;height:40px;font-size:13px}
+  .hero-path{padding:12px 12px 12px 12px;gap:12px}
+  .hero-path-icon{width:42px;height:42px;border-radius:13px}
+  .hero-path-icon svg{width:24px;height:24px}
+  .hero-path-arrow{width:30px;height:30px}
   .hero-path-text strong{font-size:16px}
   .hero-path-text small{font-size:13px}
   .hero-photos{grid-template-columns:1fr 1fr}
@@ -616,7 +628,7 @@ h1 em{position:relative}
   .hero-home .hero-copy>:nth-child(3),.print-hero-grid>div>:nth-child(3){animation-delay:.16s}
   .hero-home .hero-copy>:nth-child(4),.print-hero-grid>div>:nth-child(4){animation-delay:.24s}
   .hero-home .hero-copy>:nth-child(5),.print-hero-grid>div>:nth-child(5){animation-delay:.32s}
-  .hero-paths .hero-path{animation:rise-in .6s cubic-bezier(.2,.8,.2,1) both}
+  .hero-paths .hero-path{animation:rise-in .6s cubic-bezier(.2,.8,.2,1) backwards}
   .hero-paths .hero-path:nth-child(1){animation-delay:.3s}
   .hero-paths .hero-path:nth-child(2){animation-delay:.38s}
   .hero-paths .hero-path:nth-child(3){animation-delay:.46s}
@@ -642,6 +654,35 @@ h1 em{position:relative}
   .js-motion .visible .price-mini tbody tr:nth-child(3),.js-motion .price-table-wrap.visible tbody tr:nth-child(3){transition-delay:.14s}
   .js-motion .visible .price-mini tbody tr:nth-child(4),.js-motion .price-table-wrap.visible tbody tr:nth-child(4){transition-delay:.21s}
   .js-motion .visible .price-mini tbody tr:nth-child(5),.js-motion .price-table-wrap.visible tbody tr:nth-child(5){transition-delay:.28s}
-  .hero-path-num{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-  .hero-path:hover .hero-path-num{transform:rotate(-8deg) scale(1.06)}
+  /* kartu jalur hero: sapuan warna, ikon bergerak saat disorot */
+  @keyframes icon-pop{0%{opacity:0;transform:scale(.55) rotate(-14deg)}60%{opacity:1;transform:scale(1.1) rotate(3deg)}100%{opacity:1;transform:none}}
+  @keyframes core-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.55)}}
+  @keyframes pin-flow{to{stroke-dashoffset:-2.4}}
+  @keyframes key-press{0%,55%,100%{transform:translateY(0)}25%{transform:translateY(2.2px)}}
+  @keyframes wave{0%,100%{opacity:.2}35%{opacity:1}}
+  .hero-path{transition:border-color .25s,transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+  .hero-path::before{opacity:1;transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .hero-path::after{transform:scaleY(0);transition:transform .35s .1s cubic-bezier(.2,.8,.2,1)}
+  .hero-path:hover::before,.hero-path:focus-visible::before{transform:scaleX(1)}
+  .hero-path:hover::after,.hero-path:focus-visible::after{transform:scaleY(1)}
+  .hero-path:hover,.hero-path:focus-visible{transform:translateY(-3px)}
+  .hero-path:active{transform:translateY(-1px) scale(.99)}
+  .hero-path-icon{transition:background-color .3s,color .3s,transform .35s cubic-bezier(.2,.8,.2,1)}
+  .hero-path:hover .hero-path-icon,.hero-path:focus-visible .hero-path-icon{transform:rotate(-6deg) scale(1.08)}
+  .hero-path-arrow{transition:transform .3s cubic-bezier(.2,.8,.2,1),background-color .3s,color .3s}
+  .hero-path:hover .hero-path-arrow,.hero-path:focus-visible .hero-path-arrow{transform:translateX(4px)}
+  .ico-layers path{transition:transform .45s cubic-bezier(.34,1.56,.64,1),fill .3s}
+  .hero-path:hover .ico-layers .l3,.hero-path:focus-visible .ico-layers .l3{transform:translateY(10px)}
+  .hero-path:hover .ico-layers .l2,.hero-path:focus-visible .ico-layers .l2{transform:translateY(5px)}
+  .hero-path:hover .ico-chip .core,.hero-path:focus-visible .ico-chip .core{animation:core-pulse 1.2s ease-in-out infinite}
+  .hero-path:hover .ico-chip .pins,.hero-path:focus-visible .ico-chip .pins{stroke-dasharray:1.2 1.2;animation:pin-flow .5s linear infinite}
+  .hero-path:hover .ico-key .key,.hero-path:focus-visible .ico-key .key{animation:key-press 1.2s ease-in-out infinite}
+  .hero-path:hover .ico-wifi path,.hero-path:focus-visible .ico-wifi path{animation:wave 1.4s ease-in-out infinite}
+  .hero-path:hover .ico-wifi .w2,.hero-path:focus-visible .ico-wifi .w2{animation-delay:.18s}
+  .hero-path:hover .ico-wifi .w3,.hero-path:focus-visible .ico-wifi .w3{animation-delay:.36s}
+  .hero-paths .hero-path-icon{animation:icon-pop .6s backwards}
+  .hero-paths .hero-path:nth-child(1) .hero-path-icon{animation-delay:.5s}
+  .hero-paths .hero-path:nth-child(2) .hero-path-icon{animation-delay:.58s}
+  .hero-paths .hero-path:nth-child(3) .hero-path-icon{animation-delay:.66s}
+  .hero-paths .hero-path:nth-child(4) .hero-path-icon{animation-delay:.74s}
 }
