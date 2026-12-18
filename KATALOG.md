@@ -1,101 +1,68 @@
 # Mengelola katalog Cetakin
 
-Website membaca satu tabel produk dari Google Sheets melalui URL CSV publik. Kedua katalog dan halaman detail menggunakan tabel yang sama. Foto produk disimpan di layanan gambar pilihan Anda; tabel cukup berisi URL gambar tersebut.
+> **Catatan perubahan:** katalog dulu dibaca dari Google Sheets yang dipublikasikan sebagai CSV. Cara itu **sudah tidak dipakai**. Sekarang produk disimpan di database (Supabase di produksi) dan dikelola lewat portal admin. Jangan mengisi atau menyambungkan Google Sheet lagi.
 
-## Kondisi saat ini
+## Alur data
 
-- `site-config.js` masih memiliki `csvUrl: ''`, sehingga website menampilkan **mode contoh** dari `data/products-demo.csv`.
-- Seluruh produk, harga, stok, ukuran, material, dan ilustrasi contoh adalah data demonstrasi, bukan penawaran usaha yang sudah dikonfirmasi.
-- Tombol WhatsApp pada produk contoh membuat pesan berlabel **simulasi pesanan**.
-- Google Sheet asli belum dibuat atau dihubungkan. Setelah URL CSV diisi, website hanya membaca sumber tersebut dan tidak beralih diam-diam ke data contoh jika ada masalah.
+```
+Portal admin (/admin) ──simpan──▶ API Express (/api/admin/catalog) ──▶ database
+                                                                       │
+Halaman robotika.html, gantungan-kunci.html, produk.html ◀── /api/catalog?format=csv
+```
 
-## 1. Buat spreadsheet
+- Produk ditambah, diubah, disembunyikan, dan stoknya diatur di tab **Katalog** pada `admin.html`. Tidak perlu menyentuh kode, CSV, atau spreadsheet.
+- Hak akses per jenis katalog: `owner` mengelola semua, `admin_3d` hanya gantungan kunci, dan `admin_robotika` hanya robotika.
+- Website publik memanggil `GET /api/catalog?format=csv` (`src/controllers/catalogController.js`). Endpoint ini hanya mengirim produk aktif yang punya kategori (robotika) atau asal desain (ganci), beserta kolom publik saja. HPP dan biaya tidak ikut terkirim.
+- Halaman katalog memuat ulang data setiap 60 detik selama tab terlihat (`refreshMs` di `site-config.js`). Perubahan di admin langsung terbaca tanpa deploy ulang.
+- Jika API gagal, halaman menampilkan pesan galat dan tombol **Coba lagi**. Data yang sudah tampil tetap terlihat, tetapi pemesanan dinonaktifkan sampai data berhasil dimuat ulang. Tidak ada sumber cadangan, supaya harga atau stok lama tidak terpakai untuk pesanan.
 
-1. Buat Google Sheet baru khusus katalog publik, misalnya **Katalog Cetakin**.
-2. Pilih **File → Import → Upload**, lalu pilih `data/products-template.csv` dari folder website. Gunakan pemisah **Comma/koma** bila diperlukan.
-3. Beri nama tab **Produk**. Jangan mengubah judul kolom di baris pertama.
-4. Isi produk asli. Dua baris dalam template hanya petunjuk pengisian dan memiliki `active=FALSE`, sehingga tidak muncul di website.
-5. Isi `price`, `stock`, dan `weight_grams` sebagai angka biasa. Jangan memakai simbol Rp, pemisah ribuan, atau rumus `IMAGE()` pada kolom URL gambar. Untuk kolom harga/stok, format **Plain text** dapat dipakai agar angka CSV tetap `25000`, bukan `25.000` atau `25,000`.
-6. Ubah `active` menjadi `TRUE` hanya setelah data siap ditampilkan. Untuk menambah produk, cukup tambahkan baris baru.
+## Penyimpanan database
+
+`src/config/db.js` menyimpan seluruh state (katalog, pesanan, mutasi kas, upah, pengaturan, akun) sebagai **satu dokumen JSON**. Urutan sumbernya:
+
+1. **Supabase**: dipakai bila `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` (atau `SUPABASE_KEY`) diisi. Dokumen disimpan di tabel `cetakin_state` (ubah lewat `SUPABASE_TABLE`), baris `id = main_state` (ubah lewat `CETAKIN_STATE_ID`), kolom `data` (JSON) dan `updated_at`.
+2. **Upstash/Vercel KV**: alternatif bila `KV_REST_API_URL` dan `KV_REST_API_TOKEN` diisi.
+3. **File lokal `data/cetakin-db.json`**: hanya untuk pengembangan di komputer sendiri. Di Vercel tanpa database cloud, API mengembalikan 503.
+
+Saat database masih kosong, state awal dibuat dari `data/catalog-seed.json`. Setelah itu seed **tidak dibaca lagi**; mengubah seed tidak mengubah katalog produksi. Pembaruan harga massal robotika memakai `tools/apply-audit-to-db.cjs`.
+
+Foto yang diunggah dari admin dikompres di browser (lebar maks. 720 px, WebP) lalu disimpan sebagai data URL di dalam dokumen database. Untuk banyak foto, URL gambar HTTPS eksternal lebih hemat ukuran database.
+
+## Kolom produk
 
 | Kolom | Isi dan aturan |
 | --- | --- |
-| `id` | Kode unik dan tetap. Huruf kecil, angka, tanda hubung; maks. 80 karakter. Contoh `dudukan-servo-mini`. Jangan ganti ID produk yang sudah dibagikan. |
-| `type` | Tepat `robotika` atau `gantungan-kunci`. |
-| `name` | Nama produk, misalnya `Toothless Mini`. |
-| `category` | Wajib untuk robotika, misalnya `Dudukan & Bracket`. Untuk ganci boleh kosong. |
-| `origin` | Wajib untuk ganci, misalnya `How to Train Your Dragon` atau `Desain Cetakin`. Untuk robotika boleh kosong. |
-| `price` | Harga satuan dalam rupiah, bilangan bulat positif; contoh `25000`. |
-| `stock` | Jumlah stok siap dipesan, bilangan bulat minimal `0`. Nol membuat tombol beli nonaktif. |
-| `image_url` | Satu URL HTTPS langsung ke gambar. Boleh kosong; website memakai gambar pengganti. |
-| `description` | Deskripsi, isi paket, batas kompatibilitas, atau catatan produk. Mendukung paragraf/baris baru dalam sel. |
-| `material` | Opsional, misalnya `PETG`. Hanya tulis bahan yang memang digunakan. |
-| `dimensions` | Opsional, ukuran lengkap beserta satuan, misalnya `45 × 30 × 20 mm`. |
-| `weight_grams` | Opsional, berat dalam gram. |
-| `active` | `TRUE` untuk ditampilkan; `FALSE` untuk disembunyikan. |
-| `featured` | Opsional, `TRUE` untuk diprioritaskan pada urutan **Pilihan Cetakin**. |
-| `updated_at` | Opsional, tanggal pembaruan internal seperti `2026-09-28`. Bukan bukti bahwa stok sedang dicadangkan. |
+| `id` | Kode unik dan tetap (huruf/angka/strip), misalnya `01-044`. Jangan ganti ID yang sudah dibagikan, karena link produk, paket kit (`kits.js`), dan panduan memakai ID ini. |
+| `type` | `robotika` atau `gantungan-kunci`. |
+| `name` | Nama produk. |
+| `category` | Wajib untuk robotika, misalnya `Sensor`. |
+| `origin` | Wajib untuk ganci, misalnya `Desain Cetakin`. |
+| `price` | Harga jual dalam rupiah. |
+| `cost_price`, `cost_full` | HPP dan biaya impas. **Internal**, tidak dikirim ke website publik. |
+| `unit` | Satuan jual (`pcs`, `m`, `cm`, `kg`, dll.). Satuan non-`pcs` boleh desimal. |
+| `stock` | Stok siap pesan. `0` menonaktifkan tombol beli. |
+| `image_url` | URL HTTPS gambar atau foto yang diunggah dari admin. Kosong = gambar pengganti. |
+| `description` | Deskripsi, isi paket, atau catatan. Boleh beberapa baris. |
+| `material`, `dimensions`, `weight_grams` | Opsional. |
+| `active` | Ditampilkan di web atau disembunyikan (draft). |
+| `featured` | Diprioritaskan pada urutan **Pilihan Cetakin**. |
 
-Semua judul kolom pada template harus dipertahankan, termasuk `category` dan `origin`. Isi kolom yang tidak relevan boleh kosong. ID berulang, harga/stok tidak valid, atau kolom wajib kosong pada produk aktif akan menggagalkan pemuatan seluruh katalog supaya data salah tidak dipakai untuk pemesanan.
+## Stok dan pemesanan
 
-## 2. Publikasikan tab sebagai CSV
+Alur saat ini: **admin mengubah katalog → website membaca API → pengunjung mengirim draf WhatsApp → owner konfirmasi → admin mencatat pesanan di portal keuangan**.
 
-1. Di Google Sheets pilih **File → Share → Publish to web** / **Publikasikan ke web**.
-2. Pilih tab **Produk**, lalu format **Comma-separated values (.csv)**. Publikasikan hanya tab katalog yang boleh dibaca publik.
-3. Pastikan **Automatically republish when changes are made** aktif.
-4. Salin URL publik berbentuk `https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv`.
-5. Buka `site-config.js`, masukkan URL tadi pada `catalog.csvUrl`:
+Saat mencatat pesanan, centang **Kurangi stok produk di katalog secara otomatis** (aktif bawaan) mengurangi stok produk yang dipilih dari katalog. Stok juga bisa diubah manual dengan tombol `+`/`−` di tab Katalog.
 
-```js
-catalog: {
-  csvUrl: 'TEMPEL_URL_CSV_HTTPS_DI_SINI',
-  demoUrl: './data/products-demo.csv',
-  refreshMs: 60000,
-  timeoutMs: 12000
-}
-```
+Website publik tidak menyimpan pesanan pengunjung dan tidak memproses pembayaran. Draf WhatsApp tidak mengurangi stok; stok di halaman bukan reservasi sampai admin mencatat pesanannya.
 
-6. Jalankan website melalui server lokal atau hosting, lalu buka kedua katalog. Penanda **Pratinjau katalog** seharusnya hilang dan produk asli tampil.
-7. Publikasikan perubahan konfigurasi website sekali. Perubahan isi produk berikutnya cukup dilakukan di Google Sheets, tanpa mengubah kode atau deploy ulang.
+## File lama yang masih ada
 
-URL halaman editor `/edit`, halaman berbagi, dan halaman HTML hasil publikasi tidak dapat digunakan sebagai URL CSV. Sumber juga harus bisa diakses tanpa login dan mengizinkan pembacaan dari browser (CORS). Uji memakai tab privat setelah URL asli tersedia.
+- `data/products-demo.csv`: katalog contoh. Hanya dipakai bila `apiUrl` di `site-config.js` dikosongkan (mis. membuka HTML tanpa server), dan untuk tes.
+- `data/products-template.csv`: contoh format CSV yang dibaca parser (`catalog-core.js`). Sekarang hanya dipakai tes, bukan template Google Sheets.
 
-Spreadsheet katalog bersifat publik. Simpan data pelanggan, HPP, margin, dan catatan keuangan di dokumen terpisah. Website tidak memerlukan API key, service account, atau akses edit spreadsheet.
+## Pemeriksaan setelah mengubah katalog
 
-Petunjuk resmi publikasi dan jeda pembaruan: [Google Sheets Help](https://support.google.com/docs/answer/183965?hl=en).
-
-## 3. Gambar dari layanan pihak ketiga
-
-- Gunakan URL HTTPS yang langsung menampilkan gambar tanpa login, misalnya URL berkas JPG, PNG, WebP, atau endpoint gambar CDN. Tautan album, halaman unggahan, dan halaman berbagi Google Drive bukan URL gambar langsung.
-- Hosting gambar harus mengizinkan gambar dimuat dari website lain. Tautan yang kedaluwarsa atau memblokir hotlink akan menampilkan gambar pengganti.
-- Saran ukuran: rasio 4:3, sekitar 1200 × 900 px, berkas terkompresi sekitar 100–300 KB bila memungkinkan. Gambar ditampilkan dengan `object-fit: contain` agar bentuk produk tidak terpotong.
-- Isi hanya satu URL pada `image_url`. Gambar yang sama dipakai pada kartu katalog dan halaman detail.
-
-## 4. Stok dan pesanan WhatsApp
-
-Alur saat ini: **Google Sheets → katalog → pesan WhatsApp → konfirmasi oleh owner → owner memperbarui stok di Google Sheets**.
-
-- Website memuat data saat halaman dibuka dan mencoba memperbaruinya setiap 60 detik selama tab terlihat. Sumber CSV Google dapat membutuhkan beberapa menit untuk memperbarui publikasi; ini **bukan stok transaksi realtime**.
-- Klik WhatsApp tidak mengurangi atau mencadangkan stok, dan website tidak dapat mengetahui apakah pesan jadi dikirim. Dua pengunjung bisa memilih stok terakhir yang sama.
-- Pesan beli sudah berisi nama/kode produk, jumlah, harga satuan, subtotal, dan tautan produk. Tidak ada pertanyaan berulang tentang ketersediaan stok. Total beserta ongkir serta konfirmasi tetap diselesaikan lewat chat.
-- Setelah pesanan dikonfirmasi, kurangi `stock` secara manual. Jika tidak dijual lagi, ubah `active` menjadi `FALSE`.
-- Jika pembaruan data gagal, data sebelumnya dapat tetap terlihat tetapi tombol beli pada halaman detail dinonaktifkan sampai pemuatan berhasil. Website tidak menganggap data gagal sebagai stok terbaru.
-- Batas jumlah per pesan adalah 999 pcs atau stok yang tersedia, mana yang lebih kecil. Diskusikan pesanan lebih besar melalui kontak usaha.
-
-Untuk reservasi stok otomatis, keranjang lintas produk, pembayaran daring, atau banyak pesanan bersamaan, tahap berikutnya memerlukan backend dan basis data transaksi. Mengubah HTML ke framework saja tidak menyelesaikan kebutuhan tersebut.
-
-## 5. Mengubah nomor dan pesan
-
-- Nomor utama ada di `site-config.js`: `6285822801431` (format internasional tanpa `+`).
-- Pesan konsultasi ada di `contact.js`.
-- Pesan clicker ada di `app.js` dan mengikuti teks/warna yang dipilih.
-- Pesan produk katalog ada di `catalog-core.js` fungsi `orderMessage`.
-- Jika nomor berubah, perbarui juga tautan fallback WhatsApp pada HTML dan nomor yang terlihat di bagian kontak.
-
-## Pemeriksaan sebelum menggunakan data asli
-
-1. Buka katalog robotika dan ganci, pastikan kategori/asal desain serta harga cocok dengan spreadsheet.
-2. Ubah satu stok ke `0` dan tunggu publikasi Google diperbarui. Tombol beli produk itu harus nonaktif.
-3. Periksa foto, detail ukuran/bahan, jumlah, subtotal, dan draf pesan WhatsApp.
-4. Buka URL detail produk langsung di tab baru untuk memeriksa tautan yang akan dibagikan.
-5. Pastikan seluruh baris contoh sudah dihapus atau `active=FALSE` dan penanda demo sudah hilang.
+1. Buka `robotika.html` dan `gantungan-kunci.html`; pastikan produk baru muncul dalam ±1 menit.
+2. Ubah satu stok ke `0` di admin; tombol beli produk itu harus nonaktif setelah halaman memuat ulang data.
+3. Sembunyikan satu produk; produk itu harus hilang dari katalog dan `produk.html?id=...` menampilkan bahwa produk tidak tersedia.
+4. Jalankan `npm test`. `tests/cart-kits.test.cjs` memastikan setiap kode produk di `kits.js` masih ada di seed.

@@ -281,6 +281,8 @@ button:disabled{cursor:not-allowed}
 .kit-qty{min-width:26px;font-weight:700;color:var(--ink-deep)}
 .kit-guides{font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 16px}
 .kit-guides a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.kit-power{font-size:12px;font-weight:700;margin:-6px 0 16px}
+.kit-power a{color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}
 .kit-guides a:hover{color:var(--orange-deep)}
 .kit-foot{margin-top:auto;display:grid;gap:12px;padding-top:14px;border-top:1px solid #e3e5e1}
 .kit-price{display:flex;justify-content:space-between;align-items:baseline}

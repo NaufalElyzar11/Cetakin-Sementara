@@ -183,3 +183,30 @@ test('price per gram matches the public price table and the WhatsApp draft carri
   assert.equal(core.duration(3 * 3600 + 20 * 60), '3 jam 20 menit');
   assert.equal(core.dimensions([20, 4.5, 100]), '20 × 4,5 × 100 mm');
 });
+
+test('scaleToFit shrinks an oversized model to the largest scale that fits the bed', () => {
+  assert.equal(core.scaleToFit([100, 100, 100], 100), 100);
+  const fit = core.scaleToFit([520, 100, 100], 100);
+  assert.ok(core.fitsBed([520 * fit / 100, 100 * fit / 100, 100 * fit / 100]));
+  // A long part may lie diagonally on the bed, so it fits above 50%; 1% more must no longer fit.
+  assert.ok(fit > 58 && fit < 59.3, String(fit));
+  assert.ok(!core.fitsBed([520 * (fit + 1) / 100, 100 * (fit + 1) / 100, 100 * (fit + 1) / 100]));
+  // Already scaled to 200%: the answer stays relative to the original file.
+  const tall = core.scaleToFit([100, 100, 400], 200);
+  assert.ok(tall > 128 && tall <= 130, String(tall));
+  assert.ok(core.fitsBed([100, 100, 400].map((v) => v * tall / 200)));
+});
+
+test('scaleForLongestSide converts a target length to a scale percentage', () => {
+  assert.equal(core.scaleForLongestSide([40, 20, 10], 100, 100), 250);
+  assert.equal(core.scaleForLongestSide([80, 20, 10], 200, 60), 150);
+  assert.equal(core.scaleForLongestSide([30, 20, 10], 100, 10), 33.33);
+  assert.equal(core.scaleForLongestSide([30, 20, 10], 100, ''), null);
+  assert.equal(core.scaleForLongestSide([0, 0, 0], 100, 50), null);
+  assert.equal(core.scaleForLongestSide([1, 1, 1], 100, 100000), 10000);
+  const geometry = core.analyze(f32(box(0, 0, 0, 20, 20, 20))).geometry;
+  const result = core.estimate(geometry, { layer: '0.2', material: 'PLA', qty: 1 });
+  assert.match(core.message({ fileName: 'a.stl', geometry, result, scalePercent: 33.33 }), /skala 33,33%/);
+  assert.equal(core.percentText(58.7), '58,7');
+  assert.equal(core.percentText(150), '150');
+});

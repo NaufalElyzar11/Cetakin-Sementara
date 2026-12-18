@@ -2,11 +2,11 @@
   'use strict';
   const core = window.CetakinCatalog;
   const config = window.CETAKIN_CONFIG.catalog;
-  const csvUrl = config.csvUrl.trim();
+  const apiUrl = (config.apiUrl || '').trim();
   const page = document.body.dataset.page;
   const type = document.body.dataset.catalogType;
   const $ = (selector) => document.querySelector(selector);
-  const state = { products: [], demo: !csvUrl, valid: false, loading: false, loadedAt: 0, attemptedAt: 0 };
+  const state = { products: [], demo: !apiUrl, valid: false, loading: false, loadedAt: 0, attemptedAt: 0 };
   const PAGE_SIZE = 12;
   let limit = PAGE_SIZE;
   let currentProduct = null;
@@ -72,18 +72,11 @@
     }
   }
 
+  // The API (database managed from the admin portal) is the only real source.
+  // If it fails, show the error and keep previous data instead of switching to stale or demo data.
   async function readCatalog() {
-    if (config.apiUrl) {
-      try {
-        return { products: await fetchProducts(config.apiUrl), mode: 'api' };
-      } catch (error) {
-        // Keep previously loaded real data if there is no real fallback source.
-        if (!csvUrl && !state.demo) throw error;
-      }
-    }
-    if (!csvUrl) return { products: await fetchProducts(config.demoUrl), mode: 'demo' };
-    if (new URL(csvUrl).protocol !== 'https:') throw new Error('URL CSV harus HTTPS.');
-    return { products: await fetchProducts(csvUrl), mode: 'csv' };
+    if (!apiUrl) return { products: await fetchProducts(config.demoUrl), mode: 'demo' };
+    return { products: await fetchProducts(apiUrl), mode: 'api' };
   }
 
   async function loadCatalog() {
@@ -98,7 +91,7 @@
       state.demo = mode === 'demo';
       $('#demo-notice').hidden = !state.demo;
       state.valid = true; state.loadedAt = Date.now();
-      status.textContent = state.demo ? 'Mode contoh · harga dan stok belum mewakili produk yang dijual.' : `Data dimuat pukul ${new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(state.loadedAt))}${mode === 'api' ? ' · Sinkronisasi otomatis' : '. Pembaruan dari sumber dapat memiliki jeda.'}`;
+      status.textContent = state.demo ? 'Mode contoh · harga dan stok belum mewakili produk yang dijual.' : `Data dimuat pukul ${new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(state.loadedAt))} · Sinkronisasi otomatis`;
       if (page === 'catalog') { populateGroups(); renderCatalog(); renderKits(); }
       else renderDetail();
       renderCart();
@@ -480,6 +473,9 @@
         });
         card.append(wrap);
       }
+      const power = el('p', 'kit-power');
+      const powerLink = el('a', '', 'Hitung kebutuhan daya →'); powerLink.href = `./kalkulator-daya.html?kit=${encodeURIComponent(kit.id)}`;
+      power.append(powerLink); card.append(power);
       const foot = el('div', 'kit-foot');
       const price = el('div', 'kit-price'); price.append(el('small', '', 'Total paket'), el('strong', '', core.money(summary.total)));
       const button = el('button', 'button button-dark', summary.complete ? 'Masukkan ke keranjang' : 'Masukkan yang tersedia');

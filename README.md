@@ -1,6 +1,6 @@
 # Website Cetakin
 
-Website profil dan katalog Cetakin dalam satu folder mandiri, memakai HTML, CSS, dan JavaScript tanpa PHP, dependensi aplikasi, atau proses build.
+Website profil, katalog, dan portal admin Cetakin. Halaman publik memakai HTML, CSS, dan JavaScript biasa tanpa framework. Backend Express (`server.js` lokal, `api/index.js` di Vercel) melayani API katalog, login admin, dan keuangan. Data disimpan di Supabase (lihat [KATALOG.md](./KATALOG.md)).
 
 ## Jalankan lokal (Full-Stack Node.js + Express.js)
 
@@ -20,7 +20,7 @@ Lalu buka di browser:
 
 - `index.html`: hero dengan empat jalur kebutuhan (cetak 3D, robotika, clicker, jasa projek), foto hasil asli dan testimoni, ringkasan harga cetak 3D, preview Clicker Lab, robotika & panduan, cuplikan jasa projek, cerita brand, kontak, serta data LocalBusiness (JSON-LD).
 - `cetak-3d.html` / `cetak-3d.js` / `cetak-3d.css`: cek harga dari file 3D, daftar harga per gram (PLA & PETG), kalkulator dari berat, form pesanan yang menyusun pesan WhatsApp, perbandingan bahan, proses, dan FAQ. Harga ada di dua tempat: tabel HTML di `cetak-3d.html` dan konstanta `PRICE_PER_GRAM` di `cetak-3d-core.js` (juga ringkasannya di `index.html`); ubah bersamaan. Tes `tests/cetak-3d-core.test.cjs` gagal bila tabel dan konstanta berbeda.
-- Cek harga dari file (`#cek-file`): pengunjung menarik file STL, 3MF, atau OBJ (maks. 200 MB). File dibaca di browser pengunjung, tidak diunggah ke server, jadi tidak menambah beban Vercel. Pengunjung hanya memilih layer, bahan, dan jumlah; posisi cetak, support, dinding, isian, dan brim dipilih otomatis. Hasilnya berat, waktu cetak kasar, ukuran, harga dengan kisaran ±15%, dan draf WhatsApp berisi semua angka tersebut. File tetap dikirim pengunjung sendiri di chat.
+- Cek harga dari file (`#cek-file`): pengunjung menarik file STL, 3MF, atau OBJ (maks. 200 MB). File dibaca di browser pengunjung, tidak diunggah ke server, jadi tidak menambah beban Vercel. Pengunjung hanya memilih layer, bahan, dan jumlah; posisi cetak, support, dinding, isian, dan brim dipilih otomatis. Hasilnya berat, waktu cetak kasar, ukuran, harga dengan kisaran ±15%, dan draf WhatsApp berisi semua angka tersebut. Ukuran bisa diubah dengan skala (%) atau dengan menulis panjang sisi terpanjang (mm); model yang melebihi area cetak mendapat tombol **Perkecil agar muat** (`scaleToFit`, `scaleForLongestSide` di `cetak-3d-core.js`). File tetap dikirim pengunjung sendiri di chat.
   - `cetak-3d-core.js`: pembaca file, pemilihan posisi cetak (support paling sedikit, posisi asli dipertahankan bila selisihnya kecil), deteksi support (overhang lebih landai dari 30°, jembatan datar ≤10 mm tidak ditopang), perhitungan berat, dan harga. Profil slicer yang ditiru ada di konstanta `PROFILE`: dinding 2 garis, atas 5 layer/min. 1 mm, bawah 3 layer/min. 0,5 mm, isian 15%, printer Anycubic Kobra X (260 × 260 × 260 mm).
   - `cetak-3d-worker.js`: menjalankan perhitungan di Web Worker agar halaman tidak macet; bila worker gagal dimuat, perhitungan jalan di halaman.
   - `cetak-3d-viewer.js`: pratinjau 3D WebGL tanpa library; bagian yang ditopang support berwarna oranye.
@@ -29,37 +29,40 @@ Lalu buka di browser:
 - Clicker sudah termasuk tali gantungan; warna tali dipilih Cetakin sesuai stok dan tidak dapat dikustom. Informasi ini tampil pada draf WhatsApp. FAQ menyertakan dua thumbnail foto asli clicker beserta tali yang dapat diperbesar melalui dialog.
 - `robotika.html`: paket kit siap rakit, katalog dengan pencarian, kategori, rentang harga, stok tersedia, pengurutan, dan tombol **+ Keranjang** di setiap produk.
 - Keranjang (`catalog.js`, fungsi murni di `catalog-core.js`): disimpan di browser pengunjung (localStorage), harga dan stok selalu dibaca ulang dari katalog terbaru, lalu seluruh isi dikirim sebagai satu draf WhatsApp. Tersedia di `robotika.html` dan `produk.html`.
+- `kalkulator-daya.html` / `power-core.js` / `power.js` / `power.css`: kalkulator daya robotika. Pengunjung memilih komponen atau memuat paket kit (`?kit=<id>`), lalu melihat arus jalur 5 V dan motor/servo, apakah sumber (USB, LM2596, XL4005, lainnya) cukup dengan cadangan 25%, perkiraan lama baterai, peringatan wiring, link yang bisa dibagikan (`?c=`), dan draf WhatsApp. Angka arus di `COMPONENTS` ditandai `datasheet` atau `perkiraan` dan bisa diubah pengunjung; ganti dengan hasil ukur workshop bila sudah ada. Kode produk kit dipetakan di `PRODUCT_MAP`; tes `tests/power-core.test.cjs` gagal bila produk kit baru belum dipetakan. Kartu paket kit di `robotika.html` menautkan ke kalkulator ini.
 - `kits.js`: daftar paket kit (kode produk + jumlah). Total paket dihitung otomatis dari harga katalog; komponen yang habis ditandai. Tes `tests/cart-kits.test.cjs` memastikan setiap kode produk masih aktif di data awal.
 - `panduan.html` / `panduan/`: 21 guide komponen dengan wiring, kode yang bisa disalin, daftar isi, checklist alat, dan langkah periksa masalah. Mencakup semua sensor, driver, dan aktuator dari Excel; detail dan pembaruan konten ada di [PANDUAN.md](./PANDUAN.md). Halaman ini dihasilkan oleh `node tools/build-guides.cjs`; jangan edit HTML-nya langsung.
 - Setelah wiring dan kode sebuah panduan diuji pada unit fisik, isi tanggalnya di `testedOnUnit` (bagian akhir `guide-data.js`), lalu jalankan `node tools/build-guides.cjs`. Catatan “belum diuji” berganti menjadi “✓ sudah diuji di workshop Cetakin”.
 - `gantungan-kunci.html`: katalog dengan filter asal desain/seri.
 - `produk.html?id=...`: satu gambar, harga, stok, deskripsi, spesifikasi, jumlah, subtotal, tautan produk, rekomendasi, dan pesanan WhatsApp.
-- `site-config.js`: nomor WhatsApp, sumber CSV, interval pembaruan.
-- `catalog-core.js`: parser CSV, validasi, filter, dan format pesan.
+- `site-config.js`: nomor WhatsApp, alamat API katalog, interval pembaruan.
+- `catalog-core.js`: parser CSV dari API, validasi, filter, dan format pesan.
 - `catalog.js` / `catalog.css`: interaksi dan tampilan katalog/detail.
 - `contact.js`: pesan WhatsApp konsultasi/kontak; `app.js`: menu dan clicker.
-- `data/products-template.csv`: template impor Google Sheets dengan baris petunjuk nonaktif.
-- `data/products-demo.csv` dan `assets/catalog/`: data serta ilustrasi demonstrasi.
+- `admin.html` / `admin.js`: portal admin (login per peran), dashboard keuangan, buku kas, kalkulator HPP, nota pembeli (PDF/PNG), kelola katalog, dan pengaturan.
+- `src/`: backend Express (routes, controllers, middleware auth, `config/db.js` untuk Supabase/KV/file lokal).
+- `data/catalog-seed.json`: isi katalog awal saat database masih kosong. Setelah database terisi, seed tidak dibaca lagi.
+- `data/products-template.csv` dan `data/products-demo.csv`: contoh format CSV dan katalog contoh, sekarang hanya untuk tes dan pengembangan tanpa server.
 
-Sumber CSV Google Sheets sudah diisi di `site-config.js`. Jika `csvUrl` dikosongkan, katalog memakai data contoh dan pesanan produk berlabel simulasi. Sumber perlu mengikuti format yang divalidasi parser; petunjuk pengisian, URL gambar, dan stok ada di [KATALOG.md](./KATALOG.md).
+Katalog publik dibaca dari `GET /api/catalog?format=csv`, yaitu database yang dikelola lewat portal admin. **Google Sheets sudah tidak dipakai.** Jika API gagal, halaman menampilkan galat dan tombol coba lagi tanpa beralih ke sumber lain. Detail alur data, kolom produk, dan stok ada di [KATALOG.md](./KATALOG.md).
 
 ## Alur pemesanan
 
 Pemesanan dan konsultasi menuju **0858 2280 1431**, dengan draf pesan sesuai konteks. Clicker menyertakan urutan tombol, base beserta warna dan bahannya, warna badan serta simbol/huruf dan bahan setiap tombol, font, jumlah pcs, subtotal, catatan, dan link versi 2 untuk membuka ulang desain. Link versi 1 tetap terbaca; karakter koleksi lama harus dipilih ulang dari simbol baru sebelum memesan. Pasangan keycap dan huruf/simbol beda bahan harus disesuaikan sebelum memesan atau mengekspor. Katalog menyertakan produk, jumlah, harga, subtotal, dan tautan. Pengunjung tetap harus menekan kirim sendiri di WhatsApp. Gambar clicker bisa diunduh sebagai PNG lalu dilampirkan sendiri di chat.
 
-Email `bjbcetakin@gmail.com` tetap tersedia sebagai kontak umum. Situs tidak menyimpan pesanan, memproses pembayaran, atau mengurangi stok otomatis. Owner memperbarui stok di spreadsheet setelah konfirmasi. Publikasi Google Sheets dapat tertunda beberapa menit, sehingga ini bukan reservasi stok realtime.
+Email `bjbcetakin@gmail.com` tetap tersedia sebagai kontak umum. Situs publik tidak menyimpan pesanan pengunjung, tidak memproses pembayaran, dan tidak mengurangi stok otomatis. Setelah konfirmasi, admin mencatat pesanan di portal keuangan; dari sana tersedia nota pembeli, dan stok produk katalog bisa dikurangi otomatis. Stok di halaman bukan reservasi.
 
 ## Hosting
 
 **Vercel:** `vercel.json` mengatur preset **Other** dan menjalankan `node tools/build-public.cjs` untuk menyalin aset yang diizinkan ke `dist-public`. Vercel melayani file statis dari folder tersebut dan tetap menjalankan fungsi `api/index.js`. Jika repositori berisi seluruh proyek induk, pilih direktori website sebagai Root Directory. [Dokumentasi konfigurasi](https://vercel.com/docs/builds/configure-a-build).
 
-Sebelum deploy, siapkan database cloud Supabase atau KV dan tetapkan `JWT_SECRET` acak minimal 32 byte di environment hosting. Jika database cloud belum tersedia, API mengembalikan 503 dan katalog publik mencoba sumber CSV cadangan. Portal admin produksi menolak password bawaan pengembangan. Saat membuat database baru, gunakan `OWNER_PASSWORD` yang unik untuk menyiapkan akun owner.
+Sebelum deploy, siapkan database cloud Supabase atau KV dan tetapkan `JWT_SECRET` acak minimal 32 byte di environment hosting. Jika database cloud belum tersedia, API mengembalikan 503 dan katalog publik menampilkan pesan galat. Portal admin produksi menolak password bawaan pengembangan. Saat membuat database baru, gunakan `OWNER_PASSWORD` yang unik untuk menyiapkan akun owner.
 
 Untuk penggunaan komersial Cetakin, pilih paket yang mengizinkannya; **Vercel Hobby ditujukan untuk penggunaan pribadi nonkomersial**. [Ketentuan Hobby](https://vercel.com/docs/plans/hobby).
 
 **GitHub tetap dapat dipakai sebagai repositori sumber kode.** GitHub Pages tidak disarankan untuk versi katalog penjualan ini: kebijakannya membatasi penggunaan untuk menjalankan bisnis daring atau situs yang berfokus memfasilitasi transaksi komersial. [Batasan GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 
-Semua tautan halaman/aset lokal bersifat relatif sehingga kode tetap portabel ke hosting statis yang sesuai. Revisi ini belum di-commit, di-push, atau dideploy oleh agen.
+Semua tautan halaman/aset lokal bersifat relatif.
 
 ## Pemeriksaan pengembangan
 
@@ -71,11 +74,11 @@ Pada lingkungan yang membatasi pembuatan child process, gunakan `node --test --t
 
 Tes mencakup CSV multibaris/kutipan, data rusak, produk nonaktif, filter, URL gambar, validasi jumlah, dan pesan pesanan. Tidak membutuhkan npm install.
 
-Tinjau kedua katalog, stok habis, detail produk, filter kosong, menu ponsel, serta konfigurator clicker melalui server lokal. Integrasi sumber Google Sheets asli baru dapat diverifikasi setelah URL publik diberikan.
+Tinjau kedua katalog, stok habis, detail produk, filter kosong, menu ponsel, serta konfigurator clicker melalui server lokal (`node server.js`).
 
 ## Konten sebelum publikasi
 
-- Masukkan produk, harga, stok, spesifikasi, serta gambar nyata dan isi URL CSV.
+- Produk, harga, stok, spesifikasi, dan gambar dikelola di portal admin.
 - Preview konfigurator clicker memakai ilustrasi; FAQ menyediakan dua foto asli produk beserta tali.
 - Owner: **Naufal Elyzar** dan **M. Fadlianur**, nama saja.
 - Instagram `@cetakin.bjb`, TikTok `@cetakin_bjb`. Ulasan Google: https://share.google/YHYClIMpTH0jfxGHk

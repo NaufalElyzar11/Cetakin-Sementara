@@ -775,6 +775,27 @@
 
   const rupiah = (amount) => `Rp${new Intl.NumberFormat('id-ID').format(Math.round(amount))}`;
   const decimal = (value, digits = 0) => new Intl.NumberFormat('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  // Skala terbesar (persen) agar ukuran saat ini muat di area cetak, dengan sisa 1% di tepi.
+  function scaleToFit(size, scalePercent, bed = PRINTER.bed) {
+    if (fitsBed(size, bed)) return scalePercent;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (fitsBed(size.map((v) => v * mid), bed)) lo = mid; else hi = mid;
+    }
+    return Math.max(1, Math.floor(scalePercent * lo * 0.99 * 10) / 10);
+  }
+
+  // Skala (persen) agar sisi terpanjang model menjadi targetMm. Sisi terpanjang tidak bergantung pada posisi cetak.
+  function scaleForLongestSide(size, scalePercent, targetMm) {
+    const longest = Math.max(...size);
+    const target = Number(targetMm);
+    if (!(longest > 0) || !(target > 0) || !(scalePercent > 0)) return null;
+    return Math.min(10000, Math.max(1, Math.round((scalePercent * target / longest) * 100) / 100));
+  }
+
+  const percentText = (value) => decimal(value, Number.isInteger(value) ? 0 : Number.isInteger(Math.round(value * 100) / 10) ? 1 : 2);
+
   function duration(seconds) {
     const minutes = Math.max(1, Math.round(seconds / 60 / 5) * 5);
     const h = Math.floor(minutes / 60), m = minutes % 60;
@@ -791,7 +812,7 @@
       'Halo Kak, saya ingin pesan cetak 3D dari file.',
       '',
       `File: ${String(fileName || '-').slice(0, 120)}`,
-      `Ukuran: ${dimensions(geometry.size)}${scalePercent && scalePercent !== 100 ? ` (skala ${scalePercent}%)` : ''}`,
+      `Ukuran: ${dimensions(geometry.size)}${scalePercent && scalePercent !== 100 ? ` (skala ${percentText(scalePercent)}%)` : ''}`,
       `Bahan: ${result.material}`,
       `Layer: ${layerLabel(result.layer)}`,
       `Jumlah: ${result.qty} pcs`,
@@ -806,7 +827,7 @@
   return {
     PRICE_PER_GRAM, LAYERS, MATERIALS, PRINTER, PROFILE, MAX_FILE_BYTES,
     parseFile, parseSTL, parseOBJ, parse3MF, unzip, parseModelXml, combine,
-    signedVolume, openEdges, candidateDirections, rotationToDown, place, raycast, fitsBed, needsBrim,
-    analyze, estimate, rupiah, decimal, duration, dimensions, layerLabel, message,
+    signedVolume, openEdges, candidateDirections, rotationToDown, place, raycast, fitsBed, scaleToFit, scaleForLongestSide, needsBrim,
+    analyze, estimate, rupiah, decimal, percentText, duration, dimensions, layerLabel, message,
   };
 });
