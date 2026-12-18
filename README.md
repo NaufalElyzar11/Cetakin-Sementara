@@ -45,6 +45,13 @@ Lalu buka di browser:
 - `admin.html` / `admin.js`: portal admin (login per peran), dashboard keuangan, buku kas, kalkulator HPP, nota pembeli (PDF/PNG), kelola katalog, dan pengaturan.
 - Dashboard admin memuat grafik **omzet & laba kotor 6 bulan** dan **produk terlaris** (`admin-report-core.js` menghitung, `admin-report.js` menggambar). Angkanya mengikuti aturan KPI: omzet diakui di bulan pesanan selesai, dan HPP pesanan batal tetap dihitung sebagai biaya. Bila filter bulan aktif, grafik berakhir di bulan itu. Tiap grafik punya tampilan tabel.
 - Tombol **Unduh CSV** di tabel pesanan dan mutasi kas mengunduh semua baris yang lolos filter dan pencarian (bukan hanya halaman yang tampil). Formatnya pemisah `;` dan UTF-8 agar langsung rapi di Excel berbahasa Indonesia.
+- Ringkasan admin juga menampilkan **Tagihan belum lunas** (semua bulan, dari yang paling lama) dan **Stok menipis**. Batas stok diatur per produk di kolom "Batas stok menipis"; kosong berarti 2, dan 0 berarti tidak diperingatkan (untuk barang pre-order).
+- Tombol **WhatsApp** di tabel pesanan membuka chat pelanggan berisi tahap pesanan, link cek status, dan sisa tagihan. Pesan tetap dikirim manual. Nomor pelanggan bisa diisi di form pesanan; bila kosong, admin ditanya sekali lalu nomornya disimpan.
+- Tab **Pengaturan & Akun**:
+  - **Riwayat aktivitas**: siapa mengubah apa, 1.000 entri terakhir (`src/services/audit.js`). Admin divisi hanya melihat divisinya.
+  - **Sampah**: pesanan, mutasi, upah, dan produk yang dihapus bisa dipulihkan selama 30 hari.
+  - **Cadangan database** (owner): salinan otomatis sekali sehari sebelum perubahan pertama, disimpan 30 hari. Bisa diunduh, dipulihkan, atau dipulihkan dari file JSON. Akun dan password tidak ikut diunduh atau dipulihkan.
+  - **Keluarkan perangkat lain**, dan mengganti password otomatis mengeluarkan perangkat lain. Di perangkat lain, perubahan ini berlaku paling lama 15 detik kemudian.
 - `cek-pesanan.html` (alamat pendek `/cek?kode=...`) / `cek-pesanan.js` / `order-status-core.js`: pelanggan mengecek tahap pesanan dengan kode acak `CTK-XXXX-XXXX` yang tercetak di nota.
   - Setiap pesanan baru otomatis mendapat kode. Pesanan lama diberi kode saat dashboard admin pertama kali dibuka.
   - Admin mengubah tahap (antre → dicetak/disiapkan → siap diambil atau dikirim) di kolom Status tabel pesanan. Selesai/Batal tetap mengikuti status keuangan.
@@ -67,6 +74,13 @@ Email `bjbcetakin@gmail.com` tetap tersedia sebagai kontak umum. Situs publik ti
 **Vercel:** `vercel.json` mengatur preset **Other** dan menjalankan `node tools/build-public.cjs` untuk menyalin aset yang diizinkan ke `dist-public`. Vercel melayani file statis dari folder tersebut dan tetap menjalankan fungsi `api/index.js`. Pengecualian: `produk.html` sengaja tidak disalin ke `dist-public`; `vercel.json` meneruskannya ke `api/index.js` (dan menyertakan file itu lewat `includeFiles`) agar tag per produk terisi. Jika repositori berisi seluruh proyek induk, pilih direktori website sebagai Root Directory. [Dokumentasi konfigurasi](https://vercel.com/docs/builds/configure-a-build).
 
 Sebelum deploy, siapkan database cloud Supabase atau KV dan tetapkan `JWT_SECRET` acak minimal 32 byte di environment hosting. Jika database cloud belum tersedia, API mengembalikan 503 dan katalog publik menampilkan pesan galat. Portal admin produksi menolak password bawaan pengembangan. Saat membuat database baru, gunakan `OWNER_PASSWORD` yang unik untuk menyiapkan akun owner.
+
+Catatan penyimpanan:
+
+- **Simpan bersamaan:** bila dua admin menyimpan pada saat yang sama, server mengulang perubahan kedua di atas data terbaru; data admin pertama tidak tertimpa. Pada Vercel KV, perubahan terakhir tetap menang karena KV tidak punya simpan bersyarat.
+- **Cadangan** disimpan sebagai baris `main_state--backup--TANGGAL` di tabel Supabase yang sama (lokal: `data/backups/`, tidak masuk git).
+- **Foto produk:** buat bucket publik bernama `produk` di Supabase Storage (atau atur nama lain lewat `SUPABASE_BUCKET`) dan pakai `SUPABASE_SERVICE_ROLE_KEY` di server. Tanpa bucket, foto tetap bisa dipakai tetapi disimpan langsung di database seperti sebelumnya.
+- **Pulihkan dari file** dibatasi ukuran request Vercel (sekitar 4,5 MB). Untuk data lebih besar, pulihkan dari daftar cadangan.
 
 Untuk penggunaan komersial Cetakin, pilih paket yang mengizinkannya; **Vercel Hobby ditujukan untuk penggunaan pribadi nonkomersial**. [Ketentuan Hobby](https://vercel.com/docs/plans/hobby).
 

@@ -15,6 +15,8 @@ function createToken(user) {
     name: user.name,
     role: user.role,
     allowedUnits: user.allowedUnits,
+    // Versi sesi: naik saat password diganti atau "keluarkan perangkat lain", sehingga token lama ditolak.
+    sv: Number(user.sessionVersion) || 0,
     exp: Date.now() + 1000 * 60 * 60 * 24 * 7 // 7 hari
   };
   const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -38,7 +40,22 @@ function verifyToken(token) {
   }
 }
 
-function requireAuth(req, res, next) {
+// Versi sesi tiap akun di-cache sebentar agar tidak membaca database pada setiap request.
+const SESSION_CACHE_MS = 15000;
+const sessionCache = new Map();
+function forgetSession(username) { sessionCache.delete(username); }
+async function currentSession(username) {
+  const cached = sessionCache.get(username);
+  if (cached && Date.now() - cached.at < SESSION_CACHE_MS) return cached;
+  const { loadDb } = require('../config/db.js');
+  const db = await loadDb();
+  const record = (db.users || []).find((u) => u.username === username);
+  const entry = { at: Date.now(), exists: Boolean(record), sv: Number(record?.sessionVersion) || 0 };
+  sessionCache.set(username, entry);
+  return entry;
+}
+
+async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ ok: false, error: 'Sesi berakhir atau belum login. Silakan login kembali.' });
@@ -46,6 +63,14 @@ function requireAuth(req, res, next) {
   const user = verifyToken(authHeader.slice(7).trim());
   if (!user) {
     return res.status(401).json({ ok: false, error: 'Token sesi tidak valid atau sudah kedaluwarsa.' });
+  }
+  try {
+    const session = await currentSession(user.username);
+    if (!session.exists || session.sv !== (Number(user.sv) || 0)) {
+      return res.status(401).json({ ok: false, error: 'Sesi ini sudah dikeluarkan (password diganti atau logout dari perangkat lain). Silakan login kembali.' });
+    }
+  } catch (err) {
+    return next(err);
   }
   req.user = user;
   next();
@@ -70,6 +95,7 @@ module.exports = {
   createToken,
   verifyToken,
   requireAuth,
+  forgetSession,
   canAccessUnit,
   canManageCatalogType
 };

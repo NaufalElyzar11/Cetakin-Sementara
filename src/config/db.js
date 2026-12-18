@@ -21,9 +21,31 @@ const STATE_DOC_ID = process.env.CETAKIN_STATE_ID || 'main_state';
 const KV_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
 
-function hashPassword(password) {
+// Hash lama (SHA-256 bergaram tetap) hanya untuk mencocokkan akun lama; diganti scrypt saat login berikutnya.
+function legacyHash(password) {
   return crypto.createHash('sha256').update(`cetakin_salt_${password}`).digest('hex');
 }
+// scrypt dengan garam acak per password. Format: scrypt$N$r$p$garam$hash (base64url).
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16);
+  const N = 16384, r = 8, p = 1;
+  const hash = crypto.scryptSync(String(password), salt, 32, { N, r, p });
+  return `scrypt$${N}$${r}$${p}$${salt.toString('base64url')}$${hash.toString('base64url')}`;
+}
+function verifyPassword(stored, password) {
+  const value = String(stored || '');
+  if (value.startsWith('scrypt$')) {
+    const [, N, r, p, salt, hash] = value.split('$');
+    const expected = Buffer.from(hash || '', 'base64url');
+    if (!expected.length) return false;
+    const actual = crypto.scryptSync(String(password), Buffer.from(salt || '', 'base64url'), expected.length, { N: Number(N), r: Number(r), p: Number(p) });
+    return crypto.timingSafeEqual(actual, expected);
+  }
+  const legacy = Buffer.from(legacyHash(password));
+  const saved = Buffer.from(value);
+  return saved.length === legacy.length && crypto.timingSafeEqual(saved, legacy);
+}
+const needsRehash = (stored) => !String(stored || '').startsWith('scrypt$');
 
 function isDisallowedPassword(password) {
   return hosted && Object.values(localPasswords).includes(password);
@@ -184,6 +206,41 @@ function createInitialState() {
 let memoryCache = null;
 let memoryCacheMtime = 0;
 
+// ---------- Kunci optimistis ----------
+// Setiap state yang dibaca diingat `updatedAt`-nya. Saat disimpan, penyimpanan hanya berhasil jika
+// data di database masih versi yang sama. Jika admin lain sudah menyimpan lebih dulu, saveDb melempar
+// galat DB_CONFLICT (HTTP 409); rute API mengulang request itu dengan data terbaru (lihat src/routes/api.js).
+const loadedVersion = new WeakMap();
+const DB_CONFLICT = 'DB_CONFLICT';
+function conflictError() {
+  return Object.assign(new Error('Data baru saja diubah admin lain. Muat ulang halaman lalu coba lagi.'), { status: 409, code: DB_CONFLICT });
+}
+function remember(state) {
+  if (state && typeof state === 'object') loadedVersion.set(state, state.updatedAt ?? null);
+  return state;
+}
+
+// ---------- Cadangan harian ----------
+// Cadangan = isi database sebelum perubahan pertama pada hari itu (WITA), disimpan 30 hari.
+const BACKUP_PREFIX = `${STATE_DOC_ID}--backup--`;
+const BACKUP_DAYS = 30;
+const LOCAL_BACKUP_DIR = path.join(DATA_DIR, 'backups');
+const backupKnown = new Set();
+function today() {
+  // Tanggal Banjarbaru (UTC+8) supaya cadangan berganti tengah malam waktu setempat.
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function backupName(id) { return String(id).startsWith(BACKUP_PREFIX) ? String(id).slice(BACKUP_PREFIX.length) : String(id); }
+function validBackupName(name) { return /^\d{4}-\d{2}-\d{2}(?:T\d{2}-\d{2}-\d{2}-sebelum-pemulihan)?$/.test(String(name || '')); }
+function summarize(state) {
+  return {
+    updatedAt: state?.updatedAt || null,
+    orders: (state?.orders || []).length,
+    mutations: (state?.mutations || []).length,
+    catalog: (state?.catalog || []).length
+  };
+}
+
 // 1. Adapter Supabase REST API (Gratis 500MB tanpa kartu kredit)
 async function loadFromSupabase() {
   const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(STATE_DOC_ID)}&select=data`;
@@ -203,6 +260,47 @@ async function loadFromSupabase() {
   const initial = createInitialState();
   await saveToSupabase(initial);
   return initial;
+}
+
+const supabaseHeaders = (extra = {}) => ({ apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, ...extra });
+
+// Simpan hanya jika data.updatedAt di database masih `expected`. Jika filter JSON tidak didukung
+// tabel lama (HTTP 400), jatuh ke upsert biasa agar penyimpanan tidak pernah lebih buruk dari sebelumnya.
+async function saveToSupabaseIfUnchanged(stateData, expected) {
+  const filter = expected == null ? 'data->>updatedAt=is.null' : `data->>updatedAt=eq.${encodeURIComponent(expected)}`;
+  const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(STATE_DOC_ID)}&${filter}&select=id`;
+  const res = await fetch(url, {
+    method: 'PATCH',
+    headers: supabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+    body: JSON.stringify({ data: stateData, updated_at: stateData.updatedAt })
+  });
+  if (res.status === 400) {
+    console.warn('[DB] Filter versi Supabase ditolak, memakai simpan biasa:', await res.text());
+    return saveToSupabase(stateData);
+  }
+  if (!res.ok) throw new Error(`Supabase PATCH gagal (HTTP ${res.status}): ${await res.text()}`);
+  const rows = await res.json().catch(() => []);
+  if (!Array.isArray(rows) || rows.length === 0) throw conflictError();
+}
+
+async function supabaseRows(query) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?${query}`, { headers: supabaseHeaders() });
+  if (!res.ok) throw new Error(`Supabase GET gagal (HTTP ${res.status}): ${await res.text()}`);
+  return res.json();
+}
+async function supabaseUpsertRow(id, data) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`, {
+    method: 'POST',
+    headers: supabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }),
+    body: JSON.stringify({ id, data, updated_at: new Date().toISOString() })
+  });
+  if (!res.ok) throw new Error(`Supabase POST cadangan gagal (HTTP ${res.status}): ${await res.text()}`);
+}
+async function supabaseDeleteRows(ids) {
+  if (!ids.length) return;
+  const list = ids.map((id) => `"${id.replace(/"/g, '')}"`).join(',');
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=in.(${encodeURIComponent(list)})`, { method: 'DELETE', headers: supabaseHeaders() });
+  if (!res.ok) throw new Error(`Supabase DELETE cadangan gagal (HTTP ${res.status})`);
 }
 
 async function saveToSupabase(stateData) {
@@ -258,6 +356,10 @@ async function saveToKv(stateData) {
 }
 
 async function loadDb() {
+  return remember(await loadState());
+}
+
+async function loadState() {
   // Prioritas 1: Supabase Cloud Database (jika SUPABASE_URL & SUPABASE_KEY diatur)
   if (SUPABASE_URL && SUPABASE_KEY) {
     try {
@@ -315,22 +417,40 @@ async function loadDb() {
   return memoryCache;
 }
 
-async function saveDb(newState) {
-  newState.updatedAt = new Date().toISOString();
-  memoryCache = newState;
+// options.force: simpan tanpa memeriksa versi (dipakai pemulihan cadangan setelah pemeriksaan sendiri).
+async function saveDb(newState, options = {}) {
+  const known = loadedVersion.has(newState);
+  const expected = known ? loadedVersion.get(newState) : undefined;
+  const previous = newState.updatedAt;
+  let stamp = new Date().toISOString();
+  // Versi harus selalu berubah, walau dua simpan terjadi pada milidetik yang sama.
+  if (stamp === previous) stamp = new Date(Date.parse(stamp) + 1).toISOString();
+  const checked = known && !options.force;
 
   if (SUPABASE_URL && SUPABASE_KEY) {
     try {
-      await saveToSupabase(newState);
+      await backupBeforeChange(() => loadFromSupabase());
+      newState.updatedAt = stamp;
+      if (checked) await saveToSupabaseIfUnchanged(newState, expected);
+      else await saveToSupabase(newState);
+      memoryCache = newState;
+      remember(newState);
       return newState;
     } catch (err) {
+      newState.updatedAt = previous;
+      if (err.code === DB_CONFLICT) throw err;
       console.error('[DB] Gagal menyimpan ke Supabase:', err.message);
     }
   }
+  newState.updatedAt = stamp;
+  memoryCache = newState;
 
+  // Vercel KV tidak punya simpan bersyarat lewat REST biasa: perubahan terakhir tetap menang.
   if (KV_URL && KV_TOKEN) {
     try {
+      await backupBeforeChange(() => loadFromKv());
       await saveToKv(newState);
+      remember(newState);
       return newState;
     } catch (err) {
       console.error('[DB] Gagal menyimpan ke Vercel KV:', err.message);
@@ -341,18 +461,125 @@ async function saveDb(newState) {
 
   try {
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (fs.existsSync(DB_FILE)) {
+      let onDisk = null;
+      try { onDisk = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch (_) { onDisk = null; }
+      if (checked && onDisk && (onDisk.updatedAt ?? null) !== expected) {
+        newState.updatedAt = previous;
+        throw conflictError();
+      }
+      if (onDisk) await backupBeforeChange(async () => onDisk);
+    }
     fs.writeFileSync(DB_FILE, JSON.stringify(newState, null, 2));
     memoryCacheMtime = fs.statSync(DB_FILE).mtimeMs;
+    remember(newState);
   } catch (err) {
+    if (err.code === DB_CONFLICT) throw err;
     console.warn('[DB] Tidak dapat menulis file lokal (read-only filesystem):', err.message);
   }
   return newState;
 }
 
+// ---------- Cadangan: tulis, daftar, baca ----------
+function backend() {
+  if (SUPABASE_URL && SUPABASE_KEY) return 'supabase';
+  if (KV_URL && KV_TOKEN) return 'kv';
+  return runningOnVercel ? 'none' : 'file';
+}
+
+async function writeBackup(name, state) {
+  const kind = backend();
+  if (kind === 'supabase') return supabaseUpsertRow(`${BACKUP_PREFIX}${name}`, state);
+  if (kind === 'kv') {
+    const res = await fetch(`${KV_URL}/set/${encodeURIComponent(`${BACKUP_PREFIX}${name}`)}?EX=${(BACKUP_DAYS + 5) * 86400}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(state)
+    });
+    if (!res.ok) throw new Error(`Vercel KV cadangan gagal (HTTP ${res.status})`);
+    return;
+  }
+  if (kind === 'file') {
+    fs.mkdirSync(LOCAL_BACKUP_DIR, { recursive: true });
+    fs.writeFileSync(path.join(LOCAL_BACKUP_DIR, `${name}.json`), JSON.stringify(state));
+  }
+}
+
+async function listBackups() {
+  const kind = backend();
+  let names = [];
+  if (kind === 'supabase') {
+    names = (await supabaseRows(`select=id&id=like.${encodeURIComponent(`${BACKUP_PREFIX}*`)}`)).map((row) => backupName(row.id));
+  } else if (kind === 'kv') {
+    const res = await fetch(`${KV_URL}/keys/${encodeURIComponent(`${BACKUP_PREFIX}*`)}`, { headers: { Authorization: `Bearer ${KV_TOKEN}` } });
+    if (res.ok) names = ((await res.json()).result || []).map(backupName);
+  } else if (kind === 'file' && fs.existsSync(LOCAL_BACKUP_DIR)) {
+    names = fs.readdirSync(LOCAL_BACKUP_DIR).filter((file) => file.endsWith('.json')).map((file) => file.slice(0, -5));
+  }
+  return names.filter(validBackupName).sort().reverse();
+}
+
+async function readBackup(name) {
+  if (!validBackupName(name)) return null;
+  const kind = backend();
+  if (kind === 'supabase') {
+    const rows = await supabaseRows(`select=data&id=eq.${encodeURIComponent(`${BACKUP_PREFIX}${name}`)}`);
+    return rows[0]?.data || null;
+  }
+  if (kind === 'kv') {
+    const res = await fetch(`${KV_URL}/get/${encodeURIComponent(`${BACKUP_PREFIX}${name}`)}`, { headers: { Authorization: `Bearer ${KV_TOKEN}` } });
+    const body = res.ok ? await res.json() : null;
+    return body?.result ? (typeof body.result === 'string' ? JSON.parse(body.result) : body.result) : null;
+  }
+  const file = path.join(LOCAL_BACKUP_DIR, `${name}.json`);
+  return kind === 'file' && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+}
+
+async function deleteBackups(names) {
+  const kind = backend();
+  if (kind === 'supabase') return supabaseDeleteRows(names.map((name) => `${BACKUP_PREFIX}${name}`));
+  if (kind === 'file') for (const name of names) fs.rmSync(path.join(LOCAL_BACKUP_DIR, `${name}.json`), { force: true });
+  // KV: kunci cadangan kedaluwarsa sendiri (EX).
+}
+
+// Dipanggil sebelum setiap simpan. Sekali per hari per server: jika cadangan hari ini belum ada,
+// simpan isi database saat ini (sebelum perubahan), lalu hapus cadangan yang lebih tua dari 30 hari.
+// Kegagalan cadangan tidak pernah membatalkan penyimpanan utama.
+async function backupBeforeChange(readCurrent) {
+  const day = today();
+  if (backupKnown.has(day)) return;
+  try {
+    const names = await listBackups();
+    if (!names.includes(day)) {
+      const current = await readCurrent();
+      if (current) await writeBackup(day, current);
+    }
+    const cutoff = new Date(Date.parse(`${day}T00:00:00Z`) - BACKUP_DAYS * 86400000).toISOString().slice(0, 10);
+    await deleteBackups(names.filter((name) => name.slice(0, 10) < cutoff));
+    backupKnown.add(day);
+  } catch (err) {
+    console.error('[DB] Cadangan harian gagal:', err.message);
+  }
+}
+
+// Cadangan manual (sebelum pemulihan). Mengembalikan nama cadangan.
+async function backupNow(state, label = 'sebelum-pemulihan') {
+  const stamp = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 19).replace(/:/g, '-');
+  const name = `${stamp}-${label}`;
+  await writeBackup(name, state);
+  return name;
+}
+
 module.exports = {
   loadDb,
   saveDb,
+  DB_CONFLICT,
+  listBackups,
+  readBackup,
+  backupNow,
+  summarize,
+  backupBackend: backend,
   hashPassword,
+  verifyPassword,
+  needsRehash,
   isDisallowedPassword,
   createInitialState
 };

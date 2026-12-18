@@ -33,3 +33,7 @@ __pycache__/
 /coverage/
 /demo-out*/
 /.demo-frames/
+
+# Cadangan database lokal dan foto unggahan saat pengembangan
+/data/backups/
+/assets/catalog/uploads/

@@ -20,6 +20,7 @@ function loadController(file, getDb, onSave) {
     '../middleware/auth.js': { canAccessUnit },
     '../../finance-core.js': finance,
     '../../order-status-core.js': status,
+    '../services/audit.js': require('../src/services/audit.js'),
     crypto,
   };
   const module = { exports: {} };
@@ -141,4 +142,24 @@ test('the public endpoint finds orders by code with the same payment math as adm
   assert.equal((await api.call('getOrderStatus', { query: { kode: 'CTK-ZZZZ-ZZZZ' } })).statusCode, 404);
   assert.equal((await api.call('getOrderStatus', { query: { kode: 'ORD-ROBO-001' } })).statusCode, 400, 'internal ids are not accepted');
   assert.equal(api.saves, 0, 'checking status never writes');
+});
+
+test('unpaid orders ignore the month filter, deleted orders go to the trash, phones are validated', async () => {
+  const api = fixture();
+  const bad = await api.call('createOrder', { body: { unit: '3d-print', date: '2026-10-02', customer: 'Ani', customerPhone: '12', productName: 'Ganci', netBill: 15000, initialHpp: 6000, status: 'Proses' } });
+  assert.equal(bad.statusCode, 400);
+  const old = await api.call('createOrder', { body: { unit: '3d-print', date: '2026-10-02', customer: 'Ani', customerPhone: '0812 3456 7890', productName: 'Ganci', netBill: 15000, initialHpp: 6000, status: 'Proses' } });
+  assert.equal(old.body.order.customerPhone, '6281234567890');
+  await api.call('createOrder', { body: { unit: '3d-print', date: '2026-12-02', customer: 'Budi', productName: 'Clicker', netBill: 40000, initialHpp: 9000, status: 'Proses', autoRecordPayment: true, paymentAccount: 'Merchant', paidAmount: 40000 } });
+  const cancelled = await api.call('createOrder', { body: { unit: '3d-print', date: '2026-11-02', customer: 'Cici', productName: 'Ganci', netBill: 15000, initialHpp: 6000, status: 'Batal' } });
+
+  const dash = await api.call('getDashboard', { query: { month: '2026-12' } });
+  const unpaid = dash.body.units['3d-print'].unpaidOrders;
+  assert.deepEqual(unpaid.map((o) => o.customer), ['Ani'], 'lunas dan batal tidak ikut; bulan lama tetap muncul');
+  assert.equal(unpaid[0].remainingBill, 15000);
+
+  const del = await api.call('deleteOrder', { params: { id: cancelled.body.order.id } });
+  assert.equal(del.statusCode, 200);
+  assert.equal(api.db.trash[0].item.id, cancelled.body.order.id);
+  assert.ok(api.db.activity.some((entry) => entry.target === cancelled.body.order.id));
 });

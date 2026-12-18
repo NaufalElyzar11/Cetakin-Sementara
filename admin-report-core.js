@@ -122,5 +122,33 @@
     return ['cetakin', safe(kind), safe(unit), safe(month) || 'semua'].filter(Boolean).join('_') + '.csv';
   }
 
-  return { monthlyTotals, topProducts, toCsv, ordersCsv, mutationsCsv, fileName, monthLabel, shiftMonth };
+  // Batas stok menipis: min_stock produk, atau DEFAULT_MIN_STOCK bila kosong. 0 = tidak diperingatkan.
+  const DEFAULT_MIN_STOCK = 2;
+  function stockThreshold(product) {
+    const raw = product && product.min_stock;
+    if (raw === '' || raw === null || raw === undefined) return DEFAULT_MIN_STOCK;
+    const num = Number(raw);
+    return Number.isFinite(num) && num >= 0 ? num : DEFAULT_MIN_STOCK;
+  }
+  function stockLevel(product) {
+    const stock = Number(product.stock) || 0, limit = stockThreshold(product);
+    if (limit <= 0) return 'ok';
+    if (stock <= 0) return 'empty';
+    return stock <= limit ? 'low' : 'ok';
+  }
+  const unitCatalogType = (unit) => (unit === 'robotika' ? 'robotika' : 'gantungan-kunci');
+  // Produk aktif yang habis atau menipis; yang habis di atas, lalu yang paling dekat habis.
+  function lowStock(catalog, type) {
+    return (catalog || [])
+      .filter((p) => p.active && (!type || p.type === type) && stockLevel(p) !== 'ok')
+      .map((p) => ({ id: p.id, name: p.name, stock: Number(p.stock) || 0, unit: p.unit || 'pcs', threshold: stockThreshold(p), level: stockLevel(p) }))
+      .sort((a, b) => (a.level === b.level ? a.stock / a.threshold - b.stock / b.threshold : a.level === 'empty' ? -1 : 1));
+  }
+  // Umur tagihan dalam hari, dihitung dari tanggal pesanan.
+  function daysSince(date, today = new Date().toISOString().slice(0, 10)) {
+    const a = Date.parse(`${String(date).slice(0, 10)}T00:00:00Z`), b = Date.parse(`${today}T00:00:00Z`);
+    return Number.isFinite(a) && Number.isFinite(b) ? Math.max(0, Math.round((b - a) / 86400000)) : 0;
+  }
+
+  return { monthlyTotals, topProducts, toCsv, ordersCsv, mutationsCsv, fileName, monthLabel, shiftMonth, DEFAULT_MIN_STOCK, stockThreshold, stockLevel, unitCatalogType, lowStock, daysSince };
 });

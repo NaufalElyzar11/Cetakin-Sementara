@@ -30,6 +30,7 @@ function apiFixture(initial = emptyDb()) {
     '../middleware/auth.js': { canAccessUnit },
     '../../finance-core.js': finance,
     '../../order-status-core.js': require('../order-status-core.js'),
+    '../services/audit.js': require('../src/services/audit.js'),
     crypto: require('node:crypto')
   };
   const load = new Script(`(function(require, module, exports) {\n${controllerSource}\n})`, {

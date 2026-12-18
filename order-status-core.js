@@ -132,5 +132,31 @@
     };
   }
 
-  return { ALPHABET, CODE_LENGTH, WORK_STAGES, SITE_URL, generateCode, assignCodes, newCode, normalizeCode, statusUrl, stageOf, isValidStage, stageLabel, steps, maskName, publicView };
+  // Nomor WhatsApp pelanggan → format internasional tanpa "+" (6281234567890). '' = kosong, null = tidak valid.
+  function normalizePhone(value) {
+    let digits = String(value ?? '').replace(/[^\d]/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
+    else if (digits.startsWith('8')) digits = `62${digits}`;
+    return /^\d{9,15}$/.test(digits) ? digits : null;
+  }
+
+  const rupiah = (amount) => `Rp${new Intl.NumberFormat('id-ID').format(Math.round(Number(amount) || 0))}`;
+
+  // Pesan WhatsApp untuk pelanggan: tahap pengerjaan, link cek status, dan sisa tagihan bila ada.
+  function whatsappText(order) {
+    const stage = stageOf(order);
+    const lines = [`Halo Kak ${String(order.customer || '').trim() || 'pelanggan'}, ini dari Cetakin.`, '', `Pesanan: ${order.productName || '-'}`, `Status: ${stageLabel(stage, order.unit)}`];
+    if (order.trackingCode) lines.push(`Cek status kapan saja: ${statusUrl(order.trackingCode)}`);
+    const remaining = Number(order.remainingBill) || 0;
+    if (order.status !== 'Batal' && remaining > 0) lines.push('', `Sisa tagihan: ${rupiah(remaining)}`);
+    lines.push('', 'Terima kasih!');
+    return lines.join('\n');
+  }
+  function whatsappUrl(order) {
+    const phone = normalizePhone(order.customerPhone);
+    return `https://wa.me/${phone || ''}?text=${encodeURIComponent(whatsappText(order))}`;
+  }
+
+  return { ALPHABET, CODE_LENGTH, WORK_STAGES, SITE_URL, generateCode, assignCodes, newCode, normalizeCode, statusUrl, stageOf, isValidStage, stageLabel, steps, maskName, publicView, normalizePhone, whatsappText, whatsappUrl };
 });
