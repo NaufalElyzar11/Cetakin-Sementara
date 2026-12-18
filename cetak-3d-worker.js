@@ -1,7 +1,7 @@
 // Worker untuk membaca dan menganalisis file 3D tanpa membuat halaman macet.
 // Model terakhir disimpan di sini agar ganti skala/posisi tidak perlu membaca ulang file.
 /* global importScripts, CetakinPrint */
-importScripts('./cetak-3d-core.js?v=20261203');
+importScripts('./cetak-3d-core.js?v=20261218');
 
 let mesh = null;
 

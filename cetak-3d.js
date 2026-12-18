@@ -71,7 +71,7 @@
     let worker = null;
     const pending = new Map();
     try {
-      worker = new Worker('./cetak-3d-worker.js?v=20261203');
+      worker = new Worker('./cetak-3d-worker.js?v=20261218');
       worker.onmessage = (event) => {
         const message = event.data;
         const job = pending.get(message.id);
@@ -157,6 +157,7 @@
       state.mesh = null;
       state.geometry = null;
       form.elements.scale.value = 100;
+      form.elements.longest.value = '';
       form.elements.orientation.value = 'auto';
       $('#file-name').textContent = file.name;
       $('#file-name').title = file.name;
@@ -169,6 +170,13 @@
       open: 'File tampak bolong atau tidak rapat, jadi beratnya bisa meleset. Admin akan memeriksa file ini.',
       'no-volume': 'Volume model hampir nol. Pastikan file berisi benda padat, bukan permukaan tipis.',
     };
+    function setScale(percent) {
+      form.elements.scale.value = percent;
+      form.elements.scale.setAttribute('aria-invalid', 'false');
+      form.querySelector('.check-more').open = true;
+      analyze({ type: 'analyze' });
+    }
+
     function renderWarnings(geometry) {
       warnings.textContent = '';
       const items = geometry ? geometry.warnings : [];
@@ -181,9 +189,19 @@
             const button = document.createElement('button');
             button.type = 'button';
             button.textContent = label;
-            button.addEventListener('click', () => { form.elements.scale.value = percent; form.querySelector('.check-more').open = true; analyze({ type: 'analyze' }); });
+            button.addEventListener('click', () => setScale(percent));
             wrap.append(button);
           }
+          li.append(wrap);
+        } else if (code === 'too-big') {
+          li.textContent = WARNINGS[code];
+          const fit = core.scaleToFit(geometry.size, scalePercent());
+          const wrap = document.createElement('div');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = `Perkecil agar muat (skala ${core.percentText(fit)}%)`;
+          button.addEventListener('click', () => setScale(fit));
+          wrap.append(button);
           li.append(wrap);
         } else if (WARNINGS[code]) li.textContent = WARNINGS[code];
         else continue;
@@ -217,6 +235,8 @@
         : `±${result.gramsRounded} g/pcs`;
       spec('time').textContent = `±${core.duration(result.seconds)}/pcs`;
       spec('size').textContent = core.dimensions(geometry.size);
+      const longest = form.elements.longest;
+      if (document.activeElement !== longest) longest.value = String(Math.round(Math.max(...geometry.size) * 10) / 10);
       spec('support').textContent = geometry.support.needed ? 'Aktif otomatis' : 'Tidak perlu';
       $('#stage-legend').classList.toggle('has-support', geometry.support.needed);
       $('#stage-legend-text').textContent = geometry.support.needed
@@ -252,9 +272,17 @@
         const n = Number(event.target.value);
         event.target.setAttribute('aria-invalid', String(!(n >= 1 && n <= 10000)));
         if (state.file && n >= 1 && n <= 10000) timer = setTimeout(() => analyze({ type: 'analyze' }), 450);
+      } else if (name === 'longest') {
+        // Dihitung saat isian selesai diubah (event change), bukan setiap ketikan.
       } else if (name === 'orientation') {
         if (state.file) analyze({ type: 'analyze' });
       } else renderEstimate();
+    });
+    form.elements.longest.addEventListener('change', () => {
+      const field = form.elements.longest;
+      const next = state.geometry && core.scaleForLongestSide(state.geometry.size, scalePercent(), field.value);
+      field.setAttribute('aria-invalid', String(!next));
+      if (next) setScale(next);
     });
     form.addEventListener('submit', (event) => event.preventDefault());
     renderEstimate();

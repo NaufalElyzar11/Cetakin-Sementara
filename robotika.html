@@ -24,9 +24,9 @@
     <link
         href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="./styles.css?v=20261120b">
-    <link rel="stylesheet" href="./catalog.css?v=20261205">
-    <link rel="stylesheet" href="./guide.css?v=20261120b">
+    <link rel="stylesheet" href="./styles.css?v=20261220">
+    <link rel="stylesheet" href="./catalog.css?v=20261220">
+    <link rel="stylesheet" href="./guide.css?v=20261220">
     <script type="module" src="./analytics-init.js"></script>
     <script src="./guide-index.js?v=20261110" defer></script>
     <script src="./guide-core.js?v=20261110" defer></script>
@@ -37,9 +37,9 @@
     <script src="./app.js?v=20261120b" defer>
     </script>
     <script src="./kits.js?v=20261120" defer></script>
-    <script src="./catalog-core.js?v=20261205" defer>
+    <script src="./catalog-core.js?v=20261220" defer>
     </script>
-    <script src="./catalog.js?v=20261205" defer>
+    <script src="./catalog.js?v=20261220" defer>
     </script>
 </head>
 
@@ -54,25 +54,16 @@
                 <span aria-current="page">Komponen Robotika</span>
             </nav>
             <div class="catalog-title-row">
-                <div>
-                    <span class="section-index">KOMPONEN ARDUINO &amp; ROBOTIKA</span>
-                    <h1>Komponen robotika</h1>
-                </div>
+                <h1>Komponen Arduino &amp; robotika</h1>
                 <div class="catalog-intro">
-                    <p>Sensor, driver, motor, dan board untuk praktikum, tugas, dan proyekmu. Masukkan beberapa komponen ke keranjang, lalu kirim dalam satu pesan WhatsApp. Ambil di workshop Banjarbaru atau kirim.</p>
-                    <a class="inline-link" href="#kit-section">Lihat paket kit</a>
+                    <p>Pilih sensor, driver, motor, dan board, masukkan ke keranjang, lalu kirim sebagai satu pesan WhatsApp. Ambil di workshop Banjarbaru atau kirim.</p>
+                    <div class="catalog-links">
+                        <a href="#kit-section">Paket kit <span aria-hidden="true">↓</span></a>
+                        <a href="./kalkulator-daya.html">Kalkulator daya</a>
+                        <a href="./panduan.html">Panduan wiring</a>
+                    </div>
                 </div>
             </div>
-        </section>
-        <section class="container kit-section" id="kit-section" aria-labelledby="kit-title" hidden>
-            <div class="kit-heading">
-                <div>
-                    <span class="section-index">PAKET KIT</span>
-                    <h2 id="kit-title">Paket kit per proyek</h2>
-                </div>
-                <p>Isi tiap paket sudah kami pilihkan untuk satu proyek, dan panduan wiring-nya ada di situs ini. Setelah masuk keranjang, isinya masih bisa ditambah atau dikurangi.</p>
-            </div>
-            <div class="kit-grid" id="kit-grid"></div>
         </section>
         <section class="container catalog-body" aria-label="Katalog Komponen Robotika">
             <div class="demo-notice" id="demo-notice" hidden>
@@ -82,7 +73,7 @@
                     untuk mencoba fitur.
                 </p>
             </div>
-            <div class="data-status" role="status" aria-live="polite">
+            <div class="data-status is-ok" role="status" aria-live="polite">
                 <p id="data-status">Memuat katalog…</p>
                 <button class="text-button" id="retry-data" type="button" hidden>Coba lagi ↻</button>
             </div>
@@ -102,6 +93,8 @@
                             <span aria-hidden="true">⌕</span>
                             <input id="search" type="search" placeholder="Nama atau kata kunci" autocomplete="off">
                         </div>
+                        <button class="filter-toggle" id="filter-toggle" type="button" aria-expanded="false" aria-controls="filter-extra">Filter</button>
+                        <div class="filter-extra" id="filter-extra">
                         <label for="group-filter">Kategori</label>
                         <select id="group-filter">
                             <option value="">Semua kategori</option>
@@ -124,6 +117,7 @@
                             <input id="ready-stock" type="checkbox">
                             <span>Hanya stok tersedia</span>
                         </label>
+                        </div>
                     </form>
                     <div class="filter-help">
                         <span>Belum menemukan yang pas?</span>
@@ -155,6 +149,13 @@
                         </button>
                 </div>
             </div>
+        </section>
+        <section class="container kit-section" id="kit-section" aria-labelledby="kit-title" hidden>
+            <div class="kit-heading">
+                <h2 id="kit-title">Paket kit per proyek</h2>
+                <p>Satu paket berisi semua komponen untuk satu proyek, dan panduan wiring-nya ada di situs ini. Isi keranjang tetap bisa kamu ubah.</p>
+            </div>
+            <div class="kit-grid" id="kit-grid"></div>
         </section>
         <section class="catalog-bottom container">
             <p>Sudah punya file atau ukuran sendiri?</p>

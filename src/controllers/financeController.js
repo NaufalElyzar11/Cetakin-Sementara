@@ -3,6 +3,11 @@
 const { loadDb, saveDb } = require('../config/db.js');
 const { canAccessUnit } = require('../middleware/auth.js');
 const financeCore = require('../../finance-core.js');
+const crypto = require('crypto');
+const orderStatus = require('../../order-status-core.js');
+const audit = require('../services/audit.js');
+
+const randomInt = (max) => crypto.randomInt(max);
 
 function parseDecimalNumber(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
@@ -41,6 +46,8 @@ function formatItemSummary(item) {
     : `${item.productName} (${qtyText}x)`;
 }
 
+const normalizePhone = orderStatus.normalizePhone;
+
 function orderSequenceFromId(id, prefix) {
   const value = String(id || '');
   if (!value.startsWith(prefix)) return 0;
@@ -75,6 +82,8 @@ async function getDashboard(req, res, next) {
     const db = await loadDb();
     const user = req.user;
     const filterMonth = req.query.month || '';
+    // Pesanan lama (sebelum ada fitur cek status) diberi kode sekali, lalu disimpan.
+    if (orderStatus.assignCodes(db.orders, randomInt) > 0) await saveDb(db);
 
     const result = {
       ok: true,
@@ -91,11 +100,16 @@ async function getDashboard(req, res, next) {
       };
     }
 
-    if (canAccessUnit(user, '3d-print')) {
-      result.units['3d-print'] = financeCore.computeUnitSummary(db, '3d-print', filterMonth || null);
-    }
-    if (canAccessUnit(user, 'robotika')) {
-      result.units['robotika'] = financeCore.computeUnitSummary(db, 'robotika', filterMonth || null);
+    for (const unit of ['3d-print', 'robotika']) {
+      if (!canAccessUnit(user, unit)) continue;
+      const summary = financeCore.computeUnitSummary(db, unit, filterMonth || null);
+      // Tagihan belum lunas selalu dihitung dari semua bulan, tidak ikut filter bulan.
+      const all = filterMonth ? financeCore.computeUnitSummary(db, unit, null) : summary;
+      summary.unpaidOrders = all.orders
+        .filter((o) => o.status !== 'Batal' && Number(o.remainingBill) > 0)
+        .map((o) => ({ id: o.id, date: o.date, customer: o.customer, customerPhone: o.customerPhone || '', productName: o.productName, status: o.status, effectiveBill: o.effectiveBill ?? o.netBill, netPaid: o.netPaid, remainingBill: o.remainingBill, trackingCode: o.trackingCode || '', stage: o.stage || '' }))
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      result.units[unit] = summary;
     }
     if (user.role === 'owner') {
       result.sharedQris = financeCore.computeSharedQrisReconciliation(db);
@@ -128,6 +142,11 @@ async function createOrder(req, res, next) {
     }
     if ([...(db.mutations || []), ...(db.wages || [])].some((entry) => entry.orderId === id)) {
       return res.status(400).json({ ok: false, error: 'ID pesanan pernah digunakan dalam riwayat mutasi atau upah. Gunakan ID baru.' });
+    }
+
+    const customerPhone = normalizePhone(body.customerPhone);
+    if (customerPhone === null) {
+      return res.status(400).json({ ok: false, error: 'Nomor WhatsApp pelanggan tidak valid. Contoh: 0812 3456 7890.' });
     }
 
     const netBill = Math.max(0, Math.round(Number(body.netBill) || 0));
@@ -181,6 +200,7 @@ async function createOrder(req, res, next) {
       date,
       completedDate,
       customer: String(body.customer || 'Pelanggan').trim(),
+      customerPhone,
       productName: summaryProductName,
       productId: items[0]?.productId || String(body.productId || '').trim(),
       quantity: totalQuantity,
@@ -190,7 +210,10 @@ async function createOrder(req, res, next) {
       wageInHpp,
       proofUrl: String(body.proofUrl || '').trim(),
       notes: String(body.notes || '').trim(),
-      items
+      items,
+      trackingCode: orderStatus.newCode(db.orders, randomInt),
+      stage: 'antri',
+      stageUpdatedAt: new Date().toISOString()
     };
 
     if (body.deductStock) {
@@ -244,6 +267,7 @@ async function createOrder(req, res, next) {
 
     db.orders.unshift(newOrder);
     rememberOrderSequence(db, unit, Math.max(sequence, orderSequenceFromId(id, prefix)));
+    audit.logActivity(db, user, { action: 'order.create', unit, target: id, summary: `Pesanan ${id} dibuat: ${newOrder.customer}, ${newOrder.productName}, ${audit.rupiah(netBill)}${body.deductStock ? ' (stok dikurangi)' : ''}` });
     await saveDb(db);
     return res.status(201).json({ ok: true, order: newOrder });
   } catch (err) {
@@ -268,9 +292,18 @@ async function updateOrder(req, res, next) {
 
     const body = req.body || {};
     const nextStatus = body.status || existing.status;
+    if (body.stage !== undefined && !orderStatus.isValidStage(body.stage)) {
+      return res.status(400).json({ ok: false, error: 'Tahap pengerjaan tidak dikenal.' });
+    }
+    const stageChanged = body.stage !== undefined && body.stage !== existing.stage;
+    const customerPhone = body.customerPhone !== undefined ? normalizePhone(body.customerPhone) : (existing.customerPhone || '');
+    if (customerPhone === null) {
+      return res.status(400).json({ ok: false, error: 'Nomor WhatsApp pelanggan tidak valid. Contoh: 0812 3456 7890.' });
+    }
     const updated = {
       ...existing,
       customer: body.customer !== undefined ? String(body.customer).trim() : existing.customer,
+      customerPhone,
       productName: body.productName !== undefined ? String(body.productName).trim() : existing.productName,
       quantity: body.quantity !== undefined ? normalizeOrderQty(body.quantity) : existing.quantity,
       netBill: body.netBill !== undefined ? Math.max(0, Math.round(Number(body.netBill))) : existing.netBill,
@@ -279,10 +312,21 @@ async function updateOrder(req, res, next) {
       status: nextStatus,
       completedDate: nextStatus === 'Selesai' && !existing.completedDate ? new Date().toISOString().slice(0, 10) : (body.completedDate ?? existing.completedDate),
       notes: body.notes !== undefined ? String(body.notes).trim() : existing.notes,
-      items: Array.isArray(body.items) ? body.items : existing.items
+      items: Array.isArray(body.items) ? body.items : existing.items,
+      trackingCode: existing.trackingCode || orderStatus.newCode(db.orders, randomInt),
+      stage: body.stage !== undefined ? body.stage : existing.stage,
+      stageUpdatedAt: stageChanged || nextStatus !== existing.status ? new Date().toISOString() : existing.stageUpdatedAt
     };
 
     db.orders[idx] = updated;
+    const changes = [];
+    if (updated.status !== existing.status) changes.push(`status ${existing.status} → ${updated.status}`);
+    if (stageChanged) changes.push(`tahap → ${orderStatus.stageLabel(updated.stage, updated.unit)}`);
+    if (Number(updated.netBill) !== Number(existing.netBill)) changes.push(`tagihan ${audit.rupiah(existing.netBill)} → ${audit.rupiah(updated.netBill)}`);
+    if (Number(updated.initialHpp) !== Number(existing.initialHpp)) changes.push(`HPP ${audit.rupiah(existing.initialHpp)} → ${audit.rupiah(updated.initialHpp)}`);
+    if (updated.customer !== existing.customer) changes.push(`pelanggan "${existing.customer}" → "${updated.customer}"`);
+    if (updated.customerPhone !== (existing.customerPhone || '')) changes.push(updated.customerPhone ? 'nomor WhatsApp disimpan' : 'nomor WhatsApp dihapus');
+    audit.logActivity(db, user, { action: 'order.update', unit: updated.unit, target: orderId, summary: `Pesanan ${orderId} diubah${changes.length ? `: ${changes.join('; ')}` : ''}` });
     await saveDb(db);
     return res.json({ ok: true, order: updated });
   } catch (err) {
@@ -313,6 +357,8 @@ async function deleteOrder(req, res, next) {
     const prefix = order.unit === '3d-print' ? 'ORD-3D-' : 'ORD-ROBO-';
     rememberOrderSequence(db, order.unit, highestOrderSequence(db, order.unit, prefix));
     db.orders.splice(idx, 1);
+    audit.moveToTrash(db, user, 'order', order);
+    audit.logActivity(db, user, { action: 'order.delete', unit: order.unit, target: orderId, summary: `Pesanan dipindah ke Sampah: ${audit.describe('order', order)}` });
     await saveDb(db);
     return res.json({ ok: true });
   } catch (err) {
@@ -363,6 +409,7 @@ async function createMutation(req, res, next) {
     };
 
     db.mutations.unshift(newMutation);
+    audit.logActivity(db, user, { action: 'mutation.create', unit, target: id, summary: `Mutasi ${id} dicatat: ${newMutation.type}, ${audit.rupiah(amount)} (${newMutation.fromAccount} → ${newMutation.toAccount})${orderId ? ` untuk ${orderId}` : ''}` });
     await saveDb(db);
     return res.status(201).json({ ok: true, mutation: newMutation });
   } catch (err) {
@@ -380,7 +427,9 @@ async function deleteMutation(req, res, next) {
     if (idx === -1) return res.status(404).json({ ok: false, error: 'Mutasi tidak ditemukan.' });
     if (!canAccessUnit(user, db.mutations[idx].unit)) return res.status(403).json({ ok: false, error: 'Akses ditolak.' });
 
-    db.mutations.splice(idx, 1);
+    const [removed] = db.mutations.splice(idx, 1);
+    audit.moveToTrash(db, user, 'mutation', removed);
+    audit.logActivity(db, user, { action: 'mutation.delete', unit: removed.unit, target: trxId, summary: `Mutasi dipindah ke Sampah: ${audit.describe('mutation', removed)}` });
     await saveDb(db);
     return res.json({ ok: true });
   } catch (err) {
@@ -496,6 +545,7 @@ async function processQrisPayout(req, res, next) {
       }
     }
 
+    audit.logActivity(db, user, { action: 'qris.payout', summary: `Pencairan QRIS dicatat: 3D Print ${audit.rupiah(amount3D)} (MDR ${audit.rupiah(mdrFee3D)}), Robotika ${audit.rupiah(amountRobo)} (MDR ${audit.rupiah(mdrFeeRobo)})` });
     await saveDb(db);
     return res.status(201).json({ ok: true, created });
   } catch (err) {
@@ -528,6 +578,7 @@ async function createWage(req, res, next) {
     };
 
     db.wages.unshift(newWage);
+    audit.logActivity(db, user, { action: 'wage.create', unit, target: newWage.id, summary: `Upah ${newWage.id} dicatat: ${newWage.worker}, ${minutes} menit${newWage.orderId ? ` untuk ${newWage.orderId}` : ''}` });
     await saveDb(db);
     return res.status(201).json({ ok: true, wage: newWage });
   } catch (err) {
@@ -545,7 +596,9 @@ async function deleteWage(req, res, next) {
     if (idx === -1) return res.status(404).json({ ok: false, error: 'Data upah tidak ditemukan.' });
     if (!canAccessUnit(user, db.wages[idx].unit)) return res.status(403).json({ ok: false, error: 'Akses ditolak.' });
 
-    db.wages.splice(idx, 1);
+    const [removedWage] = db.wages.splice(idx, 1);
+    audit.moveToTrash(db, user, 'wage', removedWage);
+    audit.logActivity(db, user, { action: 'wage.delete', unit: removedWage.unit, target: wageId, summary: `Upah dipindah ke Sampah: ${audit.describe('wage', removedWage)}` });
     await saveDb(db);
     return res.json({ ok: true });
   } catch (err) {
@@ -562,10 +615,13 @@ async function updateSettings(req, res, next) {
     }
 
     const body = req.body || {};
+    const before = db.settings || financeCore.DEFAULT_SETTINGS;
     db.settings = {
-      ...(db.settings || financeCore.DEFAULT_SETTINGS),
+      ...before,
       ...body
     };
+    const changed = Object.keys(body).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(db.settings[key]));
+    audit.logActivity(db, user, { action: 'settings.update', summary: changed.length ? `Pengaturan diubah: ${changed.map((key) => `${key} ${JSON.stringify(before[key] ?? null)} → ${JSON.stringify(db.settings[key])}`).join('; ').slice(0, 380)}` : 'Pengaturan disimpan tanpa perubahan' });
     await saveDb(db);
     return res.json({ ok: true, settings: db.settings });
   } catch (err) {
@@ -574,6 +630,7 @@ async function updateSettings(req, res, next) {
 }
 
 module.exports = {
+  normalizePhone,
   getDashboard,
   createOrder,
   updateOrder,

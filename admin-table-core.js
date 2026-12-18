@@ -58,7 +58,8 @@
     return number(row.amount);
   }
 
-  function selectRows(rows, kind, filters = {}, month = '') {
+  // Semua baris yang lolos filter, sudah diurutkan (tanpa paginasi). Dipakai tabel dan ekspor CSV.
+  function filterRows(rows, kind, filters = {}, month = '') {
     const terms = normalize(filters.q).trim().split(/\s+/).filter(Boolean);
     const invalidRange = Boolean(filters.from && filters.to && filters.from > filters.to);
     const filtered = invalidRange ? [] : rows.filter((row) => matchesFilters(row, kind, filters, terms, month));
@@ -72,7 +73,12 @@
       if (sort === 'duration-desc') return number(b.minutes) - number(a.minutes) || -byDate || -byId;
       return -byDate || -byId;
     });
+    return filtered;
+  }
 
+  function selectRows(rows, kind, filters = {}, month = '') {
+    const invalidRange = Boolean(filters.from && filters.to && filters.from > filters.to);
+    const filtered = filterRows(rows, kind, filters, month);
     const pageSize = PAGE_SIZES.includes(Number(filters.pageSize)) ? Number(filters.pageSize) : 10;
     const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
     const requestedPage = Math.floor(Number(filters.page)) || 1;
@@ -106,5 +112,5 @@
     return result;
   }
 
-  return { createState, selectRows, paymentStatus, workerLabel, pageNumbers, PAGE_SIZES };
+  return { createState, filterRows, selectRows, paymentStatus, workerLabel, pageNumbers, PAGE_SIZES };
 });

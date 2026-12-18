@@ -73,6 +73,18 @@
     });
   }
 
+  // Nama untuk tampilan: judul yang hampir seluruhnya huruf besar dirapikan, singkatan & kode tetap.
+  const SHORT_WORDS = { AIR: 'Air', CAR: 'Car', DOT: 'Dot', FOR: 'for', TO: 'to', ON: 'On', OFF: 'Off' };
+  function displayName(name) {
+    const text = String(name || '').replace(/\s+/g, ' ').trim();
+    const letters = text.replace(/[^a-z]/gi, '');
+    if (!letters || letters.replace(/[^A-Z]/g, '').length / letters.length < .7) return text;
+    return text.split(' ').map((word) => {
+      if (SHORT_WORDS[word]) return SHORT_WORDS[word];
+      return /^[A-Z]{4,}$/.test(word) ? word[0] + word.slice(1).toLowerCase() : word;
+    }).join(' ');
+  }
+
   function safeImage(value) {
     if (!value) return './assets/catalog/placeholder.svg';
     if (/^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,[a-zA-Z0-9+/=]+$/i.test(value)) return value;
@@ -203,5 +215,5 @@
     });
     return { items, total: items.reduce((sum, item) => sum + item.subtotal, 0), complete: items.every((item) => item.available) };
   }
-  return { parseCSV, productsFromCSV, safeImage, filterProducts, orderMessage, money, SORTS, sanitizeCart, cartLines, cartMessage, kitSummary, normalizeUnit, isDecimalUnit, qtyStep, roundQty, formatQty, parseDecimal };
+  return { parseCSV, productsFromCSV, safeImage, displayName, filterProducts, orderMessage, money, SORTS, sanitizeCart, cartLines, cartMessage, kitSummary, normalizeUnit, isDecimalUnit, qtyStep, roundQty, formatQty, parseDecimal };
 });

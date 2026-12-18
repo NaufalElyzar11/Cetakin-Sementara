@@ -2,6 +2,15 @@
 
 const { loadDb, saveDb } = require('../config/db.js');
 const { canManageCatalogType } = require('../middleware/auth.js');
+const audit = require('../services/audit.js');
+
+// Batas stok menipis per produk. Kosong = pakai bawaan admin (2); 0 = tidak pernah diperingatkan.
+function normalizeMinStock(value) {
+  if (value === '' || value === null || value === undefined) return '';
+  const num = parseDecimalNumber(value);
+  if (!Number.isFinite(num) || num < 0) return '';
+  return Math.round((num + Number.EPSILON) * 100) / 100;
+}
 
 const PUBLIC_FIELDS = ['id', 'type', 'name', 'category', 'origin', 'price', 'stock', 'unit', 'image_url', 'description', 'material', 'dimensions', 'weight_grams', 'active', 'featured', 'updated_at'];
 
@@ -146,10 +155,12 @@ async function createProduct(req, res, next) {
       weight_grams: body.weight_grams !== '' && body.weight_grams !== undefined ? String(body.weight_grams).trim() : '',
       active: Boolean(body.active !== undefined ? body.active : true),
       featured: Boolean(body.featured),
+      min_stock: normalizeMinStock(body.min_stock),
       updated_at: new Date().toISOString().slice(0, 10)
     };
 
     db.catalog.unshift(newProduct);
+    audit.logActivity(db, user, { action: 'product.create', type, target: id, summary: `Produk ${id} ditambahkan: ${name}, ${audit.rupiah(newProduct.price)}, stok ${newProduct.stock}` });
     await saveDb(db);
     return res.status(201).json({ ok: true, product: newProduct });
   } catch (err) {
@@ -206,10 +217,13 @@ async function updateProduct(req, res, next) {
       weight_grams: body.weight_grams !== undefined ? String(body.weight_grams).trim() : existing.weight_grams,
       active: body.active !== undefined ? Boolean(body.active) : existing.active,
       featured: body.featured !== undefined ? Boolean(body.featured) : existing.featured,
+      min_stock: body.min_stock !== undefined ? normalizeMinStock(body.min_stock) : (existing.min_stock ?? ''),
       updated_at: new Date().toISOString().slice(0, 10)
     };
 
     db.catalog[idx] = updated;
+    const changes = audit.productChanges(existing, updated);
+    audit.logActivity(db, user, { action: 'product.update', type: updated.type, target: targetId, summary: `Produk ${targetId} (${updated.name}) diubah${changes.length ? `: ${changes.join('; ')}` : ''}` });
     await saveDb(db);
     return res.json({ ok: true, product: updated });
   } catch (err) {
@@ -231,7 +245,9 @@ async function deleteProduct(req, res, next) {
       return res.status(403).json({ ok: false, error: 'Anda tidak memiliki akses untuk menghapus produk di kategori ini.' });
     }
 
-    db.catalog.splice(idx, 1);
+    const [removed] = db.catalog.splice(idx, 1);
+    audit.moveToTrash(db, user, 'product', removed);
+    audit.logActivity(db, user, { action: 'product.delete', type: removed.type, target: targetId, summary: `Produk dipindah ke Sampah: ${audit.describe('product', removed)}` });
     await saveDb(db);
     return res.json({ ok: true });
   } catch (err) {

@@ -127,11 +127,9 @@ const fixture = csvHeaders+'\n'+sourceProducts.filter(p=>data.guides.some(g=>g.p
     assert.ok((await plain.locator('#main-code').textContent()).includes('pulseIn'));
     assert.equal(await plain.locator('#wiring').isVisible(),true);
     await noJS.close();
-    // Check the real published CSV independently of browser fixtures.
+    // Check the real catalog API of the preview server independently of browser fixtures.
     try {
-      const config=fs.readFileSync(path.join(__dirname,'../site-config.js'),'utf8');
-      const source=config.match(/csvUrl:\s*'([^']+)'/)[1];
-      const response=await fetch(source,{signal:AbortSignal.timeout(15000)});
+      const response=await fetch(url+'/api/catalog?format=csv',{signal:AbortSignal.timeout(15000)});
       const text=await response.text();
       if(!response.ok)throw Error('HTTP '+response.status);
       try {const items=core.productsFromCSV(text);console.log('LIVE CATALOG:',items.length,'valid active products');}

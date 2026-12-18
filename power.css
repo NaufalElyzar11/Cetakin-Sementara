@@ -1,0 +1,82 @@
+/* Kalkulator daya robotika */
+.power-main [hidden]{display:none!important}
+.power-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:28px;align-items:start;padding-bottom:88px}
+.power-form{display:grid;gap:18px;min-width:0}
+.power-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px}
+.power-card h2{font-size:26px;line-height:1.15;margin:0 0 6px;letter-spacing:-.04em}
+.power-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.power-help{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 16px}
+.power-help a,.power-part-note a,.power-links a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+.power-presets{display:flex;flex-wrap:wrap;gap:10px}
+.power-chip{border:1px solid var(--ink);background:transparent;border-radius:100px;padding:10px 16px;font-size:14px;font-weight:600;color:var(--ink);transition:background .2s,color .2s}
+.power-chip:hover{background:var(--ink);color:#fff}
+.power-text-button{background:none;border:0;padding:6px 0;font-size:14px;font-weight:700;color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}
+
+.power-add{display:flex;gap:10px;margin:12px 0}
+.power-add select,.power-field select,.power-field input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px}
+.power-add select{flex:1;min-width:0}
+.power-add .button{flex:none;min-height:48px}
+
+.power-parts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.power-part{display:grid;gap:12px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--paper)}
+.power-part.rail-motor{background:#fff6ec;border-color:#f6d7b6}
+.power-part-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.power-part-title strong{font-size:16px}
+.power-part-note{font-size:13px;line-height:1.5;color:var(--muted);margin:4px 0 0}
+.power-badge{font:700 12px var(--display);letter-spacing:.1em;text-transform:uppercase;border-radius:100px;padding:4px 8px;background:#e9ece8;color:#4d5963}
+.power-badge.basis-datasheet{background:var(--blue-pale);color:#0b5c83}
+.power-badge.rail{background:#ffe4c7;color:var(--orange-deep)}
+.power-part-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.power-qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:#fff;height:42px}
+.power-qty button{width:38px;height:100%;border:0;background:none;font-size:18px;color:var(--ink)}
+.power-qty input{width:44px;border:0;text-align:center;font-weight:700;background:none;appearance:textfield;-moz-appearance:textfield}
+.power-qty input::-webkit-inner-spin-button{appearance:none}
+.power-current{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:6px;font-size:12px;color:var(--muted)}
+.power-current span{grid-column:1/-1;font-weight:700;margin-bottom:3px}
+.power-current input{width:84px;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:#fff;font-weight:600}
+.power-remove{margin-left:auto;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:20px;color:var(--muted)}
+.power-remove:hover{color:#b42318;border-color:#b42318}
+.power-empty{font-size:14px;color:var(--muted);border:1px dashed var(--line);border-radius:16px;padding:18px;margin:0}
+
+.power-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
+.power-field{display:grid;gap:6px;font-size:13px;font-weight:700}
+.power-check{display:flex;align-items:center;gap:10px;font-size:15px;margin:12px 0}
+.power-check input{width:20px;height:20px;accent-color:var(--orange)}
+
+.power-result{position:sticky;top:104px}
+.power-result-inner{background:var(--ink-deep);color:#fff;border-radius:24px;padding:28px}
+.power-result .section-index{color:var(--orange)}
+.power-result h2{font-size:30px;margin:12px 0 18px;letter-spacing:-.04em}
+.power-status{border-radius:16px;padding:16px;background:rgba(255,255,255,.08);display:grid;gap:4px;margin-bottom:18px}
+.power-status strong{font:700 20px var(--display)}
+.power-status span{font-size:14px;line-height:1.5;color:#d6dbe0}
+.power-status[data-level=ok]{background:#123d2b}
+.power-status[data-level=ok] strong{color:#6ee7a8}
+.power-status[data-level=tight]{background:#43320f}
+.power-status[data-level=tight] strong{color:#fcd34d}
+.power-status[data-level=short]{background:#4a1a17}
+.power-status[data-level=short] strong{color:#fca5a5}
+.power-metrics{display:grid;gap:0;margin:0 0 16px}
+.power-metrics div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.power-metrics dt{font-size:14px;color:#c4cbd2}
+.power-metrics dd{margin:0;font-weight:700;text-align:right}
+.power-warnings{margin:0 0 16px;padding-left:18px;display:grid;gap:8px;font-size:14px;line-height:1.55;color:#fde7cf}
+.power-warnings:empty{display:none}
+.power-fineprint{font-size:12px;line-height:1.6;color:#9aa5af;margin:0 0 18px}
+.power-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.power-result .power-text-button{color:#fff}
+.power-links{font-size:13px;line-height:1.6;color:#c4cbd2;margin:18px 0 0}
+.power-result .power-links a{color:#fff}
+
+@media (max-width:980px){
+  .power-layout{grid-template-columns:1fr}
+  .power-result{position:static}
+}
+@media (max-width:560px){
+  .container.power-layout{width:min(100% - 28px,1240px)}
+  .power-card{padding:20px;border-radius:18px}
+  .power-fields{grid-template-columns:1fr}
+  .power-add{flex-direction:column}
+  .power-current input{width:72px}
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f7f4">
+  <title>Cek Status Pesanan | Cetakin</title>
+  <meta name="description" content="Masukkan kode cek dari nota Cetakin untuk melihat tahap pesananmu: antre, dicetak atau disiapkan, siap diambil, sampai selesai.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://www.cetak-in.my.id/cek">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cetakin">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Cek Status Pesanan | Cetakin">
+  <meta property="og:description" content="Lihat tahap pesanan Cetakin-mu dengan kode dari nota.">
+  <meta property="og:image" content="https://www.cetak-in.my.id/assets/og/og-beranda.jpg">
+  <link rel="icon" href="./assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=20261220">
+  <link rel="stylesheet" href="./catalog.css?v=20261220">
+  <link rel="stylesheet" href="./cek-pesanan.css?v=20261220">
+  <script type="module" src="./analytics-init.js"></script>
+  <script src="./site-config.js" defer></script>
+  <script src="./contact.js" defer></script>
+  <script src="./app.js?v=20261120b" defer></script>
+  <script src="./order-status-core.js?v=20261219b" defer></script>
+  <script src="./cek-pesanan.js?v=20261219" defer></script>
+</head>
+
+<body data-page="order-status">
+  <a class="skip-link" href="#konten">Lewati ke konten</a>
+  <header class="site-header" id="atas"><div class="nav-shell container"><a class="brand" href="./index.html" aria-label="Beranda Cetakin"><img src="./assets/logo.png" alt="Cetakin" width="532" height="169"></a><nav class="desktop-nav" aria-label="Navigasi utama"><a href="./cetak-3d.html">Cetak 3D</a><a href="./clicker.html">Clicker</a><a href="./robotika.html">Robotika</a><a href="./panduan.html">Panduan</a><a href="./projek.html">Jasa Projek</a></nav><a class="nav-cta" data-wa-context="general" href="https://wa.me/6285822801431">Hubungi kami <span aria-hidden="true">↗</span></a><button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu-ponsel"><span></span><span></span></button></div><nav class="mobile-nav" id="menu-ponsel" aria-label="Navigasi ponsel" hidden><a href="./index.html">Beranda</a><a href="./cetak-3d.html">Jasa cetak 3D</a><a href="./clicker.html">Clicker custom</a><a href="./robotika.html">Komponen robotika</a><a href="./panduan.html">Panduan komponen</a><a href="./projek.html">Jasa projek</a><a data-wa-context="general" href="https://wa.me/6285822801431">Hubungi kami ↗</a></nav></header>
+
+  <main id="konten" class="catalog-main track-main">
+    <section class="catalog-hero container track-hero">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="./index.html">Beranda</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Cek status pesanan</span>
+      </nav>
+      <span class="section-index">PESANAN SAYA</span>
+      <h1>Cek status pesanan</h1>
+      <p class="track-intro">Masukkan kode cek yang tertulis di nota, misalnya <strong>CTK-AB2C-D3EF</strong>. Kode ini hanya untukmu, jadi jangan dibagikan ke orang lain.</p>
+
+      <form class="track-form" id="track-form" novalidate>
+        <label for="track-code">Kode cek</label>
+        <div class="track-input-row">
+          <input id="track-code" name="kode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CTK-XXXX-XXXX" maxlength="20" aria-describedby="track-hint">
+          <button class="button button-primary" type="submit">Cek</button>
+        </div>
+        <p class="track-hint" id="track-hint">Huruf besar/kecil dan tanda hubung boleh diabaikan.</p>
+      </form>
+
+      <div class="track-result" id="track-result" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer catalog-footer">
+    <div class="container footer-inner">
+      <a href="./index.html" aria-label="Beranda Cetakin">
+        <img src="./assets/logo.png" alt="Cetakin" width="532" height="169">
+      </a>
+      <p>Cetak 3D &amp; komponen robotika · Jl. Dahlina Raya III, Banjarbaru Selatan</p>
+      <span>© <span id="year">2026</span> Cetakin</span>
+      <a href="#atas">Kembali ke atas</a>
+    </div>
+  </footer>
+</body>
+
+</html>

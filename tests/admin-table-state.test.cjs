@@ -50,7 +50,7 @@ function tableFixture() {
       createElement: (tag) => node(tag.toUpperCase())
     },
     localStorage: { getItem: () => null },
-    window: { CetakinAdminTables: core }
+    window: { CetakinAdminTables: core, CetakinOrderStatus: require('../order-status-core.js') }
   };
   new Script(source, { filename: 'admin.js' }).runInNewContext(context);
   const api = context.tableTest;

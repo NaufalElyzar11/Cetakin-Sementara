@@ -2,15 +2,17 @@
   'use strict';
   const core = window.CetakinCatalog;
   const config = window.CETAKIN_CONFIG.catalog;
-  const csvUrl = config.csvUrl.trim();
+  const apiUrl = (config.apiUrl || '').trim();
   const page = document.body.dataset.page;
   const type = document.body.dataset.catalogType;
   const $ = (selector) => document.querySelector(selector);
-  const state = { products: [], demo: !csvUrl, valid: false, loading: false, loadedAt: 0, attemptedAt: 0 };
+  const state = { products: [], demo: !apiUrl, valid: false, loading: false, loadedAt: 0, attemptedAt: 0 };
   const PAGE_SIZE = 12;
   let limit = PAGE_SIZE;
   let currentProduct = null;
   const status = $('#data-status');
+  // Baris status hanya terlihat bila ada masalah atau mode contoh; saat normal cukup untuk pembaca layar.
+  const showStatus = (visible) => status.parentElement?.classList?.toggle('is-ok', !visible);
   const retry = $('#retry-data');
   $('#demo-notice').hidden = !state.demo;
 
@@ -39,15 +41,18 @@
     link.href = `./produk.html?id=${encodeURIComponent(product.id)}`;
     const visual = el('div', 'catalog-card-visual');
     visual.append(imageFor(product));
-    if (window.CetakinGuideCore?.forProduct(product)) visual.append(el('span', 'card-guide-badge', 'Panduan tersedia'));
     if (state.demo) visual.append(el('span', 'image-label', 'ILUSTRASI CONTOH'));
     const body = el('div', 'catalog-card-body');
-    body.append(el('p', 'card-group', product.group), el('h2', 'card-name', product.name));
+    const group = el('p', 'card-group', product.group);
+    if (window.CetakinGuideCore?.forProduct(product)) group.append(el('span', 'card-guide-badge', 'Ada panduan'));
+    const name = el('h2', 'card-name', core.displayName(product.name));
+    name.title = product.name;
+    body.append(group, name);
     const row = el('div', 'card-price-row');
     const priceText = unit !== 'pcs' ? `${core.money(product.price)} / ${unit}` : core.money(product.price);
     const stockText = orderable ? `${core.formatQty(product.stock)}${unit !== 'pcs' ? ` ${unit}` : ''} tersedia` : 'Habis';
     row.append(el('strong', '', priceText), el('span', `stock-dot ${orderable ? '' : 'sold-out'}`, stockText));
-    body.append(row, el('span', 'card-details', 'Lihat detail'));
+    body.append(row);
     link.append(visual, body); article.append(link);
     const add = el('button', 'card-add', orderable ? '+ Keranjang' : 'Stok habis');
     add.type = 'button';
@@ -72,18 +77,11 @@
     }
   }
 
+  // The API (database managed from the admin portal) is the only real source.
+  // If it fails, show the error and keep previous data instead of switching to stale or demo data.
   async function readCatalog() {
-    if (config.apiUrl) {
-      try {
-        return { products: await fetchProducts(config.apiUrl), mode: 'api' };
-      } catch (error) {
-        // Keep previously loaded real data if there is no real fallback source.
-        if (!csvUrl && !state.demo) throw error;
-      }
-    }
-    if (!csvUrl) return { products: await fetchProducts(config.demoUrl), mode: 'demo' };
-    if (new URL(csvUrl).protocol !== 'https:') throw new Error('URL CSV harus HTTPS.');
-    return { products: await fetchProducts(csvUrl), mode: 'csv' };
+    if (!apiUrl) return { products: await fetchProducts(config.demoUrl), mode: 'demo' };
+    return { products: await fetchProducts(apiUrl), mode: 'api' };
   }
 
   async function loadCatalog() {
@@ -97,13 +95,15 @@
       state.products = products;
       state.demo = mode === 'demo';
       $('#demo-notice').hidden = !state.demo;
+      showStatus(state.demo);
       state.valid = true; state.loadedAt = Date.now();
-      status.textContent = state.demo ? 'Mode contoh · harga dan stok belum mewakili produk yang dijual.' : `Data dimuat pukul ${new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(state.loadedAt))}${mode === 'api' ? ' · Sinkronisasi otomatis' : '. Pembaruan dari sumber dapat memiliki jeda.'}`;
+      status.textContent = state.demo ? 'Mode contoh · harga dan stok belum mewakili produk yang dijual.' : `Data dimuat pukul ${new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(state.loadedAt))} · Sinkronisasi otomatis`;
       if (page === 'catalog') { populateGroups(); renderCatalog(); renderKits(); }
       else renderDetail();
       renderCart();
     } catch (error) {
       state.valid = false;
+      showStatus(true);
       status.textContent = state.loadedAt ? 'Pembaruan katalog gagal. Data sebelumnya masih ditampilkan; pemesanan dinonaktifkan sampai data berhasil dimuat kembali.' : 'Katalog belum dapat dimuat. Silakan coba lagi atau hubungi kami melalui WhatsApp.';
       if (page === 'catalog' && !state.loadedAt) $('#result-count').textContent = 'Katalog belum tersedia';
       if (page === 'product' && !state.loadedAt) renderGuideFallback(true);
@@ -164,6 +164,8 @@
     $('#result-count').textContent = `${matches.length} produk${filters.q ? ` untuk “${filters.q}”` : ''}`;
     $('#empty-state').hidden = matches.length > 0;
     $('#load-more').hidden = matches.length <= limit;
+    const active = [filters.group, filters.ready, filters.min !== null, filters.max !== null].filter(Boolean).length;
+    $('#filter-toggle').textContent = active ? `Filter (${active})` : 'Filter';
     saveFilters(filters);
   }
   function resetFilters() {
@@ -175,6 +177,11 @@
     $('#catalog-filters').addEventListener('submit', (event) => event.preventDefault());
     $('#catalog-filters').addEventListener('reset', (event) => { event.preventDefault(); resetFilters(); });
     $('#reset-empty').addEventListener('click', resetFilters);
+    // Di HP hanya pencarian yang tampil; kategori, harga, dan stok dibuka lewat tombol Filter.
+    $('#filter-toggle').addEventListener('click', (event) => {
+      const open = $('.filter-panel').classList.toggle('is-open');
+      event.currentTarget.setAttribute('aria-expanded', String(open));
+    });
     $('#catalog-filters').addEventListener('input', () => { limit = PAGE_SIZE; if (state.loadedAt) renderCatalog(); });
     $('#sort').addEventListener('change', () => { limit = PAGE_SIZE; if (state.loadedAt) renderCatalog(); });
     $('#load-more').addEventListener('click', () => { limit += PAGE_SIZE; renderCatalog(); });
@@ -203,9 +210,9 @@
     const href = `./${product.type}.html`;
     $('#catalog-back').href = href;
     $('#catalog-back').textContent = product.type === 'robotika' ? 'Komponen Robotika' : 'Gantungan Kunci';
-    $('#breadcrumb-product').textContent = product.name;
+    $('#breadcrumb-product').textContent = core.displayName(product.name);
     $('#detail-group').textContent = product.group;
-    $('#detail-name').textContent = product.name;
+    $('#detail-name').textContent = core.displayName(product.name);
     $('#detail-sku').textContent = `KODE PRODUK / ${product.id.toUpperCase()}`;
     const unit = core.normalizeUnit(product.unit);
     const decimalAllowed = core.isDecimalUnit(unit);
@@ -422,7 +429,7 @@
       const max = decimalAllowed ? Math.min(line.product.stock, 999) : Math.min(Math.floor(line.product.stock), 999);
       const item = el('li', 'cart-line');
       const info = el('div', 'cart-line-info');
-      const name = el('a', 'cart-line-name', line.product.name); name.href = `./produk.html?id=${encodeURIComponent(line.product.id)}`;
+      const name = el('a', 'cart-line-name', core.displayName(line.product.name)); name.href = `./produk.html?id=${encodeURIComponent(line.product.id)}`;
       info.append(name, el('span', 'cart-line-price', `${core.money(line.product.price)} / ${unit}`));
       if (max < (decimalAllowed ? 0.01 : 1)) info.append(el('span', 'cart-line-warn', 'Stok habis'));
       else if (line.requested > line.qty) info.append(el('span', 'cart-line-warn', `Stok tersisa ${core.formatQty(line.product.stock)} ${unit}`));
@@ -480,6 +487,9 @@
         });
         card.append(wrap);
       }
+      const power = el('p', 'kit-power');
+      const powerLink = el('a', '', 'Hitung kebutuhan daya →'); powerLink.href = `./kalkulator-daya.html?kit=${encodeURIComponent(kit.id)}`;
+      power.append(powerLink); card.append(power);
       const foot = el('div', 'kit-foot');
       const price = el('div', 'kit-price'); price.append(el('small', '', 'Total paket'), el('strong', '', core.money(summary.total)));
       const button = el('button', 'button button-dark', summary.complete ? 'Masukkan ke keranjang' : 'Masukkan yang tersedia');

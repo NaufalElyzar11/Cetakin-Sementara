@@ -24,7 +24,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261209a" />
+  <link rel="stylesheet" href="./styles.css?v=20261220" />
   <script type="module" src="./analytics-init.js"></script>
   <script src="./site-config.js" defer></script>
   <script src="./contact.js" defer></script>
@@ -121,50 +121,18 @@
             <span class="section-index">JASA CETAK 3D</span>
             <h2 id="print-title">Harga cetak 3D</h2>
             <p>Harga dihitung per gram dan tergantung ketebalan layer. Layer yang lebih tipis hasilnya lebih halus, tapi waktu cetaknya lebih lama. PLA dan PETG harganya sama.</p>
-            <div class="price-mini">
+            <div class="print-actions">
+              <a class="button button-primary" href="./cetak-3d.html#cek-file">Cek harga dari file</a>
+              <a class="button button-text" data-wa-context="custom" href="https://wa.me/6285822801431">Kirim file lewat WhatsApp <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="price-mini reveal">
               <table>
                 <caption class="sr-only">Harga cetak 3D per gram</caption>
                 <thead><tr><th scope="col">Layer</th><th scope="col">Harga</th></tr></thead>
                 <tbody><tr><th scope="row">0,28 mm</th><td>Rp400<small>/gram</small></td></tr><tr><th scope="row">0,20 mm</th><td>Rp600<small>/gram</small></td></tr><tr><th scope="row">0,16 mm</th><td>Rp750<small>/gram</small></td></tr><tr><th scope="row">0,12 mm</th><td>Rp850<small>/gram</small></td></tr><tr><th scope="row">0,10 mm</th><td>Rp1.100<small>/gram</small></td></tr></tbody>
               </table>
-              <p>Berat pasti dihitung dari slicer setelah file kami cek.</p>
-            </div>
-            <div class="print-actions">
-              <a class="button button-primary" href="./cetak-3d.html">Hitung kisaran harga</a>
-              <a class="button button-text" href="./cetak-3d.html#harga">Lihat detail harga</a>
-            </div>
-          </div>
-          <div class="print-steps reveal">
-            <p class="print-steps-title">Cara pesan</p>
-            <div class="steps">
-          <article class="step reveal"><span class="step-num">01</span>
-            <div class="step-line" aria-hidden="true"></div>
-            <h3>Kirim ide atau file 3D</h3>
-            <p>Bagikan sketsa, ukuran, referensi, atau file .STL dan .3MF yang sudah kamu punya lewat WhatsApp.</p>
-          </article>
-          <article class="step reveal"><span class="step-num">02</span>
-            <div class="step-line" aria-hidden="true"></div>
-            <h3>Cek slicer &amp; estimasi biaya</h3>
-            <p>Kami periksa ketebalan layer, bahan PLA/PETG, berat gramasi, dan waktu cetak untuk menghitung harga pasti.</p>
-          </article>
-          <article class="step reveal"><span class="step-num">03</span>
-            <div class="step-line" aria-hidden="true"></div>
-            <h3>Cetak &amp; perakitan</h3>
-            <p>Objek dicetak lapis demi lapis di workshop kami, dibersihkan dari support, dan dirakit sesuai fungsinya.</p>
-          </article>
-          <article class="step reveal"><span class="step-num">04</span>
-            <div class="step-line" aria-hidden="true"></div>
-            <h3>Ambil di workshop atau kirim</h3>
-            <p>Pesanan yang sudah diperiksa bisa diambil langsung di Banjarbaru Selatan atau dikirim ke alamatmu.</p>
-          </article>
-            </div>
-            <div class="print-steps-foot">
-              <div class="print-example">
-                <span>Contoh</span>
-                <p>Benda 50 gram, layer 0,20 mm<br /><strong>50 × Rp600 = Rp30.000</strong></p>
-              </div>
-              <a class="button button-dark" data-wa-context="custom" href="https://wa.me/6285822801431">Kirim file lewat WhatsApp <span aria-hidden="true">↗</span></a>
-            </div>
+              <p>Contoh: benda 50 gram, layer 0,20 mm = 50 × Rp600 = <strong>Rp30.000</strong></p>
           </div>
         </div>
       </div>
@@ -244,7 +212,7 @@
         <div class="robotics-grid">
           <article class="robotics-card robotics-card-catalog reveal">
             <div class="robotics-card-top">
-              <span>01 / KATALOG PRODUK</span>
+              <span>KATALOG</span>
               <span class="robotics-badge">SIAP RAKIT</span>
             </div>
 
@@ -284,15 +252,8 @@
             </div>
 
             <div class="robotics-card-body">
-              <span class="pill">JUAL KOMPONEN ROBOTIKA</span>
               <h3>Katalog komponen</h3>
-              <p>Temukan sensor ultrasonik, IR, suhu &amp; kelembapan, motor DC gearbox, servo SG90/MG90S, driver L298N, step-down, layar OLED, hingga board mikrokontroler dengan harga terjangkau.</p>
-              <ul class="robotics-points">
-                <li>Cari cepat berdasarkan kategori, harga, dan stok tersedia</li>
-                <li>Cocok untuk praktikum kampus, tugas sekolah, &amp; hobi DIY</li>
-                <li>Masukkan beberapa komponen ke keranjang, kirim dalam satu pesan WhatsApp</li>
-                <li>Ada paket kit siap rakit lengkap dengan panduannya</li>
-              </ul>
+              <p>Sensor, servo, motor DC, driver, step-down, layar OLED, sampai board. Ada juga paket kit siap rakit lengkap dengan panduannya.</p>
             </div>
 
             <a class="robotics-card-link" href="./robotika.html">
@@ -302,50 +263,36 @@
 
           <article class="robotics-card robotics-card-guide reveal">
             <div class="robotics-card-top">
-              <span>02 / PANDUAN KOMPONEN</span>
-              <span class="robotics-badge robotics-badge-blue">21 PANDUAN PRAKTIK</span>
+              <span>PANDUAN</span>
+              <span class="robotics-badge robotics-badge-blue">21 PANDUAN</span>
             </div>
 
             <div class="robotics-visual robotics-visual-guide" aria-hidden="true">
               <div class="robotics-guide-preview">
-                <div class="guide-preview-header">
-                  <span class="guide-preview-dot"></span>
-                  <span>PANDUAN INTERAKTIF · LANGKAH DEMI LANGKAH</span>
-                </div>
                 <div class="guide-preview-steps">
                   <div class="guide-preview-step">
                     <b>01</b>
                     <div>
                       <strong>Kenali Fungsi &amp; Pin</strong>
-                      <small>Pahami spesifikasi &amp; tegangan kerja</small>
                     </div>
                   </div>
                   <div class="guide-preview-step">
                     <b>02</b>
                     <div>
                       <strong>Diagram Wiring &amp; Kode</strong>
-                      <small>Jalur kabel jelas + sketch siap salin</small>
                     </div>
                   </div>
                   <div class="guide-preview-step">
                     <b>03</b>
                     <div>
                       <strong>Uji &amp; Troubleshooting</strong>
-                      <small>Cek Serial Monitor &amp; solusi jika gagal</small>
                     </div>
                   </div>
-                </div>
-                <div class="guide-preview-pins">
-                  <span class="pin-tag pin-power">5V / VCC</span>
-                  <span class="pin-tag pin-gnd">GND</span>
-                  <span class="pin-tag pin-sig">TRIG · D9</span>
-                  <span class="pin-tag pin-sig">ECHO · D10</span>
                 </div>
               </div>
             </div>
 
             <div class="robotics-card-body">
-              <span class="pill">BELAJAR DARI RANGKAIAN PERTAMA</span>
               <h3>Panduan wiring &amp; kode</h3>
               <p>Berisi gambar sambungan kabel, kode uji Arduino/ESP32 yang bisa disalin, dan cara mengecek kalau hasilnya belum sesuai.</p>
               <div class="robotics-quick-guides" aria-label="Contoh panduan populer">
@@ -411,71 +358,26 @@
                 aria-hidden="true">↗</span></a>
           </div>
           <div class="contact-side reveal">
-            <div class="contact-side-icon"><img src="./assets/icon.png" alt="" width="500" height="500" /></div>
             <span>IKUTI CERITA KAMI</span><a href="https://www.instagram.com/cetakin.bjb/" target="_blank"
               rel="noopener noreferrer" aria-label="Instagram Cetakin, buka tab baru">Instagram <span>@cetakin.bjb
                 ↗</span></a><a href="https://www.tiktok.com/@cetakin_bjb" target="_blank" rel="noopener noreferrer"
               aria-label="TikTok Cetakin, buka tab baru">TikTok <span>@cetakin_bjb ↗</span></a>
             <a class="contact-email-secondary" href="mailto:bjbcetakin@gmail.com">Email <span>bjbcetakin@gmail.com
                 ↗</span></a>
-            <a href="https://maps.app.goo.gl/5BNp56f9pn9VuPUc7?g_st=ac" target="_blank" rel="noopener noreferrer"
-              aria-label="Google Maps Workshop Cetakin, buka tab baru">Google Maps <span>Dahlina Raya III ↗</span></a>
             <a href="https://share.google/YHYClIMpTH0jfxGHk" target="_blank" rel="noopener noreferrer" aria-label="Ulasan Cetakin di Google, buka tab baru">Ulasan Google <span>Baca &amp; tulis ulasan ↗</span></a>
           </div>
         </div>
 
         <div class="studio-location-card reveal" id="lokasi-studio">
-          <div class="studio-card-head">
-            <div class="studio-status-badge">
-              <span>WORKSHOP CETAKIN</span>
-            </div>
-            <div class="studio-coord-chip" title="Koordinat GPS Cetakin">
-              <span>-3.451052, 114.839491</span>
-              <span class="coord-divider">·</span>
-              <span>Banjarbaru Selatan</span>
-            </div>
-          </div>
-
           <div class="studio-card-content">
             <div class="studio-details">
-              <span class="studio-pill">TEMPAT KAMI BERKARYA</span>
-              <h3 class="studio-title">Cetakin Banjarbaru</h3>
-              
+              <h3 class="studio-title">Workshop Cetakin</h3>
               <div class="studio-address-box">
                 <p class="studio-address-street">Jl. Dahlina Raya III, Guntung Paikat</p>
                 <p class="studio-address-sub">Kec. Banjarbaru Selatan, Kota Banjarbaru, Kalimantan Selatan 70714</p>
               </div>
 
-              <div class="studio-features">
-                <div class="studio-feat-item">
-                  <span class="feat-icon" aria-hidden="true">01</span>
-                  <div>
-                    <strong>Cetak 3D &amp; Konsultasi Langsung</strong>
-                    <p>Bisa cek contoh material fisik (PLA/PETG) &amp; diskusikan rancangan 3D-mu.</p>
-                  </div>
-                </div>
-                <div class="studio-feat-item">
-                  <span class="feat-icon" aria-hidden="true">02</span>
-                  <div>
-                    <strong>Jual Komponen Robotika &amp; Elektronik</strong>
-                    <p>Sedia sensor, servo, motor DC, driver, modul, dan board untuk kebutuhan proyek atau praktikum.</p>
-                  </div>
-                </div>
-                <div class="studio-feat-item">
-                  <span class="feat-icon" aria-hidden="true">03</span>
-                  <div>
-                    <strong>Ambil Pesanan di Workshop</strong>
-                    <p>Pesanan cetak 3D, clicker, maupun komponen robotika bisa diambil langsung di workshop tanpa biaya kirim.</p>
-                  </div>
-                </div>
-                <div class="studio-feat-item">
-                  <span class="feat-icon" aria-hidden="true">04</span>
-                  <div>
-                    <strong>Konfirmasi Sebelum Datang</strong>
-                    <p>Harap konfirmasi via WhatsApp untuk cek stok komponen &amp; memastikan tim sedang berada di workshop.</p>
-                  </div>
-                </div>
-              </div>
+              <p class="studio-note">Pesanan bisa diambil di sini tanpa ongkos kirim. Kabari kami dulu lewat WhatsApp sebelum datang, supaya ada tim di workshop.</p>
 
               <div class="studio-actions">
                 <a class="studio-btn studio-btn-maps" 
@@ -504,10 +406,6 @@
                   loading="lazy">
                 </iframe>
 
-                <div class="map-floating-badge">
-                  <span>Cetakin · Dahlina Raya III</span>
-                </div>
-
                 <a class="map-floating-cta" 
                    href="https://maps.app.goo.gl/5BNp56f9pn9VuPUc7?g_st=ac" 
                    target="_blank" 
@@ -518,10 +416,6 @@
                 </a>
               </div>
               
-              <div class="map-caption">
-                <span>Titik: Dahlina Raya III, Guntung Paikat</span>
-                <a href="https://maps.app.goo.gl/5BNp56f9pn9VuPUc7?g_st=ac" target="_blank" rel="noopener noreferrer">Buka Peta Penuh ↗</a>
-              </div>
             </div>
           </div>
         </div>

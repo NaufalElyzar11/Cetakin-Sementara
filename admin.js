@@ -89,13 +89,13 @@
       throw new Error(data.error || 'Sesi berakhir, silakan login ulang.');
     }
     if (res.status === 404 || res.status === 405 || res.status === 501) {
-      throw new Error(
+      throw Object.assign(new Error(
         data.error ||
         'API tidak ditemukan (HTTP ' + res.status + '). Pastikan Anda menjalankan "node server.js" (bukan python http.server / Live Server) dan membuka http://localhost:8080/admin.html'
-      );
+      ), { status: res.status, data });
     }
     if (!res.ok || data.ok === false) {
-      throw new Error(data.error || `Gagal menghubungi server (HTTP ${res.status})`);
+      throw Object.assign(new Error(data.error || `Gagal menghubungi server (HTTP ${res.status})`), { status: res.status, data });
     }
     return data;
   }
@@ -252,6 +252,7 @@
       btn.classList.toggle('active', btn.dataset.tab === tabId);
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (tabId === 'tab-settings') loadSettingsData();
   }
 
   $$('.tab-btn, .mob-tab-btn').forEach((btn) => {
@@ -443,6 +444,111 @@
     });
   });
 
+  // Grafik tren 6 bulan dan produk terlaris. Bila filter bulan aktif, tren berakhir di bulan itu.
+  function renderReports(uData) {
+    const report = window.CetakinAdminReport;
+    const charts = window.CetakinAdminCharts;
+    if (!report || !charts || !$('#trend-chart')) return;
+    const month = /^\d{4}-\d{2}$/.test(state.filterMonth) ? state.filterMonth : '';
+    const endMonth = month || new Date().toISOString().slice(0, 7);
+    const months = report.monthlyTotals(uData.orders || [], { endMonth, count: 6 });
+    charts.renderTrend($('#trend-chart'), months);
+    charts.renderTable($('#trend-table'), ['Bulan', 'Omzet', 'HPP', 'Laba kotor', 'Pesanan selesai'],
+      months.map((m) => [m.label, money(m.revenue), money(m.hpp), money(m.profit), String(m.completed)]));
+
+    const products = report.topProducts(uData.orders || [], { month, limit: 5 });
+    $('#top-sub').textContent = month
+      ? `Lima produk dengan omzet terbesar dari pesanan selesai di ${report.monthLabel(month)}.`
+      : 'Lima produk dengan omzet terbesar dari semua pesanan selesai.';
+    charts.renderTop($('#top-chart'), products);
+    charts.renderTable($('#top-table'), ['Produk', 'Omzet', 'Jumlah terjual', 'Pesanan'],
+      products.map((p) => [p.name, money(p.revenue), new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(p.quantity), String(p.orders)]));
+  }
+
+  // Kartu "Tagihan belum lunas" dan "Stok menipis" di Ringkasan.
+  function renderWatch() {
+    const report = window.CetakinAdminReport;
+    const uData = state.dashboard?.units?.[state.activeUnit];
+    if (!report || !uData || !$('#unpaid-list')) return;
+    const unpaid = uData.unpaidOrders || [];
+    const total = unpaid.reduce((sum, o) => sum + (Number(o.remainingBill) || 0), 0);
+    $('#unpaid-count').textContent = unpaid.length ? `${unpaid.length} · ${money(total)}` : '';
+    const shown = unpaid.slice(0, 8);
+    $('#unpaid-list').innerHTML = shown.length
+      ? shown.map((o) => {
+        const days = report.daysSince(o.date);
+        return `<li class="watch-item">
+          <div class="watch-main"><strong>${escapeHtml(o.customer || '-')}</strong><span class="table-secondary">${escapeHtml(o.id)} · ${escapeHtml(o.productName || '')}</span></div>
+          <div class="watch-side"><strong class="watch-amount">${money(o.remainingBill)}</strong><span class="table-secondary${days >= 14 ? ' is-late' : ''}">${days === 0 ? 'hari ini' : `${days} hari`}</span></div>
+          ${window.CetakinOrderStatus ? `<button type="button" class="btn btn-outline btn-sm" data-wa-order="${escapeHtml(o.id)}" title="Kirim pengingat lewat WhatsApp">WhatsApp</button>` : ''}
+        </li>`;
+      }).join('') + (unpaid.length > shown.length ? `<li class="watch-more">dan ${unpaid.length - shown.length} pesanan lainnya. Lihat kolom Pembayaran di Daftar Pesanan.</li>` : '')
+      : '<li class="watch-empty">Semua pesanan sudah lunas.</li>';
+    $('#unpaid-list').querySelectorAll('[data-wa-order]').forEach((btn) => btn.addEventListener('click', () => sendWhatsApp(btn.dataset.waOrder)));
+
+    const low = report.lowStock(state.catalog, report.unitCatalogType(state.activeUnit));
+    $('#lowstock-count').textContent = low.length ? String(low.length) : '';
+    const lowShown = low.slice(0, 10);
+    $('#lowstock-list').innerHTML = !state.catalog.length
+      ? '<li class="watch-empty">Memuat katalog…</li>'
+      : lowShown.length
+        ? lowShown.map((p) => `<li class="watch-item">
+            <div class="watch-main"><strong>${escapeHtml(p.name)}</strong><span class="table-secondary">${escapeHtml(p.id)} · batas ${escapeHtml(formatQty(p.threshold))} ${escapeHtml(p.unit)}</span></div>
+            <div class="watch-side"><span class="badge ${p.level === 'empty' ? 'badge-danger' : 'badge-warn'}">${p.level === 'empty' ? 'Habis' : `Sisa ${escapeHtml(formatQty(p.stock))} ${escapeHtml(p.unit)}`}</span></div>
+          </li>`).join('') + (low.length > lowShown.length ? `<li class="watch-more">dan ${low.length - lowShown.length} produk lainnya. Pakai filter Stok di Kelola Katalog.</li>` : '')
+        : '<li class="watch-empty">Tidak ada stok yang menipis.</li>';
+  }
+
+  // Buka WhatsApp dengan pesan status pesanan. Jika nomor belum ada, tanyakan sekali lalu simpan.
+  async function sendWhatsApp(orderId) {
+    const core = window.CetakinOrderStatus;
+    const uData = state.dashboard?.units?.[state.activeUnit];
+    const order = (uData?.orders || []).find((o) => o.id === orderId) || (uData?.unpaidOrders || []).find((o) => o.id === orderId);
+    if (!core || !order) return;
+    let phone = order.customerPhone || '';
+    if (!phone) {
+      const input = window.prompt(`Nomor WhatsApp ${order.customer || 'pelanggan'} (contoh 0812 3456 7890).\nKosongkan untuk memilih kontak sendiri di WhatsApp.`, '');
+      if (input === null) return;
+      if (input.trim()) {
+        phone = core.normalizePhone(input);
+        if (!phone) { showToast('Nomor WhatsApp tidak valid.'); return; }
+        // Buka jendela dulu agar tidak diblokir browser, lalu simpan nomornya.
+        const win = window.open(core.whatsappUrl({ ...order, customerPhone: phone }), '_blank', 'noopener');
+        try {
+          await apiFetch(`./api/finance/orders/${encodeURIComponent(order.id)}`, { method: 'PUT', body: { customerPhone: phone } });
+          order.customerPhone = phone;
+          showToast('Nomor WhatsApp disimpan di pesanan ini.');
+        } catch (err) {
+          showToast(err.message);
+        }
+        if (!win) showToast('Izinkan pop-up untuk membuka WhatsApp.');
+        return;
+      }
+    }
+    window.open(core.whatsappUrl({ ...order, customerPhone: phone }), '_blank', 'noopener');
+  }
+
+  // Ekspor CSV mengikuti filter dan pencarian tabel saat ini, semua halaman.
+  function exportTable(name) {
+    const unit = state.dashboard?.units[state.activeUnit];
+    if (!unit) return;
+    const report = window.CetakinAdminReport;
+    const source = name === 'orders' ? unit.orders || [] : unit.mutations || [];
+    const rows = window.CetakinAdminTables.filterRows(source, name, getTableState(name), state.filterMonth);
+    if (!rows.length) { showToast('Tidak ada baris untuk diunduh dengan filter ini.'); return; }
+    const csv = name === 'orders' ? report.ordersCsv(rows) : report.mutationsCsv(rows);
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = report.fileName(name === 'orders' ? 'pesanan' : 'mutasi-kas', state.activeUnit, state.filterMonth);
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`${rows.length} baris diunduh sebagai CSV.`);
+  }
+  document.querySelectorAll('[data-export]').forEach((button) => {
+    button.addEventListener('click', () => exportTable(button.dataset.export));
+  });
+
   function renderDashboard() {
     if (!state.dashboard) return;
     const { sharedQris, units, user } = state.dashboard;
@@ -480,6 +586,9 @@
     $('#kpi-profit-sub').textContent = `Margin bersih: ${pct(marginVal)}`;
     $('#kpi-freecash').textContent = money(uData.suggestedAllocationBase);
     $('#kpi-freecash-sub').textContent = `Kas Cair Bank+Tunai: ${money(uData.liquidCash)}`;
+
+    renderReports(uData);
+    renderWatch();
 
     // Tabel Saldo Akun
     const accTbody = $('#account-balances-tbody');
@@ -615,6 +724,7 @@
         <td data-label="ID &amp; tanggal">
           <strong class="table-primary">${escapeHtml(o.id)}</strong>
           <div class="table-secondary">${escapeHtml(o.date)}</div>
+          ${o.trackingCode && window.CetakinOrderStatus ? `<button type="button" class="track-copy" data-copy-track="${escapeHtml(o.trackingCode)}" title="Salin link cek status untuk pelanggan">${escapeHtml(o.trackingCode)} <span aria-hidden="true">⧉</span></button>` : ''}
         </td>
         <td data-label="Pelanggan &amp; produk">
           <strong class="table-primary" title="${escapeHtml(o.productName)}">${escapeHtml(o.productName)}</strong>
@@ -634,10 +744,14 @@
           ${overpaymentAmount > 0 ? `<div class="table-secondary" style="color:#b45309;">Lebih ${money(overpaymentAmount)} · Periksa mutasi</div>` : ''}
         </td>
         <td class="table-number" data-label="Laba"><strong style="color:${o.profit >= 0 ? '#16a34a' : '#dc2626'};">${money(o.profit)}</strong></td>
-        <td data-label="Status"><span class="badge ${badgeClass}">${escapeHtml(o.status)}</span></td>
+        <td data-label="Status">
+          <span class="badge ${badgeClass}">${escapeHtml(o.status)}</span>
+          ${o.status === 'Proses' && window.CetakinOrderStatus ? `<select class="stage-select" data-stage-order="${escapeHtml(o.id)}" aria-label="Tahap pengerjaan ${escapeHtml(o.id)} (terlihat pelanggan)">${stageOptions(o)}</select>` : ''}
+        </td>
         <td data-label="Aksi">
           <div class="table-row-actions">
             <button type="button" class="btn btn-dark btn-sm" data-invoice-order="${escapeHtml(o.id)}" title="Lihat &amp; Unduh Nota Pembeli (PDF/PNG)">Nota</button>
+            ${window.CetakinOrderStatus ? `<button type="button" class="btn btn-outline btn-sm" data-wa-order="${escapeHtml(o.id)}" title="Kirim status pesanan ke pelanggan lewat WhatsApp${o.customerPhone ? '' : ' (nomor belum disimpan)'}">WhatsApp</button>` : ''}
             ${o.status !== 'Selesai' ? `<button type="button" class="btn btn-outline btn-sm" data-complete-order="${escapeHtml(o.id)}" title="Tandai Selesai">Selesai</button>` : ''}
             <button type="button" class="btn btn-danger btn-sm" data-del-order="${escapeHtml(o.id)}" title="Hapus">Hapus</button>
           </div>
@@ -649,6 +763,39 @@
     tbody.querySelectorAll('[data-invoice-order]').forEach((btn) => {
       btn.addEventListener('click', () => {
         openInvoiceModal(btn.dataset.invoiceOrder);
+      });
+    });
+
+    tbody.querySelectorAll('[data-wa-order]').forEach((btn) => {
+      btn.addEventListener('click', () => sendWhatsApp(btn.dataset.waOrder));
+    });
+
+    tbody.querySelectorAll('[data-copy-track]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const link = window.CetakinOrderStatus.statusUrl(btn.dataset.copyTrack);
+        try {
+          await navigator.clipboard.writeText(link);
+          showToast('Link cek status disalin. Kirim ke pelanggan lewat WhatsApp.');
+        } catch (_) {
+          window.prompt('Salin link cek status ini:', link);
+        }
+      });
+    });
+
+    tbody.querySelectorAll('[data-stage-order]').forEach((select) => {
+      select.addEventListener('change', async () => {
+        select.disabled = true;
+        try {
+          await apiFetch(`./api/finance/orders/${encodeURIComponent(select.dataset.stageOrder)}`, {
+            method: 'PUT',
+            body: { stage: select.value }
+          });
+          showToast(`Tahap pesanan: ${window.CetakinOrderStatus.stageLabel(select.value, state.activeUnit)}`);
+          await loadDashboardData();
+        } catch (err) {
+          showToast(err.message);
+          select.disabled = false;
+        }
       });
     });
 
@@ -669,16 +816,22 @@
 
     tbody.querySelectorAll('[data-del-order]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        if (!confirm(`Hapus pesanan ${btn.dataset.delOrder}? Pesanan dengan mutasi/upah terkait harus dibatalkan atau catatan terkait ditangani terlebih dahulu.`)) return;
+        if (!confirm(`Hapus pesanan ${btn.dataset.delOrder}? Pesanan dipindah ke Sampah dan bisa dipulihkan 30 hari dari tab Pengaturan. Pesanan dengan mutasi/upah terkait harus dibatalkan atau catatan terkait ditangani terlebih dahulu.`)) return;
         try {
           await apiFetch(`./api/finance/orders/${encodeURIComponent(btn.dataset.delOrder)}`, { method: 'DELETE' });
-          showToast('Pesanan dihapus.');
+          showToast('Pesanan dipindah ke Sampah.');
           await loadDashboardData();
         } catch (err) {
           showToast(err.message);
         }
       });
     });
+  }
+
+  function stageOptions(order) {
+    const core = window.CetakinOrderStatus;
+    const current = core.stageOf(order);
+    return core.WORK_STAGES.map((stage) => `<option value="${stage}"${stage === current ? ' selected' : ''}>${escapeHtml(core.stageLabel(stage, order.unit))}</option>`).join('');
   }
 
   function renderMutationsTable(mutations) {
@@ -1046,6 +1199,7 @@
         unit: state.activeUnit,
         date: $('#ord-date').value,
         customer: $('#ord-customer').value,
+        customerPhone: $('#ord-phone')?.value || '',
         items,
         productId: items[0]?.productId || '',
         productName: summaryProductName,
@@ -1063,6 +1217,7 @@
       await apiFetch('./api/finance/orders', { method: 'POST', body: payload });
       showToast('Pesanan & transaksi berhasil disimpan.');
       $('#ord-customer').value = '';
+      if ($('#ord-phone')) $('#ord-phone').value = '';
       setOrderFormItems([{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }]);
       await Promise.all([loadDashboardData(), loadAdminCatalog()]);
     } catch (err) {
@@ -1463,6 +1618,7 @@
     const res = await apiFetch('./api/admin/catalog');
     state.catalog = res.products || [];
     renderAdminCatalog();
+    renderWatch();
     populateOrderCatalogPicker();
   }
 
@@ -1473,9 +1629,14 @@
     const q = ($('#cat-search')?.value || '').trim().toLowerCase();
     const typeFilter = $('#cat-type-filter')?.value || '';
     const statusFilter = $('#cat-status-filter')?.value || '';
+    const stockFilter = $('#cat-stock-filter')?.value || '';
+    const report = window.CetakinAdminReport;
+    const levelOf = (p) => (report ? report.stockLevel(p) : 'ok');
 
     const filtered = state.catalog.filter((p) => {
       if (typeFilter && p.type !== typeFilter) return false;
+      if (stockFilter === 'low' && levelOf(p) === 'ok') return false;
+      if (stockFilter === 'empty' && levelOf(p) !== 'empty') return false;
       if (statusFilter === 'active' && !p.active) return false;
       if (statusFilter === 'inactive' && p.active) return false;
       if (q && !`${p.id} ${p.name} ${p.category || ''} ${p.origin || ''}`.toLowerCase().includes(q)) return false;
@@ -1506,6 +1667,7 @@
             <span class="badge ${p.active ? 'badge-success' : 'badge-danger'}">
               ${p.active ? '● Tampil di Web' : '○ Disembunyikan'}
             </span>
+            ${levelOf(p) === 'empty' ? '<span class="badge badge-danger">Stok habis</span>' : levelOf(p) === 'low' ? '<span class="badge badge-warn">Stok menipis</span>' : ''}
           </div>
         </div>
 
@@ -1600,10 +1762,10 @@
     grid.querySelectorAll('[data-del-prod]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const prod = state.catalog.find((item) => item.id === btn.dataset.delProd);
-        if (!prod || !confirm(`Yakin ingin menghapus produk "${prod.name}" dari katalog?`)) return;
+        if (!prod || !confirm(`Hapus produk "${prod.name}" dari katalog? Produk dipindah ke Sampah dan bisa dipulihkan 30 hari dari tab Pengaturan.`)) return;
         try {
           await apiFetch(`./api/admin/catalog/${encodeURIComponent(prod.id)}`, { method: 'DELETE' });
-          showToast('Produk dihapus dari katalog.');
+          showToast('Produk dipindah ke Sampah.');
           await loadAdminCatalog();
         } catch (err) {
           showToast(err.message);
@@ -1615,6 +1777,7 @@
   $('#cat-search')?.addEventListener('input', renderAdminCatalog);
   $('#cat-type-filter')?.addEventListener('change', renderAdminCatalog);
   $('#cat-status-filter')?.addEventListener('change', renderAdminCatalog);
+  $('#cat-stock-filter')?.addEventListener('change', renderAdminCatalog);
 
   function syncProductModalType() {
     const t = $('#pf-type').value;
@@ -1680,6 +1843,7 @@
       if ($('#pf-cost-full')) $('#pf-cost-full').value = '';
       setProductUnitSelect('pcs');
       $('#pf-stock').value = 5;
+      if ($('#pf-min-stock')) $('#pf-min-stock').value = '';
       $('#pf-weight').value = '';
       $('#pf-material').value = defaultType === 'gantungan-kunci' ? 'PETG' : '';
       $('#pf-dimensions').value = '';
@@ -1703,6 +1867,7 @@
       if ($('#pf-cost-full')) $('#pf-cost-full').value = prod.cost_full || '';
       setProductUnitSelect(prod.unit);
       $('#pf-stock').value = prod.stock;
+      if ($('#pf-min-stock')) $('#pf-min-stock').value = prod.min_stock ?? '';
       $('#pf-weight').value = prod.weight_grams || '';
       $('#pf-material').value = prod.material || '';
       $('#pf-dimensions').value = prod.dimensions || '';
@@ -1719,23 +1884,36 @@
   $('#cancel-prod-modal')?.addEventListener('click', () => { $('#product-modal').hidden = true; });
 
   // Kompresi otomatis gambar saat Admin mengunggah foto dari kamera/galeri HP
+  // Foto diunggah ke penyimpanan (Supabase Storage) sebagai JPEG 1200 px agar juga tampil di pratinjau
+  // link WhatsApp. Jika penyimpanan belum diatur, foto disimpan seperti dulu (WebP base64 di database).
+  function compressImage(img, maxWidth, type, quality) {
+    const canvas = document.createElement('canvas');
+    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL(type, quality);
+  }
   $('#pf-image-file')?.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
       const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_W = 720;
-        const scale = img.width > MAX_W ? MAX_W / img.width : 1;
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/webp', 0.82);
-        $('#pf-image-url').value = dataUrl;
-        showToast('Foto berhasil dikompres & siap disimpan.');
+      img.onload = async () => {
+        showToast('Mengunggah foto…');
+        try {
+          const res = await apiFetch('./api/admin/catalog-image', { method: 'POST', body: { dataUrl: compressImage(img, 1200, 'image/jpeg', 0.85) } });
+          $('#pf-image-url').value = res.url;
+          showToast('Foto terunggah. Simpan produk untuk memakainya.');
+        } catch (err) {
+          if (err.status !== 501) { showToast(err.message); return; }
+          $('#pf-image-url').value = compressImage(img, 720, 'image/webp', 0.82);
+          showToast('Penyimpanan foto belum diatur; foto disimpan langsung di database (cara lama).');
+        }
       };
       img.src = ev.target.result;
     };
@@ -1756,6 +1934,7 @@
       cost_full: Number($('#pf-cost-full')?.value) || 0,
       unit: normalizeUnit($('#pf-unit')?.value),
       stock: Math.max(0, roundQty($('#pf-stock').value)),
+      min_stock: $('#pf-min-stock') ? $('#pf-min-stock').value.trim() : undefined,
       weight_grams: $('#pf-weight').value.trim(),
       material: $('#pf-material').value.trim(),
       dimensions: $('#pf-dimensions').value.trim(),
@@ -1832,11 +2011,186 @@
       });
       $('#pass-old').value = '';
       $('#pass-new').value = '';
+      useToken(res.token);
       showToast(res.message || 'Password berhasil diperbarui!');
+      loadActivity();
     } catch (err) {
       showToast(err.message);
     }
   });
+
+  // Tab Pengaturan: keluarkan perangkat lain, Sampah, riwayat aktivitas, dan cadangan database.
+  function useToken(token) {
+    if (!token) return;
+    state.token = token;
+    localStorage.setItem('cetakin_token', token);
+  }
+
+  $('#logout-others-btn')?.addEventListener('click', async () => {
+    if (!confirm('Keluarkan akun ini dari semua HP dan laptop lain? Perangkat ini tetap masuk.')) return;
+    try {
+      const res = await apiFetch('./api/auth/logout-others', { method: 'POST', body: {} });
+      useToken(res.token);
+      showToast(res.message || 'Perangkat lain sudah dikeluarkan.');
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  const dateTime = (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
+  let activityEntries = [];
+
+  function renderActivity() {
+    const list = $('#activity-list');
+    if (!list) return;
+    const q = ($('#activity-search')?.value || '').trim().toLowerCase();
+    const rows = activityEntries.filter((e) => !q || `${e.name} ${e.user} ${e.summary} ${e.target || ''}`.toLowerCase().includes(q)).slice(0, 100);
+    list.innerHTML = rows.length
+      ? rows.map((e) => `<li><time datetime="${escapeHtml(e.at)}">${escapeHtml(dateTime(e.at))}</time><span><strong>${escapeHtml(e.name || e.user)}</strong> ${escapeHtml(e.summary)}</span></li>`).join('')
+      : `<li class="watch-empty">${activityEntries.length ? 'Tidak ada aktivitas yang cocok.' : 'Belum ada aktivitas tercatat.'}</li>`;
+  }
+  $('#activity-search')?.addEventListener('input', renderActivity);
+
+  async function loadActivity() {
+    try {
+      const res = await apiFetch('./api/admin/activity');
+      activityEntries = res.entries || [];
+      renderActivity();
+    } catch (err) {
+      if ($('#activity-list')) $('#activity-list').innerHTML = `<li class="watch-empty">${escapeHtml(err.message)}</li>`;
+    }
+  }
+
+  async function loadTrash() {
+    const list = $('#trash-list');
+    if (!list) return;
+    try {
+      const res = await apiFetch('./api/admin/trash');
+      const entries = res.entries || [];
+      const owner = state.user?.role === 'owner';
+      list.innerHTML = entries.length
+        ? entries.map((e) => `<li class="watch-item">
+            <div class="watch-main"><strong>${escapeHtml(e.kindLabel)}: ${escapeHtml(e.summary)}</strong><span class="table-secondary">Dihapus ${escapeHtml(e.deletedBy || '')} · ${escapeHtml(dateTime(e.deletedAt))} · ${e.daysLeft} hari lagi</span></div>
+            <div class="watch-actions">
+              <button type="button" class="btn btn-dark btn-sm" data-trash-restore="${escapeHtml(e.id)}">Pulihkan</button>
+              ${owner ? `<button type="button" class="btn btn-outline btn-sm" data-trash-purge="${escapeHtml(e.id)}" title="Hapus permanen">Hapus permanen</button>` : ''}
+            </div>
+          </li>`).join('')
+        : '<li class="watch-empty">Sampah kosong.</li>';
+    } catch (err) {
+      list.innerHTML = `<li class="watch-empty">${escapeHtml(err.message)}</li>`;
+    }
+  }
+
+  $('#trash-list')?.addEventListener('click', async (event) => {
+    const restore = event.target.closest('[data-trash-restore]');
+    const purge = event.target.closest('[data-trash-purge]');
+    if (!restore && !purge) return;
+    try {
+      if (restore) {
+        restore.disabled = true;
+        const res = await apiFetch(`./api/admin/trash/${encodeURIComponent(restore.dataset.trashRestore)}/restore`, { method: 'POST', body: {} });
+        showToast(`${res.restored?.kindLabel || 'Data'} dipulihkan.`);
+        await Promise.all([loadDashboardData(), loadAdminCatalog()]);
+      } else {
+        if (!confirm('Hapus permanen? Data ini tidak bisa dipulihkan lagi dari Sampah.')) return;
+        await apiFetch(`./api/admin/trash/${encodeURIComponent(purge.dataset.trashPurge)}`, { method: 'DELETE' });
+        showToast('Dihapus permanen.');
+      }
+      await Promise.all([loadTrash(), loadActivity()]);
+    } catch (err) {
+      showToast(err.message);
+      if (restore) restore.disabled = false;
+    }
+  });
+
+  function downloadJson(name, data) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  const backupLabel = (name) => {
+    const [day, time] = name.split('T');
+    const date = new Date(`${day}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+    return time ? `${date}, ${time.slice(0, 5).replace('-', ':')} (sebelum pemulihan)` : date;
+  };
+
+  async function loadBackups() {
+    const card = $('#backup-card');
+    if (!card) return;
+    card.hidden = state.user?.role !== 'owner';
+    if (card.hidden) return;
+    try {
+      const res = await apiFetch('./api/admin/backups');
+      const c = res.current || {};
+      const where = { supabase: 'tabel Supabase', kv: 'Vercel KV', file: 'folder data/backups (lokal)', none: 'tidak ada (database cloud belum diatur)' }[res.backend] || res.backend;
+      $('#backup-status').textContent = `Data sekarang: ${c.orders ?? 0} pesanan, ${c.mutations ?? 0} mutasi, ${c.catalog ?? 0} produk. Cadangan disimpan di ${where}.`;
+      const rows = res.backups || [];
+      $('#backup-table').innerHTML = rows.length
+        ? `<thead><tr><th>Cadangan</th><th class="num-col">Aksi</th></tr></thead><tbody>${rows.map((b) => `<tr>
+            <td>${escapeHtml(backupLabel(b.name))}</td>
+            <td class="num-col"><div class="watch-actions">
+              <button type="button" class="btn btn-outline btn-sm" data-backup-download="${escapeHtml(b.name)}">Unduh</button>
+              <button type="button" class="btn btn-dark btn-sm" data-backup-restore="${escapeHtml(b.name)}">Pulihkan</button>
+            </div></td>
+          </tr>`).join('')}</tbody>`
+        : '<tbody><tr><td class="table-empty">Belum ada cadangan. Cadangan pertama dibuat otomatis saat ada perubahan data hari ini.</td></tr></tbody>';
+    } catch (err) {
+      $('#backup-status').textContent = err.message;
+    }
+  }
+
+  async function restoreFrom(url, body, label) {
+    if (!confirm(`Pulihkan database dari ${label}?\n\nKatalog, pesanan, mutasi, upah, dan pengaturan akan diganti isi cadangan. Data saat ini disimpan dulu sebagai cadangan baru, jadi bisa dikembalikan.`)) return;
+    try {
+      const res = await apiFetch(url, { method: 'POST', body });
+      showToast(`Database dipulihkan. Data sebelumnya disimpan sebagai cadangan ${res.safetyBackup}.`);
+      await Promise.all([loadDashboardData(), loadAdminCatalog(), loadSettingsData()]);
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  $('#backup-table')?.addEventListener('click', async (event) => {
+    const download = event.target.closest('[data-backup-download]');
+    const restore = event.target.closest('[data-backup-restore]');
+    if (download) {
+      try {
+        const res = await apiFetch(`./api/admin/backups/${encodeURIComponent(download.dataset.backupDownload)}`);
+        downloadJson(`cetakin-cadangan-${res.name}.json`, res.data);
+      } catch (err) { showToast(err.message); }
+    }
+    if (restore) await restoreFrom(`./api/admin/backups/${encodeURIComponent(restore.dataset.backupRestore)}/restore`, {}, `cadangan ${backupLabel(restore.dataset.backupRestore)}`);
+  });
+
+  $('#backup-download-now')?.addEventListener('click', async () => {
+    try {
+      const res = await apiFetch('./api/admin/backups/sekarang');
+      downloadJson(`cetakin-cadangan-${res.name}.json`, res.data);
+    } catch (err) { showToast(err.message); }
+  });
+
+  $('#backup-file')?.addEventListener('change', async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    let data;
+    try { data = JSON.parse(await file.text()); } catch (_) { showToast('File bukan JSON cadangan yang valid.'); return; }
+    await restoreFrom('./api/admin/backups-file/restore', { data }, `file ${file.name}`);
+  });
+
+  function loadSettingsData() {
+    return Promise.all([loadActivity(), loadTrash(), loadBackups()]);
+  }
+  $('#activity-refresh')?.addEventListener('click', loadActivity);
+  $('#trash-refresh')?.addEventListener('click', loadTrash);
 
   // Generator nota pembeli (pratinjau, PDF, dan PNG)
   const INDO_MONTHS = [
@@ -2224,6 +2578,7 @@
             <strong style="color:#0f172a;">Terima kasih atas kepercayaan Anda berbelanja di Cetakin!</strong><br />
             Simpan nota ini sebagai bukti transaksi resmi. Untuk konsultasi cetak 3D lanjutan atau bantuan teknis komponen,<br />
             hubungi WhatsApp kami di <strong>0858-2280-1431</strong>.
+            ${vm.order.trackingCode && window.CetakinOrderStatus ? `<div class="inv-track">Cek status pesanan: <strong>${escapeHtml(window.CetakinOrderStatus.statusUrl(vm.order.trackingCode).replace(/^https:\/\/(www\.)?/, ''))}</strong></div>` : ''}
           </div>
           <div class="inv-footer-sign">
             <div style="font-size:11px; color:#64748b; margin-bottom:4px;">Banjarbaru, ${escapeHtml(vm.completedDateFormatted !== 'Sedang Diproses' ? vm.completedDateFormatted : vm.orderDateFormatted)}</div>
@@ -2716,6 +3071,13 @@
     ctx.fillStyle = '#64748b';
     ctx.fillText('Simpan nota ini sebagai bukti transaksi resmi. Untuk konsultasi cetak 3D atau bantuan komponen,', padX, footerY + 82);
     ctx.fillText('hubungi WhatsApp kami di 0858-2280-1431 · Jl. Dahlina Raya III, Banjarbaru Selatan.', padX, footerY + 112);
+
+    if (vm.order.trackingCode && window.CetakinOrderStatus) {
+      ctx.font = '700 20px "DM Sans", sans-serif';
+      ctx.fillStyle = '#aa4300';
+      const statusLink = window.CetakinOrderStatus.statusUrl(vm.order.trackingCode).replace(/^https:\/\/(www\.)?/, '');
+      ctx.fillText(`Cek status pesanan: ${statusLink}`, padX, footerY + 150);
+    }
 
     // Signature & Rotated Official Stamp with Logo
     const signCenterX = W - padX - 180;

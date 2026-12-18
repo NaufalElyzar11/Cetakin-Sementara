@@ -6,7 +6,6 @@ const core = require('../catalog-core.js');
 
 const script = fs.readFileSync(require.resolve('../catalog.js'), 'utf8');
 const apiUrl = './api/catalog?format=csv';
-const csvUrl = 'https://example.test/catalog.csv';
 const csv = 'id,type,name,category,origin,price,stock,image_url,description,active\n' +
   '01-044,robotika,HC-SR04,Sensor,,20000,2,,Sensor jarak,TRUE';
 const response = (text) => ({ ok: true, text: async () => text });
@@ -37,7 +36,7 @@ function productPage(fetchProduct) {
   vm.runInNewContext(script, {
     window: {
       CetakinCatalog: core,
-      CETAKIN_CONFIG: { catalog: { apiUrl, csvUrl, timeoutMs: 1000 } },
+      CETAKIN_CONFIG: { catalog: { apiUrl, demoUrl: './data/products-demo.csv', timeoutMs: 1000 } },
       CetakinContact: { url: () => 'https://example.test/order' },
       setTimeout(handler) { deadlines.add(handler); return handler; },
       addEventListener() {},
@@ -60,36 +59,37 @@ function productPage(fetchProduct) {
   };
 }
 
-test('The catalog starts the CSV fallback with a fresh deadline after API timeout', async () => {
+test('An API timeout shows the error and does not fall back to another source', async () => {
+  let apiDown = true;
   const page = productPage(async (url, signal) => {
-    if (url === apiUrl) return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
-    signal.throwIfAborted();
+    if (apiDown) return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
     return response(csv);
   });
   assert.equal(page.calls.length, 1);
   const [abortApi] = page.deadlines;
   abortApi();
   await settle();
-  assert.deepEqual(page.calls.map(({ url }) => url), [apiUrl, csvUrl]);
-  assert.equal(page.calls[0].signal.aborted, true);
-  assert.equal(page.calls[1].signal.aborted, false);
+  assert.deepEqual(page.calls.map(({ url }) => url), [apiUrl]);
   assert.equal(page.deadlines.size, 0);
+  assert.match(page.select('#data-status').textContent, /belum dapat dimuat/);
+  assert.equal(page.select('#retry-data').hidden, false);
+  assert.notEqual(page.select('#product-order')['aria-disabled'], 'false');
+
+  apiDown = false;
+  await page.select('#retry-data').listeners.click();
+  assert.deepEqual(page.calls.map(({ url }) => url), [apiUrl, apiUrl]);
   assert.equal(page.select('#detail-name').textContent, 'HC-SR04');
   assert.equal(page.select('#product-order')['aria-disabled'], 'false');
 });
 
-test('The catalog skips invalid API CSV and prevents orders from stale data until recovery', async () => {
-  let fallbackFails = false;
-  const page = productPage(async (url) => {
-    if (url === apiUrl) return response(csv.replace(',Sensor,', ',,'));
-    if (fallbackFails) return { ok: false, status: 503 };
-    return response(csv);
-  });
+test('A failed refresh keeps previous data but blocks orders until the API recovers', async () => {
+  let apiFails = false;
+  const page = productPage(async () => (apiFails ? { ok: false, status: 503 } : response(csv)));
   await settle();
   assert.equal(page.select('#product-detail').hidden, false);
   assert.equal(page.select('#product-order')['aria-disabled'], 'false');
 
-  fallbackFails = true;
+  apiFails = true;
   page.refresh();
   await settle();
   assert.match(page.select('#data-status').textContent, /Data sebelumnya masih ditampilkan/);
@@ -98,7 +98,7 @@ test('The catalog skips invalid API CSV and prevents orders from stale data unti
   assert.equal(page.select('#product-order').href, undefined);
   assert.equal(page.select('#retry-data').hidden, false);
 
-  fallbackFails = false;
+  apiFails = false;
   await page.select('#retry-data').listeners.click();
   assert.equal(page.select('#retry-data').hidden, true);
   assert.equal(page.select('#product-order')['aria-disabled'], 'false');

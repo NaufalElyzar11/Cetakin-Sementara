@@ -21,15 +21,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261120b">
-  <link rel="stylesheet" href="./cetak-3d.css?v=20261203">
+  <link rel="stylesheet" href="./styles.css?v=20261220">
+  <link rel="stylesheet" href="./cetak-3d.css?v=20261220">
   <script type="module" src="./analytics-init.js"></script>
   <script src="./site-config.js" defer></script>
   <script src="./contact.js" defer></script>
   <script src="./app.js?v=20261120b" defer></script>
-  <script src="./cetak-3d-core.js?v=20261203" defer></script>
+  <script src="./cetak-3d-core.js?v=20261218" defer></script>
   <script src="./cetak-3d-viewer.js?v=20261203" defer></script>
-  <script src="./cetak-3d.js?v=20261203" defer></script>
+  <script src="./cetak-3d.js?v=20261218" defer></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Service","name":"Jasa cetak 3D","serviceType":"Cetak 3D FDM (PLA & PETG)","areaServed":"Banjarbaru, Kalimantan Selatan","provider":{"@id":"https://www.cetak-in.my.id/#bisnis","@type":"LocalBusiness","name":"Cetakin","telephone":"+6285822801431","address":{"@type":"PostalAddress","streetAddress":"Jl. Dahlina Raya III, Guntung Paikat","addressLocality":"Banjarbaru Selatan","addressRegion":"Kalimantan Selatan","postalCode":"70714","addressCountry":"ID"}},"offers":{"@type":"AggregateOffer","priceCurrency":"IDR","lowPrice":"400","highPrice":"1100","description":"Harga per gram sesuai ketebalan layer"}}
   </script>
@@ -122,7 +122,7 @@
                 <summary>Ubah ukuran atau posisi cetak</summary>
                 <div class="check-row">
                   <div><label for="check-scale">Skala</label>
-                    <div class="calc-input"><input id="check-scale" name="scale" type="number" inputmode="decimal" min="1" max="10000" step="1" value="100"><span>%</span></div></div>
+                    <div class="calc-input"><input id="check-scale" name="scale" type="number" inputmode="decimal" min="1" max="10000" step="any" value="100"><span>%</span></div></div>
                   <fieldset class="seg">
                     <legend>Posisi cetak</legend>
                     <div class="seg-options seg-two">
@@ -130,6 +130,11 @@
                       <label><input type="radio" name="orientation" value="file"><span><b>Sesuai file</b></span></label>
                     </div>
                   </fieldset>
+                </div>
+                <div class="check-target">
+                  <label for="check-longest">Atau tulis panjang sisi terpanjang</label>
+                  <div class="calc-input"><input id="check-longest" name="longest" type="number" inputmode="decimal" min="1" max="2600" step="any" placeholder="-"><span>mm</span></div>
+                  <small>Skala dihitung otomatis. Contoh: 100 mm agar sisi terpanjangnya 10 cm.</small>
                 </div>
               </details>
             </form>

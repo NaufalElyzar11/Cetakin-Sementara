@@ -1,5 +1,7 @@
 # Rencana implementasi website Cetakin
 
+> **Dokumen arsip.** Ini catatan keputusan awal (September 2026) dan tidak lagi menggambarkan kondisi proyek. Sejak itu katalog pindah dari Google Sheets ke database Supabase yang dikelola lewat portal admin, pemesanan memakai WhatsApp (bukan email), dan situs memakai backend Express di Vercel. Untuk kondisi terkini, baca [README.md](./README.md) dan [KATALOG.md](./KATALOG.md).
+
 Status: versi pertama tersedia. Revisi katalog dan WhatsApp diimplementasikan pada 28 September 2026; sumber Google Sheets asli dan publikasi revisi masih menunggu.
 
 Bagian 1–9 berikut menyimpan keputusan/verifikasi versi awal. Keputusan terbaru pada bagian 10 menggantikan alur email dan rekomendasi hosting lama.

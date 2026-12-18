@@ -13,11 +13,14 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./admin.css?v=20261205" />
+  <link rel="stylesheet" href="./admin.css?v=20261219b" />
   <script type="module" src="./analytics-init.js"></script>
   <script src="./finance-core.js?v=20261205" defer></script>
-  <script src="./admin-table-core.js?v=tables" defer></script>
-  <script src="./admin.js?v=20261205" defer></script>
+  <script src="./admin-table-core.js?v=20261219" defer></script>
+  <script src="./admin-report-core.js?v=20261219b" defer></script>
+  <script src="./admin-report.js?v=20261219" defer></script>
+  <script src="./order-status-core.js?v=20261219b" defer></script>
+  <script src="./admin.js?v=20261219b" defer></script>
 </head>
 
 <body class="admin-body">
@@ -174,6 +177,66 @@
           </article>
         </div>
 
+        <div class="two-col-grid report-grid">
+          <!-- Tren omzet & laba per bulan -->
+          <div class="card-box report-card">
+            <div class="card-box-header">
+              <div>
+                <h3>Omzet &amp; laba kotor 6 bulan</h3>
+                <p id="trend-sub">Pesanan selesai, dihitung pada bulan selesainya. Laba kotor = omzet − HPP (HPP pesanan batal ikut dihitung).</p>
+              </div>
+            </div>
+            <ul class="chart-legend" aria-label="Keterangan warna">
+              <li><span class="legend-swatch series-1" aria-hidden="true"></span>Omzet</li>
+              <li><span class="legend-swatch series-2" aria-hidden="true"></span>Laba kotor</li>
+            </ul>
+            <div id="trend-chart" class="chart-host"></div>
+            <details class="chart-table">
+              <summary>Lihat sebagai tabel</summary>
+              <div class="table-wrap"><table class="data-table" id="trend-table"></table></div>
+            </details>
+          </div>
+
+          <!-- Produk terlaris -->
+          <div class="card-box report-card">
+            <div class="card-box-header">
+              <div>
+                <h3>Produk terlaris</h3>
+                <p id="top-sub">Lima produk dengan omzet terbesar dari pesanan selesai.</p>
+              </div>
+            </div>
+            <div id="top-chart" class="chart-host"></div>
+            <details class="chart-table">
+              <summary>Lihat sebagai tabel</summary>
+              <div class="table-wrap"><table class="data-table" id="top-table"></table></div>
+            </details>
+          </div>
+        </div>
+
+        <div class="two-col-grid watch-grid">
+          <!-- Tagihan belum lunas (semua bulan) -->
+          <div class="card-box watch-card">
+            <div class="card-box-header">
+              <div>
+                <h3>Tagihan belum lunas <span class="watch-count" id="unpaid-count"></span></h3>
+                <p id="unpaid-sub">Pesanan yang belum dibayar penuh, dari yang paling lama. Tidak ikut filter bulan.</p>
+              </div>
+            </div>
+            <ul class="watch-list" id="unpaid-list"></ul>
+          </div>
+
+          <!-- Stok menipis -->
+          <div class="card-box watch-card">
+            <div class="card-box-header">
+              <div>
+                <h3>Stok menipis <span class="watch-count" id="lowstock-count"></span></h3>
+                <p>Produk tampil di web yang habis atau di bawah batasnya (bawaan 2; ubah per produk di Kelola Katalog).</p>
+              </div>
+            </div>
+            <ul class="watch-list" id="lowstock-list"></ul>
+          </div>
+        </div>
+
         <div class="two-col-grid">
           <!-- Posisi Kas Usaha per Akun -->
           <div class="card-box">
@@ -208,7 +271,7 @@
           <div class="card-box">
             <div class="card-box-header">
               <div>
-                <h3>�� Perhitungan Pembagian Hasil &amp; Pos Dana</h3>
+                <h3>Perhitungan Pembagian Hasil &amp; Pos Dana</h3>
                 <p>Otomatis membagi laba yang sudah didukung uang cair (Bank + Tunai).</p>
               </div>
             </div>
@@ -305,6 +368,10 @@
                 <div class="form-field">
                   <label for="ord-customer">Nama Pelanggan</label>
                   <input id="ord-customer" type="text" placeholder="Contoh: Budi / Umum" required />
+                </div>
+                <div class="form-field">
+                  <label for="ord-phone">No. WhatsApp Pelanggan <small>(opsional)</small></label>
+                  <input id="ord-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="Contoh: 0812 3456 7890" />
                 </div>
 
                 <!-- Bagian Input Multi-Barang / Multi-Komponen -->
@@ -483,6 +550,7 @@
               <h3 id="orders-list-title">Daftar Pesanan</h3>
               <p>Pantau pesanan, pembayaran, dan nota dalam satu daftar.</p>
             </div>
+            <button type="button" class="btn btn-outline btn-sm" data-export="orders" title="Unduh semua baris yang lolos filter (bukan hanya halaman ini)">Unduh CSV</button>
           </div>
           <form class="table-controls" data-table-controls role="search" aria-label="Cari dan filter pesanan">
             <div class="table-toolbar">
@@ -560,6 +628,7 @@
                 <h3 id="mutations-list-title">Riwayat Mutasi Kas</h3>
                 <p>Catatan aliran uang masuk, keluar, dan transfer antar akun.</p>
               </div>
+              <button type="button" class="btn btn-outline btn-sm" data-export="mutations" title="Unduh semua baris yang lolos filter (bukan hanya halaman ini)">Unduh CSV</button>
             </div>
             <form class="table-controls" data-table-controls role="search" aria-label="Cari dan filter mutasi kas">
               <div class="table-toolbar">
@@ -1073,6 +1142,14 @@
                 <option value="inactive">Disembunyikan (Draft)</option>
               </select>
             </div>
+            <div class="form-field">
+              <label for="cat-stock-filter">Stok</label>
+              <select id="cat-stock-filter">
+                <option value="">Semua stok</option>
+                <option value="low">Menipis atau habis</option>
+                <option value="empty">Habis</option>
+              </select>
+            </div>
           </div>
 
           <p id="cat-admin-count" style="font-size:13px; font-weight:700; color:var(--muted); margin-bottom:14px;">Memuat produk…</p>
@@ -1162,11 +1239,62 @@
                 </div>
                 <div class="form-field full-width">
                   <label for="pass-new">Password Baru</label>
-                  <input id="pass-new" type="password" placeholder="Minimal 4 karakter" required />
+                  <input id="pass-new" type="password" placeholder="Minimal 8 karakter" minlength="8" autocomplete="new-password" required />
                 </div>
               </div>
               <button type="submit" class="btn btn-dark" style="margin-top:18px;">Perbarui Password</button>
+              <p class="form-note">Setelah password diganti, perangkat lain yang memakai akun itu otomatis keluar.</p>
             </form>
+            <div class="session-tools">
+              <div>
+                <strong>HP atau laptop hilang?</strong>
+                <p>Keluarkan akun ini dari semua perangkat lain. Perangkat ini tetap masuk.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="logout-others-btn">Keluarkan perangkat lain</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cadangan database (Super Owner) -->
+        <div class="card-box" id="backup-card" hidden>
+          <div class="card-box-header">
+            <div>
+              <h3>Cadangan database</h3>
+              <p>Salinan otomatis dibuat sekali sehari sebelum perubahan pertama, disimpan 30 hari. Memulihkan cadangan mengganti katalog, pesanan, mutasi, upah, dan pengaturan; akun, riwayat, dan Sampah tidak ikut berubah. Data sebelum pemulihan selalu disimpan dulu sebagai cadangan baru.</p>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-dark btn-sm" id="backup-download-now">Unduh cadangan sekarang</button>
+              <label class="btn btn-outline btn-sm file-button">Pulihkan dari file…<input type="file" id="backup-file" accept="application/json,.json" hidden></label>
+            </div>
+          </div>
+          <p class="form-note" id="backup-status">Memuat daftar cadangan…</p>
+          <div class="table-wrap"><table class="data-table" id="backup-table"></table></div>
+        </div>
+
+        <div class="two-col-grid">
+          <!-- Sampah -->
+          <div class="card-box">
+            <div class="card-box-header">
+              <div>
+                <h3>Sampah</h3>
+                <p>Pesanan, mutasi, upah, dan produk yang dihapus bisa dipulihkan selama 30 hari.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="trash-refresh">Muat ulang</button>
+            </div>
+            <ul class="watch-list" id="trash-list"></ul>
+          </div>
+
+          <!-- Riwayat aktivitas -->
+          <div class="card-box">
+            <div class="card-box-header">
+              <div>
+                <h3>Riwayat aktivitas</h3>
+                <p>Siapa mengubah apa dan kapan. Menyimpan 1.000 aktivitas terakhir.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="activity-refresh">Muat ulang</button>
+            </div>
+            <div class="form-field"><label for="activity-search">Cari</label><input id="activity-search" type="search" placeholder="Nama admin, ID pesanan, produk…" /></div>
+            <ul class="activity-list" id="activity-list"></ul>
           </div>
         </div>
       </section>
@@ -1274,6 +1402,11 @@
             <label id="pf-stock-label" for="pf-stock">Stok Tersedia (pcs)</label>
             <input id="pf-stock" type="number" min="0" step="any" inputmode="decimal" value="5" required />
             <small id="pf-stock-hint">Bisa isi angka desimal hingga 2 angka di belakang koma, misalnya 8.5</small>
+          </div>
+          <div class="form-field">
+            <label for="pf-min-stock">Batas stok menipis <small>(Opsional)</small></label>
+            <input id="pf-min-stock" type="number" min="0" step="any" inputmode="decimal" placeholder="Kosong = 2" />
+            <small>Muncul di "Stok menipis" saat stok ≤ angka ini. Isi 0 untuk produk pre-order yang tidak perlu stok.</small>
           </div>
           <div class="form-field">
             <label for="pf-weight">Berat (gram) <small>(Opsional)</small></label>
