@@ -39,7 +39,7 @@ Lalu buka di browser:
 - `produk.html?id=...`: satu gambar, harga, stok, deskripsi, spesifikasi, jumlah, subtotal, tautan produk, rekomendasi, dan pesanan WhatsApp.
   - Halaman ini dikirim oleh server (`src/controllers/productPageController.js`), bukan file statis. Untuk produk aktif, judul, deskripsi, canonical, dan tag Open Graph diisi nama, harga, dan foto produk, sehingga link yang dibagikan di WhatsApp/Facebook menampilkan produknya. Foto hanya dipakai bila `image_url` berupa alamat `https://`; selain itu tetap memakai `og-robotika.jpg`. CDN Vercel menyimpan hasilnya 5 menit per alamat (`s-maxage=300`).
 - `site-config.js`: nomor WhatsApp, alamat API katalog, interval pembaruan.
-- `catalog-core.js`: parser CSV dari API, validasi, filter, dan format pesan.
+- `catalog-core.js`: parser CSV dari API, validasi, filter, dan format pesan Nama produk yang seluruhnya HURUF BESAR dirapikan hanya saat ditampilkan (`displayName`); data dan pesan WhatsApp tetap memakai nama asli.
 - `catalog.js` / `catalog.css`: interaksi dan tampilan katalog/detail.
 - `contact.js`: pesan WhatsApp konsultasi/kontak; `app.js`: menu dan clicker.
 - `admin.html` / `admin.js`: portal admin (login per peran), dashboard keuangan, buku kas, kalkulator HPP, nota pembeli (PDF/PNG), kelola katalog, dan pengaturan.

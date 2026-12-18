@@ -9,7 +9,7 @@
 .track-input-row input{flex:1;min-width:0;font:600 19px/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;border:1px solid #cfd4d0;border-radius:14px;padding:0 16px;min-height:54px;background:#fbfbf9;color:var(--ink)}
 .track-input-row input:focus{outline:3px solid var(--orange);outline-offset:1px;border-color:transparent}
 .track-input-row input[aria-invalid=true]{border-color:#c2410c}
-.track-input-row .button{width:auto;margin:0;min-width:96px}
+.track-input-row .button{width:auto;border:0;margin:0;min-width:96px}
 .track-hint{font-size:13px;color:var(--muted);margin:10px 0 0}
 .track-result{margin-top:22px}
 .track-message{border-radius:18px;padding:18px 20px;font-size:15px;line-height:1.6;background:#fff;border:1px solid var(--line)}

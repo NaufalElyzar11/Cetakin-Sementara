@@ -58,6 +58,12 @@
       note: 'Paling sederhana: satu simbol telapak.',
       design: { shape: 'flower', mode: 'solid', base: 'purple', font: 'nunito', keys: [key('symbol-paw', 'white', 'purple')] },
     },
+    {
+      id: 'angka-roti',
+      title: 'Nomor favorit',
+      note: 'Dua angka dan bintang di base roti.',
+      design: { shape: 'toast', mode: 'compact', base: 'brown', font: 'bungee', keys: [key('2', 'white', 'brown'), key('7', 'white', 'brown'), key('symbol-star', 'white', 'brown')] },
+    },
   ];
 
   return { DESIGNS };

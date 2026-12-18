@@ -24,7 +24,7 @@
 .power-part-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .power-part-title strong{font-size:16px}
 .power-part-note{font-size:13px;line-height:1.5;color:var(--muted);margin:4px 0 0}
-.power-badge{font:700 10px var(--display);letter-spacing:.1em;text-transform:uppercase;border-radius:100px;padding:4px 8px;background:#e9ece8;color:#4d5963}
+.power-badge{font:700 12px var(--display);letter-spacing:.1em;text-transform:uppercase;border-radius:100px;padding:4px 8px;background:#e9ece8;color:#4d5963}
 .power-badge.basis-datasheet{background:var(--blue-pale);color:#0b5c83}
 .power-badge.rail{background:#ffe4c7;color:var(--orange-deep)}
 .power-part-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}

@@ -112,3 +112,11 @@ test('Order message carries exact item, quantity, amount and URL, with explicit 
   assert.throws(() => core.orderMessage({ ...product, stock: 0 }, 1, url, false));
   assert.throws(() => core.orderMessage({ ...product, stock: 2000 }, 1000, url, false));
 });
+
+test('display names calm ALL-CAPS titles but keep codes and normal names', () => {
+  assert.equal(core.displayName('WHEEL RODA RUBBER FOR SMART ROBOT CAR 4WD 2WD'), 'Wheel Roda Rubber for Smart Robot Car 4WD 2WD');
+  assert.equal(core.displayName('PCB DOT MATRIX 7X9CM'), 'PCB Dot Matrix 7X9CM');
+  assert.equal(core.displayName('LM2596'), 'LM2596');
+  assert.equal(core.displayName('Servo SG90  Tower Pro'), 'Servo SG90 Tower Pro');
+  assert.equal(core.displayName(''), '');
+});

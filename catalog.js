@@ -41,15 +41,18 @@
     link.href = `./produk.html?id=${encodeURIComponent(product.id)}`;
     const visual = el('div', 'catalog-card-visual');
     visual.append(imageFor(product));
-    if (window.CetakinGuideCore?.forProduct(product)) visual.append(el('span', 'card-guide-badge', 'Panduan tersedia'));
     if (state.demo) visual.append(el('span', 'image-label', 'ILUSTRASI CONTOH'));
     const body = el('div', 'catalog-card-body');
-    body.append(el('p', 'card-group', product.group), el('h2', 'card-name', product.name));
+    const group = el('p', 'card-group', product.group);
+    if (window.CetakinGuideCore?.forProduct(product)) group.append(el('span', 'card-guide-badge', 'Ada panduan'));
+    const name = el('h2', 'card-name', core.displayName(product.name));
+    name.title = product.name;
+    body.append(group, name);
     const row = el('div', 'card-price-row');
     const priceText = unit !== 'pcs' ? `${core.money(product.price)} / ${unit}` : core.money(product.price);
     const stockText = orderable ? `${core.formatQty(product.stock)}${unit !== 'pcs' ? ` ${unit}` : ''} tersedia` : 'Habis';
     row.append(el('strong', '', priceText), el('span', `stock-dot ${orderable ? '' : 'sold-out'}`, stockText));
-    body.append(row, el('span', 'card-details', 'Lihat detail'));
+    body.append(row);
     link.append(visual, body); article.append(link);
     const add = el('button', 'card-add', orderable ? '+ Keranjang' : 'Stok habis');
     add.type = 'button';
@@ -161,6 +164,8 @@
     $('#result-count').textContent = `${matches.length} produk${filters.q ? ` untuk “${filters.q}”` : ''}`;
     $('#empty-state').hidden = matches.length > 0;
     $('#load-more').hidden = matches.length <= limit;
+    const active = [filters.group, filters.ready, filters.min !== null, filters.max !== null].filter(Boolean).length;
+    $('#filter-toggle').textContent = active ? `Filter (${active})` : 'Filter';
     saveFilters(filters);
   }
   function resetFilters() {
@@ -172,6 +177,11 @@
     $('#catalog-filters').addEventListener('submit', (event) => event.preventDefault());
     $('#catalog-filters').addEventListener('reset', (event) => { event.preventDefault(); resetFilters(); });
     $('#reset-empty').addEventListener('click', resetFilters);
+    // Di HP hanya pencarian yang tampil; kategori, harga, dan stok dibuka lewat tombol Filter.
+    $('#filter-toggle').addEventListener('click', (event) => {
+      const open = $('.filter-panel').classList.toggle('is-open');
+      event.currentTarget.setAttribute('aria-expanded', String(open));
+    });
     $('#catalog-filters').addEventListener('input', () => { limit = PAGE_SIZE; if (state.loadedAt) renderCatalog(); });
     $('#sort').addEventListener('change', () => { limit = PAGE_SIZE; if (state.loadedAt) renderCatalog(); });
     $('#load-more').addEventListener('click', () => { limit += PAGE_SIZE; renderCatalog(); });
@@ -200,9 +210,9 @@
     const href = `./${product.type}.html`;
     $('#catalog-back').href = href;
     $('#catalog-back').textContent = product.type === 'robotika' ? 'Komponen Robotika' : 'Gantungan Kunci';
-    $('#breadcrumb-product').textContent = product.name;
+    $('#breadcrumb-product').textContent = core.displayName(product.name);
     $('#detail-group').textContent = product.group;
-    $('#detail-name').textContent = product.name;
+    $('#detail-name').textContent = core.displayName(product.name);
     $('#detail-sku').textContent = `KODE PRODUK / ${product.id.toUpperCase()}`;
     const unit = core.normalizeUnit(product.unit);
     const decimalAllowed = core.isDecimalUnit(unit);
@@ -419,7 +429,7 @@
       const max = decimalAllowed ? Math.min(line.product.stock, 999) : Math.min(Math.floor(line.product.stock), 999);
       const item = el('li', 'cart-line');
       const info = el('div', 'cart-line-info');
-      const name = el('a', 'cart-line-name', line.product.name); name.href = `./produk.html?id=${encodeURIComponent(line.product.id)}`;
+      const name = el('a', 'cart-line-name', core.displayName(line.product.name)); name.href = `./produk.html?id=${encodeURIComponent(line.product.id)}`;
       info.append(name, el('span', 'cart-line-price', `${core.money(line.product.price)} / ${unit}`));
       if (max < (decimalAllowed ? 0.01 : 1)) info.append(el('span', 'cart-line-warn', 'Stok habis'));
       else if (line.requested > line.qty) info.append(el('span', 'cart-line-warn', `Stok tersisa ${core.formatQty(line.product.stock)} ${unit}`));
