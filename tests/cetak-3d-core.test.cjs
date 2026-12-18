@@ -132,10 +132,10 @@ test('binary and ASCII STL, OBJ, and 3MF (stored, deflated, components, units) a
   const bin = await core.parseFile(binarySTL(cube), 'kubus.stl');
   assert.equal(bin.triangles, 12);
   const ascii = `solid kubus\n${Array.from({ length: 12 }, (_, t) => `facet normal 0 0 0\nouter loop\n${[0, 1, 2].map((k) => `vertex ${cube.slice(t * 9 + k * 3, t * 9 + k * 3 + 3).join(' ')}`).join('\n')}\nendloop\nendfacet`).join('\n')}\nendsolid`;
-  const asc = await core.parseFile(Buffer.from(ascii).buffer, 'kubus.stl');
+  const asc = await core.parseFile(new TextEncoder().encode(ascii).buffer, 'kubus.stl');
   assert.deepEqual(Array.from(asc.tris), Array.from(bin.tris));
   const obj = 'o kubus\nv 0 0 0\nv 10 0 0\nv 10 10 0\nv 0 10 0\nv 0 0 10\nv 10 0 10\nv 10 10 10\nv 0 10 10\nf 1 4 3 2\nf 5 6 7 8\nf 1 2 6 5\nf 2 3 7 6\nf 3/1 4/1 8/1 7/1\nf -8 -4 -1 -5\n';
-  const o = await core.parseFile(Buffer.from(obj).buffer, 'kubus.obj');
+  const o = await core.parseFile(new TextEncoder().encode(obj).buffer, 'kubus.obj');
   assert.equal(o.triangles, 12);
   assert.ok(Math.abs(core.signedVolume(o.tris) - 1000) < 1e-6);
 
@@ -155,7 +155,7 @@ test('binary and ASCII STL, OBJ, and 3MF (stored, deflated, components, units) a
   assert.ok(Math.min(...Array.from(project.tris).filter((_, i) => i % 3 === 0)) >= 100, 'build translation applied');
 
   await assert.rejects(core.parseFile(new ArrayBuffer(0), 'kosong.stl'), /kosong/);
-  await assert.rejects(core.parseFile(Buffer.from('bukan zip').buffer, 'x.3mf'), /3MF/);
+  await assert.rejects(core.parseFile(new TextEncoder().encode('bukan zip').buffer, 'x.3mf'), /3MF/);
 });
 
 test('rotationToDown maps each candidate direction onto -Z', () => {

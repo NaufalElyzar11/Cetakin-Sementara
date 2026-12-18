@@ -56,8 +56,12 @@
       mvp: gl.getUniformLocation(program, 'uMvp'), key: gl.getUniformLocation(program, 'uKey'), fill: gl.getUniformLocation(program, 'uFill'), lit: gl.getUniformLocation(program, 'uLit'),
     };
     const reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const view = { azimuth: -0.9, elevation: 0.5, distance: 200, target: [0, 0, 10], radius: 50 };
-    let model = null, plate = null, lines = null, frame = 0, spin = !reduce, last = 0;
+    // options.plate = false menyembunyikan bed; options.view mengatur sudut awal; options.spin = false mematikan putaran otomatis;
+    // options.wheelZoom = 'modifier' membuat zoom lewat scroll butuh Ctrl/Cmd.
+    const showPlate = options.plate !== false;
+    const home = { azimuth: -0.9, elevation: 0.5, zoom: 1.08, ...(options.view || {}) };
+    const view = { azimuth: home.azimuth, elevation: home.elevation, distance: 200, target: [0, 0, 10], radius: 50 };
+    let model = null, plate = null, lines = null, frame = 0, spin = !reduce && options.spin !== false, last = 0, mvp = null;
 
     function buffer(data) {
       const b = gl.createBuffer();
@@ -84,7 +88,9 @@
       lines = { pos: buffer(new Float32Array(v)), color: buffer(new Float32Array(c)), count: v.length / 3 };
     }
 
-    function setModel(positions, flags, size) {
+    // extra.colors: warna RGB per segitiga (Uint8Array); extra.keepView: sudut kamera tidak direset.
+    function setModel(positions, flags, size, extra = {}) {
+      const keep = Boolean(extra.keepView && model);
       release(model);
       const n = positions.length / 9;
       const normals = new Int8Array(n * 9);
@@ -94,7 +100,7 @@
         const vx = positions[i + 6] - positions[i], vy = positions[i + 7] - positions[i + 1], vz = positions[i + 8] - positions[i + 2];
         const nn = unit([uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]);
         const glow = flags && flags[t] ? 255 : 0;
-        const col = glow ? OVERHANG : MODEL;
+        const col = extra.colors ? [extra.colors[t * 3] / 255, extra.colors[t * 3 + 1] / 255, extra.colors[t * 3 + 2] / 255] : glow ? OVERHANG : MODEL;
         for (let k = 0; k < 3; k++) {
           normals[i + k * 3] = Math.round(nn[0] * 127); normals[i + k * 3 + 1] = Math.round(nn[1] * 127); normals[i + k * 3 + 2] = Math.round(nn[2] * 127);
           const o = t * 12 + k * 4;
@@ -102,15 +108,17 @@
         }
       }
       model = { pos: buffer(positions), normal: buffer(normals), color: buffer(colors), count: n * 3 };
-      buildScene(size);
-      view.radius = Math.max(0.5 * Math.hypot(size[0], size[1], size[2]), 2);
+      if (showPlate) buildScene(size);
+      const radius = Math.max(0.5 * Math.hypot(size[0], size[1], size[2]), 2);
       view.target = [0, 0, size[2] / 2];
+      if (keep) { view.distance *= radius / view.radius; view.radius = radius; request(); return; }
+      view.radius = radius;
       reset();
     }
 
     function reset() {
-      view.azimuth = -0.9; view.elevation = 0.5;
-      view.distance = view.radius / Math.sin(Math.PI / 9) * 1.08;
+      view.azimuth = home.azimuth; view.elevation = home.elevation;
+      view.distance = view.radius / Math.sin(Math.PI / 9) * home.zoom;
       request();
     }
 
@@ -137,7 +145,8 @@
       const dir = [ce * Math.cos(view.azimuth), ce * Math.sin(view.azimuth), se];
       const eye = [view.target[0] + dir[0] * view.distance, view.target[1] + dir[1] * view.distance, view.target[2] + dir[2] * view.distance];
       const proj = perspective(Math.PI / 4.5, canvas.width / canvas.height, view.distance / 200, view.distance * 4 + view.radius * 4 + 400);
-      gl.uniformMatrix4fv(loc.mvp, false, new Float32Array(multiply(proj, lookAt(eye, view.target, [0, 0, 1]))));
+      mvp = multiply(proj, lookAt(eye, view.target, [0, 0, 1]));
+      gl.uniformMatrix4fv(loc.mvp, false, new Float32Array(mvp));
       const right = unit(cross(dir, [0, 0, 1]));
       gl.uniform3fv(loc.key, unit([dir[0] + 0.7 * right[0], dir[1] + 0.7 * right[1], dir[2] + 0.35]));
       gl.uniform3fv(loc.fill, unit([-dir[0] - 0.4 * right[0], -dir[1] - 0.4 * right[1], 0.3]));
@@ -149,7 +158,7 @@
       gl.vertexAttrib4f(loc.color, PLATE[0], PLATE[1], PLATE[2], 0);
       gl.enableVertexAttribArray(loc.pos);
       // Dilihat dari bawah bed, plat disembunyikan agar sisi bawah model (area support) terlihat.
-      if (eye[2] >= 0) {
+      if (showPlate && eye[2] >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, plate.pos);
         gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.TRIANGLES, 0, plate.count);
@@ -204,6 +213,8 @@
     canvas.addEventListener('pointercancel', end);
     canvas.addEventListener('wheel', (event) => {
       if (!model) return;
+      // options.wheelZoom = 'modifier': scroll biasa tetap menggulir halaman, zoom hanya dengan Ctrl/Cmd.
+      if (options.wheelZoom === 'modifier' && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       stopSpin();
       view.distance = Math.min(view.radius * 20, Math.max(view.radius * 0.6, view.distance * Math.exp(event.deltaY * 0.0012)));
@@ -226,8 +237,19 @@
     if (observer) observer.observe(canvas);
     canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
 
+    // Posisi layar (px CSS relatif kanvas) dari titik model, untuk memilih objek dengan klik.
+    function project(point) {
+      if (!mvp) return null;
+      const x = point[0], y = point[1], z = point[2];
+      const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12], cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
+      const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+      if (cw <= 0) return null;
+      return [(cx / cw * 0.5 + 0.5) * canvas.clientWidth, (0.5 - cy / cw * 0.5) * canvas.clientHeight];
+    }
+
     return {
       setModel,
+      project,
       reset() { stopSpin(); reset(); },
       clear() { release(model); model = null; request(); },
       destroy() { if (observer) observer.disconnect(); release(model); release(plate); release(lines); },

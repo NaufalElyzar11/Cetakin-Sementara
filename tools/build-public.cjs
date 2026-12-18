@@ -5,6 +5,8 @@ const path = require('node:path');
 const { isPublicFile, publicDirectories, publicFiles } = require('../src/config/public-files.js');
 
 const root = fs.realpathSync(path.resolve(__dirname, '..'));
+// Halaman yang diisi server (lihat vercel.json): tidak disalin agar Vercel selalu meneruskannya ke fungsi API.
+const serverRendered = new Set(['produk.html']);
 const output = path.join(root, 'dist-public');
 
 function copyFile(relativePath) {
@@ -28,5 +30,5 @@ if (existing && (!existing.isDirectory() || fs.realpathSync(output) !== output))
   throw new Error(`Folder output tidak valid: ${output}`);
 }
 fs.rmSync(output, { recursive: true, force: true });
-for (const file of publicFiles) copyFile(file);
+for (const file of publicFiles) if (!serverRendered.has(file)) copyFile(file);
 for (const directory of publicDirectories) copyDirectory(directory);

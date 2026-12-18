@@ -5,7 +5,7 @@
   "outputDirectory": "dist-public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "data/catalog-seed.json",
+      "includeFiles": "{data/catalog-seed.json,produk.html}",
       "excludeFiles": "{data/cetakin-db.json,outputs/**}"
     }
   },
@@ -51,6 +51,10 @@
     },
     {
       "source": "/api/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/produk.html",
       "destination": "/api/index.js"
     },
     {

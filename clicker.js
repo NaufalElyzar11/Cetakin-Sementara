@@ -60,6 +60,7 @@
       : linkError;
     $('link-notice').hidden = !retiredSymbolNotice && !linkError;
     $('design-preview').innerHTML = C.preview(state);
+    if (view === '3d') schedule3d();
     $('key-slots').innerHTML = state.keys.map((item, i) => `<button type="button" class="key-slot" data-slot="${i}" aria-label="Edit tombol ${i + 1}: ${C.escape(C.describe(item))}" aria-pressed="${i === active}"><small>${i + 1}</small><svg viewBox="-18 -19 36 38" fill-rule="evenodd" aria-hidden="true">${C.keyGraphic(item, state.font)}</svg></button>`).join('');
     if (focusedSlot !== undefined) $('key-slots').querySelector(`[data-slot="${focusedSlot}"]`)?.focus({ preventScroll: true });
     $('design-caption').textContent = `${state.keys.length} tombol · ${C.MODES[state.mode].label}`;
@@ -178,6 +179,83 @@
     $('key-slots').querySelector(`[data-slot="${active}"]`)?.focus({ preventScroll: true });
   }
   $('design-preview').addEventListener('click', selectPreviewKey);
+
+  // Mode pratinjau 3D: skrip viewer dan geometri baru dimuat saat 3D dipilih pertama kali.
+  const VIEW_KEY = 'cetakin-clicker-view';
+  const EXPLAIN = {
+    '2d': 'Ilustrasi tampak atas, bukan foto atau ukuran cetak final. Urutan dimulai dari lubang gantungan ke bawah. Klik tombol untuk mengeditnya.',
+    '3d': 'Ilustrasi 3D dari kontur yang sama dengan mode 2D, bukan foto atau hasil cetak final. Tinggi dan tali gantungan hanya perkiraan. Geser untuk memutar, klik tombol untuk mengeditnya.',
+  };
+  const canvas3d = $('design-3d');
+  let view = '2d', viewer = null, loading3d = null, frame3d = 0, keyPoints = [], pointerStart = null;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src; script.onload = resolve; script.onerror = () => reject(new Error(`Gagal memuat ${src}`));
+      document.head.append(script);
+    });
+  }
+  function load3d() {
+    if (window.CetakinViewer && window.CetakinClicker3D) return Promise.resolve();
+    loading3d = loading3d || Promise.all([
+      window.CetakinViewer ? null : loadScript('./cetak-3d-viewer.js?v=20261219'),
+      window.CetakinClicker3D ? null : loadScript('./clicker-3d.js?v=20261219'),
+    ]).catch((error) => { loading3d = null; throw error; });
+    return loading3d;
+  }
+  function update3d() {
+    frame3d = 0;
+    if (view !== '3d' || !viewer) return;
+    const model = window.CetakinClicker3D.build(state, C);
+    keyPoints = model.keys;
+    viewer.setModel(model.positions, null, model.size, { colors: model.colors, keepView: true });
+    canvas3d.setAttribute('aria-label', `Pratinjau 3D: ${state.keys.map(C.describe).join(', ')}. Geser untuk memutar, Ctrl + scroll atau cubit untuk zoom, klik dua kali untuk kembali ke sudut awal.`);
+  }
+  function schedule3d() { if (!frame3d) frame3d = requestAnimationFrame(update3d); }
+  function showView(next) {
+    view = next;
+    document.querySelectorAll('[data-view]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === next)));
+    $('design-preview').hidden = next === '3d';
+    canvas3d.hidden = next !== '3d';
+    $('view-hint').hidden = next !== '3d';
+    $('preview-explanation').textContent = EXPLAIN[next];
+  }
+  async function setView(next, remember = true) {
+    if (remember) { try { localStorage.setItem(VIEW_KEY, next); } catch (_) { /* mode privat */ } }
+    if (next !== '3d') { showView('2d'); return; }
+    showView('3d');
+    try {
+      await load3d();
+      if (view !== '3d') return;
+      if (!viewer) viewer = window.CetakinViewer.create(canvas3d, { plate: false, spin: false, wheelZoom: 'modifier', view: { azimuth: -1.25, elevation: 1.0, zoom: 1.06 } });
+      if (!viewer) throw new Error('WebGL tidak tersedia');
+      update3d();
+    } catch (error) {
+      const button = document.querySelector('[data-view="3d"]');
+      button.disabled = true;
+      button.title = 'Browser ini belum bisa menampilkan 3D.';
+      showView('2d');
+      try { localStorage.removeItem(VIEW_KEY); } catch (_) { /* abaikan */ }
+      announce('Tampilan 3D belum bisa dibuka di browser ini. Pratinjau kembali ke 2D.');
+    }
+  }
+  document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
+  // Klik singkat tanpa menggeser = pilih tombol terdekat.
+  canvas3d.addEventListener('pointerdown', (event) => { pointerStart = { x: event.clientX, y: event.clientY, time: Date.now() }; });
+  canvas3d.addEventListener('pointerup', (event) => {
+    const start = pointerStart; pointerStart = null;
+    if (!start || !viewer || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6 || Date.now() - start.time > 500) return;
+    const box = canvas3d.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+    const points = keyPoints.map((point) => viewer.project(point));
+    let best = -1, bestDistance = Infinity;
+    points.forEach((point, i) => { if (point) { const d = Math.hypot(point[0] - x, point[1] - y); if (d < bestDistance) { bestDistance = d; best = i; } } });
+    const spacing = points.length > 1 && points[0] && points[1] ? Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]) : 60;
+    if (best < 0 || bestDistance > Math.max(18, spacing * 0.6)) return;
+    active = best;
+    render();
+    announce(`Tombol ${best + 1} dipilih.`);
+  });
+  try { if (localStorage.getItem(VIEW_KEY) === '3d') setView('3d', false); } catch (_) { /* abaikan */ }
   $('design-preview').addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectPreviewKey(event); } });
   $('single-letter').addEventListener('input', (event) => {
     const input = event.target, cleaned = input.value.toUpperCase().replace(/[^A-Z1-9]/g, '').slice(0, 1);
