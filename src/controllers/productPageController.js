@@ -54,7 +54,7 @@ function applyMeta(html, meta) {
     .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${attr(meta.url)}$2`);
   if (meta.image) {
     out = out
-      .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${attr(meta.image)}$2<meta property="og:image:alt" content="${attr(meta.imageAlt)}">`)
+      .replace(/(<meta property="og:image" content=")[^"]*(">)/, `$1${attr(meta.image)}$2\n  <meta property="og:image:alt" content="${attr(meta.imageAlt)}">`)
       // Ukuran foto produk tidak diketahui; ukuran 1200×630 milik gambar umum dihapus.
       .replace(/\s*<meta property="og:image:width" content="[^"]*">/, '')
       .replace(/\s*<meta property="og:image:height" content="[^"]*">/, '')

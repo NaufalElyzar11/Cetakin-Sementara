@@ -23,6 +23,8 @@ test('tag pratinjau produk memakai nama, harga, deskripsi, dan foto produk', () 
   assert.equal(metaContent(html, 'property', 'og:url'), 'https://www.cetak-in.my.id/produk.html?id=01-001');
   assert.match(html, /<link rel="canonical" href="https:\/\/www\.cetak-in\.my\.id\/produk\.html\?id=01-001">/);
   assert.doesNotMatch(html, /og:image:width/);
+  const head = html.match(/<head>([\s\S]*?)<\/head>/)[1];
+  assert.doesNotMatch(head, /<meta[^>]*<|>>/, 'setiap tag meta ditutup; tag rusak memunculkan teks ">" di halaman');
   const description = metaContent(html, 'property', 'og:description');
   assert.ok(description.startsWith('Rp80.000 · Arduino Uno untuk belajar'));
   assert.ok(description.length < 175 && description.endsWith('…'));

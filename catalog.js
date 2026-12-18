@@ -11,6 +11,8 @@
   let limit = PAGE_SIZE;
   let currentProduct = null;
   const status = $('#data-status');
+  // Baris status hanya terlihat bila ada masalah atau mode contoh; saat normal cukup untuk pembaca layar.
+  const showStatus = (visible) => status.parentElement?.classList?.toggle('is-ok', !visible);
   const retry = $('#retry-data');
   $('#demo-notice').hidden = !state.demo;
 
@@ -90,6 +92,7 @@
       state.products = products;
       state.demo = mode === 'demo';
       $('#demo-notice').hidden = !state.demo;
+      showStatus(state.demo);
       state.valid = true; state.loadedAt = Date.now();
       status.textContent = state.demo ? 'Mode contoh · harga dan stok belum mewakili produk yang dijual.' : `Data dimuat pukul ${new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(state.loadedAt))} · Sinkronisasi otomatis`;
       if (page === 'catalog') { populateGroups(); renderCatalog(); renderKits(); }
@@ -97,6 +100,7 @@
       renderCart();
     } catch (error) {
       state.valid = false;
+      showStatus(true);
       status.textContent = state.loadedAt ? 'Pembaruan katalog gagal. Data sebelumnya masih ditampilkan; pemesanan dinonaktifkan sampai data berhasil dimuat kembali.' : 'Katalog belum dapat dimuat. Silakan coba lagi atau hubungi kami melalui WhatsApp.';
       if (page === 'catalog' && !state.loadedAt) $('#result-count').textContent = 'Katalog belum tersedia';
       if (page === 'product' && !state.loadedAt) renderGuideFallback(true);
