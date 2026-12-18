@@ -1436,6 +1436,10 @@ summary {
 }
 
 /* Pilihan pratinjau 2D / 3D */
+.view-toggle[hidden] {
+  display: none;
+}
+
 .view-toggle {
   display: inline-flex;
   padding: 3px;

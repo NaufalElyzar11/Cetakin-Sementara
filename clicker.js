@@ -255,7 +255,8 @@
     render();
     announce(`Tombol ${best + 1} dipilih.`);
   });
-  try { if (localStorage.getItem(VIEW_KEY) === '3d') setView('3d', false); } catch (_) { /* abaikan */ }
+  // Pilihan 3D yang tersimpan diabaikan selama tombol 2D/3D disembunyikan di clicker.html.
+  try { if (!document.querySelector('.view-toggle').hidden && localStorage.getItem(VIEW_KEY) === '3d') setView('3d', false); } catch (_) { /* abaikan */ }
   $('design-preview').addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectPreviewKey(event); } });
   $('single-letter').addEventListener('input', (event) => {
     const input = event.target, cleaned = input.value.toUpperCase().replace(/[^A-Z1-9]/g, '').slice(0, 1);

@@ -25,7 +25,7 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=20261220">
-  <link rel="stylesheet" href="./clicker.css?v=20261220">
+  <link rel="stylesheet" href="./clicker.css?v=20261221">
   <script type="module" src="./analytics-init.js"></script>
   <script src="./site-config.js" defer></script>
   <script src="./contact.js" defer></script>
@@ -33,7 +33,7 @@
   <script src="./clicker-assets.js?v=20261206a" defer></script>
   <script src="./clicker-core.js?v=20261206a" defer></script>
   <script src="./clicker-gallery.js?v=20261220" defer></script>
-  <script src="./clicker.js?v=20261219b" defer></script>
+  <script src="./clicker.js?v=20261221" defer></script>
 </head>
 
 <body class="clicker-page" id="atas">
@@ -73,7 +73,8 @@
           <section class="design-stage" aria-labelledby="preview-title">
             <div class="stage-top">
               <h2 id="preview-title">DESAIN PILIHANMU</h2>
-              <div class="view-toggle" role="group" aria-label="Mode pratinjau"><button type="button" data-view="2d"
+              <!-- Mode 3D disembunyikan sementara. Hapus atribut "hidden" di bawah untuk menampilkannya lagi. -->
+              <div class="view-toggle" role="group" aria-label="Mode pratinjau" hidden><button type="button" data-view="2d"
                   aria-pressed="true">2D</button><button type="button" data-view="3d" aria-pressed="false">3D</button></div>
             </div>
             <div class="stage-canvas"><span class="stage-side" aria-hidden="true">CETAKIN / CUSTOM SERIES</span>
