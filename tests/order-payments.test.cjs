@@ -28,7 +28,9 @@ function apiFixture(initial = emptyDb()) {
       saveDb: async (next) => { db = next; saves += 1; }
     },
     '../middleware/auth.js': { canAccessUnit },
-    '../../finance-core.js': finance
+    '../../finance-core.js': finance,
+    '../../order-status-core.js': require('../order-status-core.js'),
+    crypto: require('node:crypto')
   };
   const load = new Script(`(function(require, module, exports) {\n${controllerSource}\n})`, {
     filename: controllerPath

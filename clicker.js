@@ -291,6 +291,48 @@
     try { const decoded = C.decode(location.hash); if (decoded) { state = decoded; active = 0; quantityInvalid = false; linkError = ''; retiredSymbolNotice = unavailableSymbols().length > 0; $('order-quantity').value = String(state.quantity); $('order-note').value = state.note; $('quick-text').value = ''; $('order-quantity').setAttribute('aria-invalid', 'false'); render(); announce('Desain dari link dibuka.'); } }
     catch (_) { announce('Link desain tidak valid. Desain saat ini tetap tersedia.'); }
   });
+  // Galeri contoh desain (data di clicker-gallery.js). Memilih contoh = membuka link desainnya.
+  function renderGallery() {
+    const designs = window.CetakinClickerGallery?.DESIGNS || [];
+    const grid = $('gallery-grid');
+    if (!grid || !designs.length) return;
+    grid.replaceChildren(...designs.map((item) => {
+      const design = C.normalize({ ...item.design, quantity: 1, note: '' });
+      const hash = C.encode(design);
+      const li = document.createElement('li');
+      li.className = 'gallery-card';
+      const art = document.createElement('div');
+      art.className = 'gallery-art';
+      art.innerHTML = C.preview(design);
+      // Gambar galeri hanya ilustrasi: buang peran tombol edit dari pratinjau builder.
+      const svg = art.querySelector('svg');
+      svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('aria-label'); svg.querySelector('title')?.remove();
+      svg.querySelectorAll('[role], [tabindex], [aria-label]').forEach((node) => { node.removeAttribute('role'); node.removeAttribute('tabindex'); node.removeAttribute('aria-label'); });
+      const tag = document.createElement('span'); tag.className = 'gallery-tag'; tag.textContent = 'Contoh';
+      art.append(tag);
+      const body = document.createElement('div'); body.className = 'gallery-body';
+      const title = document.createElement('h3'); title.textContent = item.title;
+      const note = document.createElement('p'); note.textContent = item.note;
+      const meta = document.createElement('p'); meta.className = 'gallery-meta';
+      meta.textContent = `${design.keys.length} tombol · ${C.assets.bases[design.shape].label} · ${C.rupiah(C.price(design).unit)}`;
+      const use = document.createElement('a');
+      use.className = 'gallery-use'; use.href = hash;
+      use.textContent = 'Pakai desain ini';
+      use.setAttribute('aria-label', `Pakai contoh desain ${item.title}`);
+      use.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+        else location.hash = hash;
+        $('builder').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      });
+      body.append(title, note, meta, use);
+      li.append(art, body);
+      return li;
+    }));
+    $('contoh-desain').hidden = false;
+  }
+  renderGallery();
+
   $('order-quantity').value = String(state.quantity); $('order-note').value = state.note;
   $('builder').hidden = false; $('mobile-order-bar').hidden = false;
   render();

@@ -6,6 +6,7 @@ const { requireAuth } = require('../middleware/auth.js');
 const authController = require('../controllers/authController.js');
 const catalogController = require('../controllers/catalogController.js');
 const financeController = require('../controllers/financeController.js');
+const orderStatusController = require('../controllers/orderStatusController.js');
 
 const router = express.Router();
 
@@ -34,6 +35,16 @@ router.get('/health', (req, res) => {
 
 // 2. Public Catalog Endpoint
 router.get('/catalog', catalogController.getPublicCatalog);
+
+// Cek status pesanan oleh pelanggan. Kode acak 8 karakter; limiter menahan tebak-tebakan massal.
+const orderStatusLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: 'Terlalu banyak pengecekan. Coba lagi beberapa menit lagi.' }
+});
+router.get('/order-status', orderStatusLimiter, orderStatusController.getOrderStatus);
 
 // 3. Auth Routes
 router.post('/auth/login', loginLimiter, authController.login);

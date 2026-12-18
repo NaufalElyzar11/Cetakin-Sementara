@@ -3,6 +3,10 @@
 const { loadDb, saveDb } = require('../config/db.js');
 const { canAccessUnit } = require('../middleware/auth.js');
 const financeCore = require('../../finance-core.js');
+const crypto = require('crypto');
+const orderStatus = require('../../order-status-core.js');
+
+const randomInt = (max) => crypto.randomInt(max);
 
 function parseDecimalNumber(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
@@ -75,6 +79,8 @@ async function getDashboard(req, res, next) {
     const db = await loadDb();
     const user = req.user;
     const filterMonth = req.query.month || '';
+    // Pesanan lama (sebelum ada fitur cek status) diberi kode sekali, lalu disimpan.
+    if (orderStatus.assignCodes(db.orders, randomInt) > 0) await saveDb(db);
 
     const result = {
       ok: true,
@@ -190,7 +196,10 @@ async function createOrder(req, res, next) {
       wageInHpp,
       proofUrl: String(body.proofUrl || '').trim(),
       notes: String(body.notes || '').trim(),
-      items
+      items,
+      trackingCode: orderStatus.newCode(db.orders, randomInt),
+      stage: 'antri',
+      stageUpdatedAt: new Date().toISOString()
     };
 
     if (body.deductStock) {
@@ -268,6 +277,10 @@ async function updateOrder(req, res, next) {
 
     const body = req.body || {};
     const nextStatus = body.status || existing.status;
+    if (body.stage !== undefined && !orderStatus.isValidStage(body.stage)) {
+      return res.status(400).json({ ok: false, error: 'Tahap pengerjaan tidak dikenal.' });
+    }
+    const stageChanged = body.stage !== undefined && body.stage !== existing.stage;
     const updated = {
       ...existing,
       customer: body.customer !== undefined ? String(body.customer).trim() : existing.customer,
@@ -279,7 +292,10 @@ async function updateOrder(req, res, next) {
       status: nextStatus,
       completedDate: nextStatus === 'Selesai' && !existing.completedDate ? new Date().toISOString().slice(0, 10) : (body.completedDate ?? existing.completedDate),
       notes: body.notes !== undefined ? String(body.notes).trim() : existing.notes,
-      items: Array.isArray(body.items) ? body.items : existing.items
+      items: Array.isArray(body.items) ? body.items : existing.items,
+      trackingCode: existing.trackingCode || orderStatus.newCode(db.orders, randomInt),
+      stage: body.stage !== undefined ? body.stage : existing.stage,
+      stageUpdatedAt: stageChanged || nextStatus !== existing.status ? new Date().toISOString() : existing.stageUpdatedAt
     };
 
     db.orders[idx] = updated;

@@ -443,6 +443,48 @@
     });
   });
 
+  // Grafik tren 6 bulan dan produk terlaris. Bila filter bulan aktif, tren berakhir di bulan itu.
+  function renderReports(uData) {
+    const report = window.CetakinAdminReport;
+    const charts = window.CetakinAdminCharts;
+    if (!report || !charts || !$('#trend-chart')) return;
+    const month = /^\d{4}-\d{2}$/.test(state.filterMonth) ? state.filterMonth : '';
+    const endMonth = month || new Date().toISOString().slice(0, 7);
+    const months = report.monthlyTotals(uData.orders || [], { endMonth, count: 6 });
+    charts.renderTrend($('#trend-chart'), months);
+    charts.renderTable($('#trend-table'), ['Bulan', 'Omzet', 'HPP', 'Laba kotor', 'Pesanan selesai'],
+      months.map((m) => [m.label, money(m.revenue), money(m.hpp), money(m.profit), String(m.completed)]));
+
+    const products = report.topProducts(uData.orders || [], { month, limit: 5 });
+    $('#top-sub').textContent = month
+      ? `Lima produk dengan omzet terbesar dari pesanan selesai di ${report.monthLabel(month)}.`
+      : 'Lima produk dengan omzet terbesar dari semua pesanan selesai.';
+    charts.renderTop($('#top-chart'), products);
+    charts.renderTable($('#top-table'), ['Produk', 'Omzet', 'Jumlah terjual', 'Pesanan'],
+      products.map((p) => [p.name, money(p.revenue), new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(p.quantity), String(p.orders)]));
+  }
+
+  // Ekspor CSV mengikuti filter dan pencarian tabel saat ini, semua halaman.
+  function exportTable(name) {
+    const unit = state.dashboard?.units[state.activeUnit];
+    if (!unit) return;
+    const report = window.CetakinAdminReport;
+    const source = name === 'orders' ? unit.orders || [] : unit.mutations || [];
+    const rows = window.CetakinAdminTables.filterRows(source, name, getTableState(name), state.filterMonth);
+    if (!rows.length) { showToast('Tidak ada baris untuk diunduh dengan filter ini.'); return; }
+    const csv = name === 'orders' ? report.ordersCsv(rows) : report.mutationsCsv(rows);
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = report.fileName(name === 'orders' ? 'pesanan' : 'mutasi-kas', state.activeUnit, state.filterMonth);
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`${rows.length} baris diunduh sebagai CSV.`);
+  }
+  document.querySelectorAll('[data-export]').forEach((button) => {
+    button.addEventListener('click', () => exportTable(button.dataset.export));
+  });
+
   function renderDashboard() {
     if (!state.dashboard) return;
     const { sharedQris, units, user } = state.dashboard;
@@ -480,6 +522,8 @@
     $('#kpi-profit-sub').textContent = `Margin bersih: ${pct(marginVal)}`;
     $('#kpi-freecash').textContent = money(uData.suggestedAllocationBase);
     $('#kpi-freecash-sub').textContent = `Kas Cair Bank+Tunai: ${money(uData.liquidCash)}`;
+
+    renderReports(uData);
 
     // Tabel Saldo Akun
     const accTbody = $('#account-balances-tbody');
@@ -615,6 +659,7 @@
         <td data-label="ID &amp; tanggal">
           <strong class="table-primary">${escapeHtml(o.id)}</strong>
           <div class="table-secondary">${escapeHtml(o.date)}</div>
+          ${o.trackingCode && window.CetakinOrderStatus ? `<button type="button" class="track-copy" data-copy-track="${escapeHtml(o.trackingCode)}" title="Salin link cek status untuk pelanggan">${escapeHtml(o.trackingCode)} <span aria-hidden="true">⧉</span></button>` : ''}
         </td>
         <td data-label="Pelanggan &amp; produk">
           <strong class="table-primary" title="${escapeHtml(o.productName)}">${escapeHtml(o.productName)}</strong>
@@ -634,7 +679,10 @@
           ${overpaymentAmount > 0 ? `<div class="table-secondary" style="color:#b45309;">Lebih ${money(overpaymentAmount)} · Periksa mutasi</div>` : ''}
         </td>
         <td class="table-number" data-label="Laba"><strong style="color:${o.profit >= 0 ? '#16a34a' : '#dc2626'};">${money(o.profit)}</strong></td>
-        <td data-label="Status"><span class="badge ${badgeClass}">${escapeHtml(o.status)}</span></td>
+        <td data-label="Status">
+          <span class="badge ${badgeClass}">${escapeHtml(o.status)}</span>
+          ${o.status === 'Proses' && window.CetakinOrderStatus ? `<select class="stage-select" data-stage-order="${escapeHtml(o.id)}" aria-label="Tahap pengerjaan ${escapeHtml(o.id)} (terlihat pelanggan)">${stageOptions(o)}</select>` : ''}
+        </td>
         <td data-label="Aksi">
           <div class="table-row-actions">
             <button type="button" class="btn btn-dark btn-sm" data-invoice-order="${escapeHtml(o.id)}" title="Lihat &amp; Unduh Nota Pembeli (PDF/PNG)">Nota</button>
@@ -649,6 +697,35 @@
     tbody.querySelectorAll('[data-invoice-order]').forEach((btn) => {
       btn.addEventListener('click', () => {
         openInvoiceModal(btn.dataset.invoiceOrder);
+      });
+    });
+
+    tbody.querySelectorAll('[data-copy-track]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const link = window.CetakinOrderStatus.statusUrl(btn.dataset.copyTrack);
+        try {
+          await navigator.clipboard.writeText(link);
+          showToast('Link cek status disalin. Kirim ke pelanggan lewat WhatsApp.');
+        } catch (_) {
+          window.prompt('Salin link cek status ini:', link);
+        }
+      });
+    });
+
+    tbody.querySelectorAll('[data-stage-order]').forEach((select) => {
+      select.addEventListener('change', async () => {
+        select.disabled = true;
+        try {
+          await apiFetch(`./api/finance/orders/${encodeURIComponent(select.dataset.stageOrder)}`, {
+            method: 'PUT',
+            body: { stage: select.value }
+          });
+          showToast(`Tahap pesanan: ${window.CetakinOrderStatus.stageLabel(select.value, state.activeUnit)}`);
+          await loadDashboardData();
+        } catch (err) {
+          showToast(err.message);
+          select.disabled = false;
+        }
       });
     });
 
@@ -679,6 +756,12 @@
         }
       });
     });
+  }
+
+  function stageOptions(order) {
+    const core = window.CetakinOrderStatus;
+    const current = core.stageOf(order);
+    return core.WORK_STAGES.map((stage) => `<option value="${stage}"${stage === current ? ' selected' : ''}>${escapeHtml(core.stageLabel(stage, order.unit))}</option>`).join('');
   }
 
   function renderMutationsTable(mutations) {
@@ -2224,6 +2307,7 @@
             <strong style="color:#0f172a;">Terima kasih atas kepercayaan Anda berbelanja di Cetakin!</strong><br />
             Simpan nota ini sebagai bukti transaksi resmi. Untuk konsultasi cetak 3D lanjutan atau bantuan teknis komponen,<br />
             hubungi WhatsApp kami di <strong>0858-2280-1431</strong>.
+            ${vm.order.trackingCode && window.CetakinOrderStatus ? `<div class="inv-track">Cek status pesanan: <strong>${escapeHtml(window.CetakinOrderStatus.statusUrl(vm.order.trackingCode).replace(/^https:\/\/(www\.)?/, ''))}</strong></div>` : ''}
           </div>
           <div class="inv-footer-sign">
             <div style="font-size:11px; color:#64748b; margin-bottom:4px;">Banjarbaru, ${escapeHtml(vm.completedDateFormatted !== 'Sedang Diproses' ? vm.completedDateFormatted : vm.orderDateFormatted)}</div>
@@ -2716,6 +2800,13 @@
     ctx.fillStyle = '#64748b';
     ctx.fillText('Simpan nota ini sebagai bukti transaksi resmi. Untuk konsultasi cetak 3D atau bantuan komponen,', padX, footerY + 82);
     ctx.fillText('hubungi WhatsApp kami di 0858-2280-1431 · Jl. Dahlina Raya III, Banjarbaru Selatan.', padX, footerY + 112);
+
+    if (vm.order.trackingCode && window.CetakinOrderStatus) {
+      ctx.font = '700 20px "DM Sans", sans-serif';
+      ctx.fillStyle = '#aa4300';
+      const statusLink = window.CetakinOrderStatus.statusUrl(vm.order.trackingCode).replace(/^https:\/\/(www\.)?/, '');
+      ctx.fillText(`Cek status pesanan: ${statusLink}`, padX, footerY + 150);
+    }
 
     // Signature & Rotated Official Stamp with Logo
     const signCenterX = W - padX - 180;

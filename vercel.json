@@ -54,6 +54,14 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/cek",
+      "destination": "/cek-pesanan.html"
+    },
+    {
+      "source": "/cek/",
+      "destination": "/cek-pesanan.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin.html"
     },

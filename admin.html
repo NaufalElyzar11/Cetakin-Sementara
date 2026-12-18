@@ -13,11 +13,14 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./admin.css?v=20261205" />
+  <link rel="stylesheet" href="./admin.css?v=20261219" />
   <script type="module" src="./analytics-init.js"></script>
   <script src="./finance-core.js?v=20261205" defer></script>
-  <script src="./admin-table-core.js?v=tables" defer></script>
-  <script src="./admin.js?v=20261205" defer></script>
+  <script src="./admin-table-core.js?v=20261219" defer></script>
+  <script src="./admin-report-core.js?v=20261219" defer></script>
+  <script src="./admin-report.js?v=20261219" defer></script>
+  <script src="./order-status-core.js?v=20261219" defer></script>
+  <script src="./admin.js?v=20261219" defer></script>
 </head>
 
 <body class="admin-body">
@@ -172,6 +175,42 @@
             <div id="kpi-freecash" class="kpi-value">Rp 0</div>
             <span id="kpi-freecash-sub" class="kpi-sub">Aman dibagi setelah potong DP &amp; kas min.</span>
           </article>
+        </div>
+
+        <div class="two-col-grid report-grid">
+          <!-- Tren omzet & laba per bulan -->
+          <div class="card-box report-card">
+            <div class="card-box-header">
+              <div>
+                <h3>Omzet &amp; laba kotor 6 bulan</h3>
+                <p id="trend-sub">Pesanan selesai, dihitung pada bulan selesainya. Laba kotor = omzet − HPP (HPP pesanan batal ikut dihitung).</p>
+              </div>
+            </div>
+            <ul class="chart-legend" aria-label="Keterangan warna">
+              <li><span class="legend-swatch series-1" aria-hidden="true"></span>Omzet</li>
+              <li><span class="legend-swatch series-2" aria-hidden="true"></span>Laba kotor</li>
+            </ul>
+            <div id="trend-chart" class="chart-host"></div>
+            <details class="chart-table">
+              <summary>Lihat sebagai tabel</summary>
+              <div class="table-wrap"><table class="data-table" id="trend-table"></table></div>
+            </details>
+          </div>
+
+          <!-- Produk terlaris -->
+          <div class="card-box report-card">
+            <div class="card-box-header">
+              <div>
+                <h3>Produk terlaris</h3>
+                <p id="top-sub">Lima produk dengan omzet terbesar dari pesanan selesai.</p>
+              </div>
+            </div>
+            <div id="top-chart" class="chart-host"></div>
+            <details class="chart-table">
+              <summary>Lihat sebagai tabel</summary>
+              <div class="table-wrap"><table class="data-table" id="top-table"></table></div>
+            </details>
+          </div>
         </div>
 
         <div class="two-col-grid">
@@ -483,6 +522,7 @@
               <h3 id="orders-list-title">Daftar Pesanan</h3>
               <p>Pantau pesanan, pembayaran, dan nota dalam satu daftar.</p>
             </div>
+            <button type="button" class="btn btn-outline btn-sm" data-export="orders" title="Unduh semua baris yang lolos filter (bukan hanya halaman ini)">Unduh CSV</button>
           </div>
           <form class="table-controls" data-table-controls role="search" aria-label="Cari dan filter pesanan">
             <div class="table-toolbar">
@@ -560,6 +600,7 @@
                 <h3 id="mutations-list-title">Riwayat Mutasi Kas</h3>
                 <p>Catatan aliran uang masuk, keluar, dan transfer antar akun.</p>
               </div>
+              <button type="button" class="btn btn-outline btn-sm" data-export="mutations" title="Unduh semua baris yang lolos filter (bukan hanya halaman ini)">Unduh CSV</button>
             </div>
             <form class="table-controls" data-table-controls role="search" aria-label="Cari dan filter mutasi kas">
               <div class="table-toolbar">

@@ -13,6 +13,9 @@ const PORT = Number(process.env.PORT) || 8080;
 
 const app = express();
 app.disable('x-powered-by');
+// Di Vercel, IP pengunjung ada di X-Forwarded-For dari proxy Vercel. Tanpa ini semua pengunjung
+// terbaca satu IP sehingga rate limiter (login, cek status) berlaku bersama untuk semua orang.
+if (process.env.VERCEL) app.set('trust proxy', 1);
 
 // Nonaktifkan CSP & COEP bawaan agar kompatibel dengan inline SVG & OpenStreetMap iframe
 app.use(
@@ -69,6 +72,10 @@ app.get(['/gantungan-kunci', '/gantungan-kunci/', '/gantungan-kunci.html'], (req
 
 app.get(['/produk', '/produk/', '/produk.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'produk.html'));
+});
+
+app.get(['/cek', '/cek/', '/cek-pesanan.html'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'cek-pesanan.html'));
 });
 
 app.use('/api/*', (req, res) => {
