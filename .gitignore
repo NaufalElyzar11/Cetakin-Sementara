@@ -36,4 +36,5 @@ __pycache__/
 
 # Cadangan database lokal dan foto unggahan saat pengembangan
 /data/backups/
+/data/side/
 /assets/catalog/uploads/

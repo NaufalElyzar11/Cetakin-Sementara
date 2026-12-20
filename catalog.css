@@ -14,6 +14,49 @@ button:disabled{cursor:not-allowed}
 .catalog-links{display:flex;flex-wrap:wrap;gap:8px}
 .catalog-links a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid #c9cfcc;border-radius:100px;background:#fff;font-size:14px;font-weight:700}
 .catalog-links a:hover{border-color:var(--ink);color:var(--orange-deep)}
+
+/* Kartu fitur spesial visual (Kalkulator Daya, Panduan Wiring, Paket Kit) */
+.special-tools-strip{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1.18fr) minmax(0,.84fr);gap:14px;margin-top:22px}
+.special-tool-card{display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:18px;border:1px solid var(--line);min-height:84px;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.special-tool-card:hover{transform:translateY(-3px)}
+.special-tool-visual{flex:none;width:62px;display:grid;place-items:center}
+.special-tool-visual svg{width:100%;height:auto;display:block}
+.special-tool-copy{min-width:0;display:grid;gap:2px}
+.special-tool-kicker{font:700 11px/1.2 var(--display);letter-spacing:.11em}
+.special-tool-copy strong{font:700 18px/1.15 var(--display);letter-spacing:-.03em}
+.special-tool-copy small{font-size:13px;line-height:1.35}
+.special-tool-cta{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:10px;font:700 13px var(--display);white-space:nowrap;transition:transform .2s ease}
+.special-tool-card:hover .special-tool-cta{transform:translateX(2px)}
+
+.tool-card-power{background:var(--ink-deep);border-color:#263646;color:#fff;box-shadow:0 12px 26px rgba(17,26,35,.14)}
+.tool-card-power:hover{border-color:#ff7a00;box-shadow:0 16px 32px rgba(17,26,35,.22)}
+.tool-card-power .special-tool-kicker{color:#ff9a43}
+.tool-card-power .special-tool-copy small{color:#cbd5e1}
+.tool-card-power .special-tool-cta{background:var(--orange);color:#111a23}
+
+.tool-card-wiring{background:#e6f4fb;border-color:#b7d9ec;color:var(--ink-deep)}
+.tool-card-wiring:hover{border-color:#1b8bbd;box-shadow:0 14px 28px rgba(27,139,189,.16)}
+.tool-card-wiring .special-tool-kicker{color:#0f5f86}
+.tool-card-wiring .special-tool-copy small{color:#26495c}
+.tool-card-wiring .special-tool-cta{background:var(--ink-deep);color:#fff}
+
+.tool-card-kits{background:#fff4e8;border-color:#f2cfa8;color:var(--ink-deep)}
+.tool-card-kits .special-tool-visual{width:48px}
+.tool-card-kits:hover{border-color:var(--orange-deep);box-shadow:0 12px 24px rgba(170,67,0,.1)}
+.tool-card-kits .special-tool-kicker{color:var(--orange-deep)}
+.tool-card-kits .special-tool-copy small{color:#5c4532}
+
+@media(max-width:1040px){
+  .special-tools-strip{grid-template-columns:1fr 1fr}
+  .tool-card-kits{grid-column:1/-1;min-height:68px}
+}
+@media(max-width:640px){
+  .special-tools-strip{grid-template-columns:1fr;gap:10px;margin-top:18px}
+  .special-tool-card{padding:13px 14px;gap:12px;border-radius:16px}
+  .special-tool-visual{width:54px}
+  .special-tool-copy strong{font-size:17px}
+  .special-tool-cta{padding:0 12px;font-size:12px}
+}
 .inline-link{font-size:13px;font-weight:700;border-bottom:1px solid #a4adb1;padding-bottom:5px;line-height:1.8}
 .inline-link:hover{color:var(--orange-deep);border-color:currentColor}
 .catalog-body{padding-bottom:36px}

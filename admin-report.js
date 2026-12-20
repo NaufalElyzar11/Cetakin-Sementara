@@ -164,6 +164,27 @@
     host.append(list);
   }
 
+  // Batang mendatar untuk hitungan sederhana: [{ name, count }], terbesar dulu. Angka selalu tertulis.
+  function renderCounts(host, rows, emptyText) {
+    host.replaceChildren();
+    if (!rows.length) {
+      const note = document.createElement('p'); note.className = 'chart-empty'; note.textContent = emptyText;
+      host.append(note); return;
+    }
+    const max = Math.max(...rows.map((row) => row.count)) || 1;
+    const list = document.createElement('ol'); list.className = 'top-list';
+    for (const row of rows) {
+      const li = document.createElement('li');
+      const name = document.createElement('span'); name.className = 'top-name'; name.textContent = row.name; name.title = row.name;
+      const track = document.createElement('span'); track.className = 'top-track'; track.setAttribute('aria-hidden', 'true');
+      const bar = document.createElement('span'); bar.className = 'top-bar'; bar.style.width = `${Math.max(1.5, (row.count / max) * 100)}%`;
+      track.append(bar);
+      const value = document.createElement('span'); value.className = 'top-value'; value.textContent = new Intl.NumberFormat('id-ID').format(row.count);
+      li.append(name, track, value); list.append(li);
+    }
+    host.append(list);
+  }
+
   function renderTable(table, headers, rows) {
     const head = document.createElement('thead');
     const hr = document.createElement('tr');
@@ -178,5 +199,5 @@
     table.replaceChildren(head, body);
   }
 
-  root.CetakinAdminCharts = { renderTrend, renderTop, renderTable, compact, money };
+  root.CetakinAdminCharts = { renderTrend, renderTop, renderCounts, renderTable, compact, money };
 })(window);

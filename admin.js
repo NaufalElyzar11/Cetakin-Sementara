@@ -449,6 +449,7 @@
     const report = window.CetakinAdminReport;
     const charts = window.CetakinAdminCharts;
     if (!report || !charts || !$('#trend-chart')) return;
+    loadWaClicks();
     const month = /^\d{4}-\d{2}$/.test(state.filterMonth) ? state.filterMonth : '';
     const endMonth = month || new Date().toISOString().slice(0, 7);
     const months = report.monthlyTotals(uData.orders || [], { endMonth, count: 6 });
@@ -463,6 +464,24 @@
     charts.renderTop($('#top-chart'), products);
     charts.renderTable($('#top-table'), ['Produk', 'Omzet', 'Jumlah terjual', 'Pesanan'],
       products.map((p) => [p.name, money(p.revenue), new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(p.quantity), String(p.orders)]));
+  }
+
+  // Klik tombol WhatsApp di situs publik; dimuat ulang paling sering sekali per menit.
+  let waClicksAt = 0;
+  async function loadWaClicks() {
+    const charts = window.CetakinAdminCharts;
+    if (!charts || !$('#wa-sources') || Date.now() - waClicksAt < 60000) return;
+    waClicksAt = Date.now();
+    try {
+      const data = await apiFetch('./api/admin/wa-clicks');
+      $('#wa-total').textContent = data.total ? new Intl.NumberFormat('id-ID').format(data.total) : '';
+      charts.renderCounts($('#wa-sources'), data.sources, 'Belum ada klik yang tercatat dalam 30 hari ini.');
+      charts.renderCounts($('#wa-products'), data.products, 'Belum ada klik dari halaman produk.');
+    } catch (_) {
+      waClicksAt = 0;
+      charts.renderCounts($('#wa-sources'), [], 'Data klik belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.');
+      charts.renderCounts($('#wa-products'), [], '');
+    }
   }
 
   // Kartu "Tagihan belum lunas" dan "Stok menipis" di Ringkasan.

@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updatedAt": "2026-10-27T21:01:52.346Z",
+  "updatedAt": "2026-12-20T08:35:28.871Z",
   "users": [
     {
       "username": "owner",
@@ -10,7 +10,7 @@
         "3d-print",
         "robotika"
       ],
-      "passwordHash": "33e6813390fc425be1948b6b98b327585454daf7c9ffac532b60fb635d0d6868"
+      "passwordHash": "scrypt$16384$8$1$cNu7K2jnr9z6gfsQSY5S3Q$fjCDiU5TWdmeeb1pOvS6QsWEOD0Y-k1f_I_bT059kKo"
     },
     {
       "username": "admin3d",
@@ -19,7 +19,7 @@
       "allowedUnits": [
         "3d-print"
       ],
-      "passwordHash": "c6034e74d457434c3e081d1de21bb09e1760614b96c76515f5a5ea2930f5ebe8"
+      "passwordHash": "scrypt$16384$8$1$qJd5l9o0wwYKttkGyJ7Qsw$kHLZyJli6XH3h4sbtS3bfynubrigXyvueY6u_Z-gKX4"
     },
     {
       "username": "adminrobo",
@@ -28,7 +28,7 @@
       "allowedUnits": [
         "robotika"
       ],
-      "passwordHash": "a6514d8730a9dc88aa79fa735d779b9cabb6a2ca94e441c404c624fe01503c05"
+      "passwordHash": "scrypt$16384$8$1$cRgrKCkR0S7dBUYgzh5LRQ$QCNGHSh5o1RL0nbPANm-7kqN8AmHjjbm0jBssxZTEEg"
     }
   ],
   "settings": {
@@ -1871,6 +1871,1171 @@
   "wages": [],
   "allocations": [],
   "orderSequences": {
-    "robotika": 4
-  }
+    "robotika": 13
+  },
+  "activity": [
+    {
+      "id": "ACT-mxvlce7b-3zcih",
+      "at": "2026-12-20T08:35:28.871Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-servo-1797755728775 · Micro Servo SG90 Metal · Rp35.000",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-servo-1797755728775"
+    },
+    {
+      "id": "ACT-mxvlce79-yp5fo",
+      "at": "2026-12-20T08:35:28.869Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-exact-1797755728775 · Sensor Suhu DS18B20 Presisi · Rp24.789",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-exact-1797755728775"
+    },
+    {
+      "id": "ACT-mxvlce76-gll5v",
+      "at": "2026-12-20T08:35:28.866Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-011 · Pak Hendra (Laboratorium IoT) · Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) · Rp144.367",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-011"
+    },
+    {
+      "id": "ACT-mxvlce72-hzlt5",
+      "at": "2026-12-20T08:35:28.862Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "mutation.delete",
+      "summary": "Mutasi dipindah ke Sampah: TRX-ROBO-001-795 · Pembayaran pelanggan · Rp144.367 · Pembayaran Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) (Pak Hendra (Laboratorium IoT))",
+      "unit": "robotika",
+      "type": "",
+      "target": "TRX-ROBO-001-795"
+    },
+    {
+      "id": "ACT-mxvlce6v-x8c11",
+      "at": "2026-12-20T08:35:28.855Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-kabel-1797755728802 · Kabel AWG 22 Merah · Rp5.000",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755728802"
+    },
+    {
+      "id": "ACT-mxvlce6s-z704l",
+      "at": "2026-12-20T08:35:28.852Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-013 · Pembeli Kabel 2 · Kabel AWG 22 Merah (0,3 m) · Rp1.500",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-013"
+    },
+    {
+      "id": "ACT-mxvlce6o-tl8s8",
+      "at": "2026-12-20T08:35:28.848Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-012 · Pembeli Kabel · Kabel AWG 22 Merah (1,5 m) · Rp7.500",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-012"
+    },
+    {
+      "id": "ACT-mxvlce60-44o79",
+      "at": "2026-12-20T08:35:28.824Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.update",
+      "summary": "Produk test-robo-kabel-1797755728802 (Kabel AWG 22 Merah) diubah: stok 8.7 → 12.5",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755728802"
+    },
+    {
+      "id": "ACT-mxvlce5t-zhtv8",
+      "at": "2026-12-20T08:35:28.817Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-013 dibuat: Pembeli Kabel 2, Kabel AWG 22 Merah (0,3 m), Rp1.500 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-013"
+    },
+    {
+      "id": "ACT-mxvlce5n-dht02",
+      "at": "2026-12-20T08:35:28.811Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-012 dibuat: Pembeli Kabel, Kabel AWG 22 Merah (1,5 m), Rp7.500 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-012"
+    },
+    {
+      "id": "ACT-mxvlce5f-nwvub",
+      "at": "2026-12-20T08:35:28.803Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-kabel-1797755728802 ditambahkan: Kabel AWG 22 Merah, Rp5.000, stok 10.5",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755728802"
+    },
+    {
+      "id": "ACT-mxvlce58-9ibqx",
+      "at": "2026-12-20T08:35:28.796Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-011 dibuat: Pak Hendra (Laboratorium IoT), Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x), Rp144.367 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-011"
+    },
+    {
+      "id": "ACT-mxvlce51-97v6y",
+      "at": "2026-12-20T08:35:28.789Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-servo-1797755728775 ditambahkan: Micro Servo SG90 Metal, Rp35.000, stok 15",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-servo-1797755728775"
+    },
+    {
+      "id": "ACT-mxvlce4p-qk83g",
+      "at": "2026-12-20T08:35:28.777Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-exact-1797755728775 ditambahkan: Sensor Suhu DS18B20 Presisi, Rp24.789, stok 20",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-exact-1797755728775"
+    },
+    {
+      "id": "ACT-mxvl6olh-vto13",
+      "at": "2026-12-20T08:31:02.405Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-servo-1797755462333 · Micro Servo SG90 Metal · Rp35.000",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-servo-1797755462333"
+    },
+    {
+      "id": "ACT-mxvl6ole-84f0p",
+      "at": "2026-12-20T08:31:02.402Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-exact-1797755462333 · Sensor Suhu DS18B20 Presisi · Rp24.789",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-exact-1797755462333"
+    },
+    {
+      "id": "ACT-mxvl6olb-kt0x4",
+      "at": "2026-12-20T08:31:02.399Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-008 · Pak Hendra (Laboratorium IoT) · Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) · Rp144.367",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-008"
+    },
+    {
+      "id": "ACT-mxvl6ol8-vyqso",
+      "at": "2026-12-20T08:31:02.396Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "mutation.delete",
+      "summary": "Mutasi dipindah ke Sampah: TRX-ROBO-001-349 · Pembayaran pelanggan · Rp144.367 · Pembayaran Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) (Pak Hendra (Laboratorium IoT))",
+      "unit": "robotika",
+      "type": "",
+      "target": "TRX-ROBO-001-349"
+    },
+    {
+      "id": "ACT-mxvl6okx-yhlxw",
+      "at": "2026-12-20T08:31:02.385Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-kabel-1797755462354 · Kabel AWG 22 Merah · Rp5.000",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755462354"
+    },
+    {
+      "id": "ACT-mxvl6oku-8o9qv",
+      "at": "2026-12-20T08:31:02.382Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-010 · Pembeli Kabel 2 · Kabel AWG 22 Merah (0,3 m) · Rp1.500",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-010"
+    },
+    {
+      "id": "ACT-mxvl6okr-ytfob",
+      "at": "2026-12-20T08:31:02.379Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-009 · Pembeli Kabel · Kabel AWG 22 Merah (1,5 m) · Rp7.500",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-009"
+    },
+    {
+      "id": "ACT-mxvl6okn-qo5o5",
+      "at": "2026-12-20T08:31:02.375Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.update",
+      "summary": "Produk test-robo-kabel-1797755462354 (Kabel AWG 22 Merah) diubah: stok 8.7 → 12.5",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755462354"
+    },
+    {
+      "id": "ACT-mxvl6okh-g5xcv",
+      "at": "2026-12-20T08:31:02.369Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-010 dibuat: Pembeli Kabel 2, Kabel AWG 22 Merah (0,3 m), Rp1.500 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-010"
+    },
+    {
+      "id": "ACT-mxvl6okb-jb3jz",
+      "at": "2026-12-20T08:31:02.363Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-009 dibuat: Pembeli Kabel, Kabel AWG 22 Merah (1,5 m), Rp7.500 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-009"
+    },
+    {
+      "id": "ACT-mxvl6ok4-qz9n0",
+      "at": "2026-12-20T08:31:02.356Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-kabel-1797755462354 ditambahkan: Kabel AWG 22 Merah, Rp5.000, stok 10.5",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755462354"
+    },
+    {
+      "id": "ACT-mxvl6ojx-iqn1f",
+      "at": "2026-12-20T08:31:02.349Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-008 dibuat: Pak Hendra (Laboratorium IoT), Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x), Rp144.367 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-008"
+    },
+    {
+      "id": "ACT-mxvl6ojr-e7yzp",
+      "at": "2026-12-20T08:31:02.343Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-servo-1797755462333 ditambahkan: Micro Servo SG90 Metal, Rp35.000, stok 15",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-servo-1797755462333"
+    },
+    {
+      "id": "ACT-mxvl6ojj-ksuff",
+      "at": "2026-12-20T08:31:02.335Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-exact-1797755462333 ditambahkan: Sensor Suhu DS18B20 Presisi, Rp24.789, stok 20",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-exact-1797755462333"
+    },
+    {
+      "id": "ACT-mxvkz2q2-cnqfp",
+      "at": "2026-12-20T08:25:07.466Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-servo-1797755107400 · Micro Servo SG90 Metal · Rp35.000",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-servo-1797755107400"
+    },
+    {
+      "id": "ACT-mxvkz2pz-uqx44",
+      "at": "2026-12-20T08:25:07.463Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-exact-1797755107400 · Sensor Suhu DS18B20 Presisi · Rp24.789",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-exact-1797755107400"
+    },
+    {
+      "id": "ACT-mxvkz2px-p2sux",
+      "at": "2026-12-20T08:25:07.461Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-005 · Pak Hendra (Laboratorium IoT) · Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) · Rp144.367",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-005"
+    },
+    {
+      "id": "ACT-mxvkz2pu-hj2m5",
+      "at": "2026-12-20T08:25:07.458Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "mutation.delete",
+      "summary": "Mutasi dipindah ke Sampah: TRX-ROBO-001-414 · Pembayaran pelanggan · Rp144.367 · Pembayaran Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) (Pak Hendra (Laboratorium IoT))",
+      "unit": "robotika",
+      "type": "",
+      "target": "TRX-ROBO-001-414"
+    },
+    {
+      "id": "ACT-mxvkz2pp-lf8lp",
+      "at": "2026-12-20T08:25:07.453Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.delete",
+      "summary": "Produk dipindah ke Sampah: test-robo-kabel-1797755107420 · Kabel AWG 22 Merah · Rp5.000",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755107420"
+    },
+    {
+      "id": "ACT-mxvkz2pm-63gwh",
+      "at": "2026-12-20T08:25:07.450Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-007 · Pembeli Kabel 2 · Kabel AWG 22 Merah (0,3 m) · Rp1.500",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-007"
+    },
+    {
+      "id": "ACT-mxvkz2pk-lkonp",
+      "at": "2026-12-20T08:25:07.448Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.delete",
+      "summary": "Pesanan dipindah ke Sampah: ORD-ROBO-006 · Pembeli Kabel · Kabel AWG 22 Merah (1,5 m) · Rp7.500",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-006"
+    },
+    {
+      "id": "ACT-mxvkz2pg-sikh3",
+      "at": "2026-12-20T08:25:07.444Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.update",
+      "summary": "Produk test-robo-kabel-1797755107420 (Kabel AWG 22 Merah) diubah: stok 8.7 → 12.5",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755107420"
+    },
+    {
+      "id": "ACT-mxvkz2pa-8c3pm",
+      "at": "2026-12-20T08:25:07.438Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-007 dibuat: Pembeli Kabel 2, Kabel AWG 22 Merah (0,3 m), Rp1.500 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-007"
+    },
+    {
+      "id": "ACT-mxvkz2p6-9gp5h",
+      "at": "2026-12-20T08:25:07.434Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-006 dibuat: Pembeli Kabel, Kabel AWG 22 Merah (1,5 m), Rp7.500 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-006"
+    },
+    {
+      "id": "ACT-mxvkz2ot-pwt1i",
+      "at": "2026-12-20T08:25:07.421Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-kabel-1797755107420 ditambahkan: Kabel AWG 22 Merah, Rp5.000, stok 10.5",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-kabel-1797755107420"
+    },
+    {
+      "id": "ACT-mxvkz2om-kfxi4",
+      "at": "2026-12-20T08:25:07.414Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "order.create",
+      "summary": "Pesanan ORD-ROBO-005 dibuat: Pak Hendra (Laboratorium IoT), Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x), Rp144.367 (stok dikurangi)",
+      "unit": "robotika",
+      "type": "",
+      "target": "ORD-ROBO-005"
+    },
+    {
+      "id": "ACT-mxvkz2oh-u18x6",
+      "at": "2026-12-20T08:25:07.409Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-servo-1797755107400 ditambahkan: Micro Servo SG90 Metal, Rp35.000, stok 15",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-servo-1797755107400"
+    },
+    {
+      "id": "ACT-mxvkz2o9-q7852",
+      "at": "2026-12-20T08:25:07.401Z",
+      "user": "adminrobo",
+      "name": "Partner Robotika (Admin Robotika)",
+      "action": "product.create",
+      "summary": "Produk test-robo-exact-1797755107400 ditambahkan: Sensor Suhu DS18B20 Presisi, Rp24.789, stok 20",
+      "unit": "",
+      "type": "robotika",
+      "target": "test-robo-exact-1797755107400"
+    }
+  ],
+  "trash": [
+    {
+      "id": "TRASH-mxvlce7b-6qqei",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-servo-1797755728775",
+        "type": "robotika",
+        "name": "Micro Servo SG90 Metal",
+        "category": "Motor & Servo",
+        "origin": "",
+        "price": 35000,
+        "cost_price": 22000,
+        "stock": 13,
+        "unit": "pcs",
+        "image_url": "",
+        "description": "Micro Servo SG90 Metal",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-10-25"
+      },
+      "deletedAt": "2026-12-20T08:35:28.871Z",
+      "deletedBy": "adminrobo",
+      "unit": "pcs",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvlce78-ckb6i",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-exact-1797755728775",
+        "type": "robotika",
+        "name": "Sensor Suhu DS18B20 Presisi",
+        "category": "Sensor",
+        "origin": "",
+        "price": 24789,
+        "cost_price": 15431,
+        "stock": 17,
+        "unit": "pcs",
+        "image_url": "",
+        "description": "Sensor Suhu DS18B20 Presisi",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-10-25"
+      },
+      "deletedAt": "2026-12-20T08:35:28.868Z",
+      "deletedBy": "adminrobo",
+      "unit": "pcs",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvlce76-x26en",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-011",
+        "unit": "robotika",
+        "date": "2026-10-25",
+        "completedDate": "2026-10-25",
+        "customer": "Pak Hendra (Laboratorium IoT)",
+        "customerPhone": "",
+        "productName": "Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x)",
+        "productId": "test-robo-exact-1797755728775",
+        "quantity": 5,
+        "netBill": 144367,
+        "status": "Selesai",
+        "initialHpp": 90293,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-exact-1797755728775",
+            "productName": "Sensor Suhu DS18B20 Presisi",
+            "quantity": 3,
+            "unit": "pcs",
+            "price": 24789,
+            "hpp": 15431,
+            "subtotal": 74367
+          },
+          {
+            "productId": "test-robo-servo-1797755728775",
+            "productName": "Micro Servo SG90 Metal",
+            "quantity": 2,
+            "unit": "pcs",
+            "price": 35000,
+            "hpp": 22000,
+            "subtotal": 70000
+          }
+        ],
+        "trackingCode": "CTK-QTTJ-9ECY",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:35:28.795Z"
+      },
+      "deletedAt": "2026-12-20T08:35:28.866Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvlce72-1bxdu",
+      "kind": "mutation",
+      "item": {
+        "id": "TRX-ROBO-001-795",
+        "unit": "robotika",
+        "date": "2026-10-25",
+        "type": "Pembayaran pelanggan",
+        "orderId": "ORD-ROBO-011",
+        "description": "Pembayaran Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) (Pak Hendra (Laboratorium IoT))",
+        "fromAccount": "Pelanggan",
+        "toAccount": "Merchant",
+        "amount": 144367,
+        "party": "",
+        "fundPot": "Operasional",
+        "allocationMonth": "",
+        "proofUrl": ""
+      },
+      "deletedAt": "2026-12-20T08:35:28.862Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvlce6v-17xk2",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-kabel-1797755728802",
+        "type": "robotika",
+        "name": "Kabel AWG 22 Merah",
+        "category": "Kabel",
+        "origin": "",
+        "price": 5000,
+        "cost_price": 2750,
+        "stock": 12.5,
+        "unit": "m",
+        "image_url": "",
+        "description": "Kabel AWG 22 Merah",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-12-20"
+      },
+      "deletedAt": "2026-12-20T08:35:28.855Z",
+      "deletedBy": "adminrobo",
+      "unit": "m",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvlce6s-zyd8h",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-013",
+        "unit": "robotika",
+        "date": "2026-12-04",
+        "completedDate": "2026-12-04",
+        "customer": "Pembeli Kabel 2",
+        "customerPhone": "",
+        "productName": "Kabel AWG 22 Merah (0,3 m)",
+        "productId": "test-robo-kabel-1797755728802",
+        "quantity": 0.3,
+        "netBill": 1500,
+        "status": "Selesai",
+        "initialHpp": 825,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-kabel-1797755728802",
+            "productName": "Kabel AWG 22 Merah",
+            "quantity": 0.3,
+            "unit": "m",
+            "price": 5000,
+            "hpp": 2750,
+            "subtotal": 1500
+          }
+        ],
+        "trackingCode": "CTK-WC63-QHG9",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:35:28.817Z"
+      },
+      "deletedAt": "2026-12-20T08:35:28.852Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvlce6o-hwd27",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-012",
+        "unit": "robotika",
+        "date": "2026-12-04",
+        "completedDate": "2026-12-04",
+        "customer": "Pembeli Kabel",
+        "customerPhone": "",
+        "productName": "Kabel AWG 22 Merah (1,5 m)",
+        "productId": "test-robo-kabel-1797755728802",
+        "quantity": 1.5,
+        "netBill": 7500,
+        "status": "Selesai",
+        "initialHpp": 4125,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-kabel-1797755728802",
+            "productName": "Kabel AWG 22 Merah",
+            "quantity": 1.5,
+            "unit": "m",
+            "price": 5000,
+            "hpp": 2750,
+            "subtotal": 7500
+          }
+        ],
+        "trackingCode": "CTK-QFP6-8QFP",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:35:28.811Z"
+      },
+      "deletedAt": "2026-12-20T08:35:28.848Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvl6olh-xkw4o",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-servo-1797755462333",
+        "type": "robotika",
+        "name": "Micro Servo SG90 Metal",
+        "category": "Motor & Servo",
+        "origin": "",
+        "price": 35000,
+        "cost_price": 22000,
+        "stock": 13,
+        "unit": "pcs",
+        "image_url": "",
+        "description": "Micro Servo SG90 Metal",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-10-25"
+      },
+      "deletedAt": "2026-12-20T08:31:02.405Z",
+      "deletedBy": "adminrobo",
+      "unit": "pcs",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvl6ole-r4vtj",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-exact-1797755462333",
+        "type": "robotika",
+        "name": "Sensor Suhu DS18B20 Presisi",
+        "category": "Sensor",
+        "origin": "",
+        "price": 24789,
+        "cost_price": 15431,
+        "stock": 17,
+        "unit": "pcs",
+        "image_url": "",
+        "description": "Sensor Suhu DS18B20 Presisi",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-10-25"
+      },
+      "deletedAt": "2026-12-20T08:31:02.402Z",
+      "deletedBy": "adminrobo",
+      "unit": "pcs",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvl6olb-9hxgo",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-008",
+        "unit": "robotika",
+        "date": "2026-10-25",
+        "completedDate": "2026-10-25",
+        "customer": "Pak Hendra (Laboratorium IoT)",
+        "customerPhone": "",
+        "productName": "Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x)",
+        "productId": "test-robo-exact-1797755462333",
+        "quantity": 5,
+        "netBill": 144367,
+        "status": "Selesai",
+        "initialHpp": 90293,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-exact-1797755462333",
+            "productName": "Sensor Suhu DS18B20 Presisi",
+            "quantity": 3,
+            "unit": "pcs",
+            "price": 24789,
+            "hpp": 15431,
+            "subtotal": 74367
+          },
+          {
+            "productId": "test-robo-servo-1797755462333",
+            "productName": "Micro Servo SG90 Metal",
+            "quantity": 2,
+            "unit": "pcs",
+            "price": 35000,
+            "hpp": 22000,
+            "subtotal": 70000
+          }
+        ],
+        "trackingCode": "CTK-4D92-2BN4",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:31:02.349Z"
+      },
+      "deletedAt": "2026-12-20T08:31:02.399Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvl6ol8-xn5jf",
+      "kind": "mutation",
+      "item": {
+        "id": "TRX-ROBO-001-349",
+        "unit": "robotika",
+        "date": "2026-10-25",
+        "type": "Pembayaran pelanggan",
+        "orderId": "ORD-ROBO-008",
+        "description": "Pembayaran Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) (Pak Hendra (Laboratorium IoT))",
+        "fromAccount": "Pelanggan",
+        "toAccount": "Merchant",
+        "amount": 144367,
+        "party": "",
+        "fundPot": "Operasional",
+        "allocationMonth": "",
+        "proofUrl": ""
+      },
+      "deletedAt": "2026-12-20T08:31:02.396Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvl6okx-d23yw",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-kabel-1797755462354",
+        "type": "robotika",
+        "name": "Kabel AWG 22 Merah",
+        "category": "Kabel",
+        "origin": "",
+        "price": 5000,
+        "cost_price": 2750,
+        "stock": 12.5,
+        "unit": "m",
+        "image_url": "",
+        "description": "Kabel AWG 22 Merah",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-12-20"
+      },
+      "deletedAt": "2026-12-20T08:31:02.385Z",
+      "deletedBy": "adminrobo",
+      "unit": "m",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvl6oku-v87o1",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-010",
+        "unit": "robotika",
+        "date": "2026-12-04",
+        "completedDate": "2026-12-04",
+        "customer": "Pembeli Kabel 2",
+        "customerPhone": "",
+        "productName": "Kabel AWG 22 Merah (0,3 m)",
+        "productId": "test-robo-kabel-1797755462354",
+        "quantity": 0.3,
+        "netBill": 1500,
+        "status": "Selesai",
+        "initialHpp": 825,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-kabel-1797755462354",
+            "productName": "Kabel AWG 22 Merah",
+            "quantity": 0.3,
+            "unit": "m",
+            "price": 5000,
+            "hpp": 2750,
+            "subtotal": 1500
+          }
+        ],
+        "trackingCode": "CTK-XFU9-ZMGG",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:31:02.368Z"
+      },
+      "deletedAt": "2026-12-20T08:31:02.382Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvl6okr-vnzbd",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-009",
+        "unit": "robotika",
+        "date": "2026-12-04",
+        "completedDate": "2026-12-04",
+        "customer": "Pembeli Kabel",
+        "customerPhone": "",
+        "productName": "Kabel AWG 22 Merah (1,5 m)",
+        "productId": "test-robo-kabel-1797755462354",
+        "quantity": 1.5,
+        "netBill": 7500,
+        "status": "Selesai",
+        "initialHpp": 4125,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-kabel-1797755462354",
+            "productName": "Kabel AWG 22 Merah",
+            "quantity": 1.5,
+            "unit": "m",
+            "price": 5000,
+            "hpp": 2750,
+            "subtotal": 7500
+          }
+        ],
+        "trackingCode": "CTK-5QHK-PUWZ",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:31:02.363Z"
+      },
+      "deletedAt": "2026-12-20T08:31:02.379Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvkz2q2-936f5",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-servo-1797755107400",
+        "type": "robotika",
+        "name": "Micro Servo SG90 Metal",
+        "category": "Motor & Servo",
+        "origin": "",
+        "price": 35000,
+        "cost_price": 22000,
+        "stock": 13,
+        "unit": "pcs",
+        "image_url": "",
+        "description": "Micro Servo SG90 Metal",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-10-25"
+      },
+      "deletedAt": "2026-12-20T08:25:07.466Z",
+      "deletedBy": "adminrobo",
+      "unit": "pcs",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvkz2pz-2tnru",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-exact-1797755107400",
+        "type": "robotika",
+        "name": "Sensor Suhu DS18B20 Presisi",
+        "category": "Sensor",
+        "origin": "",
+        "price": 24789,
+        "cost_price": 15431,
+        "stock": 17,
+        "unit": "pcs",
+        "image_url": "",
+        "description": "Sensor Suhu DS18B20 Presisi",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-10-25"
+      },
+      "deletedAt": "2026-12-20T08:25:07.463Z",
+      "deletedBy": "adminrobo",
+      "unit": "pcs",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvkz2px-kglot",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-005",
+        "unit": "robotika",
+        "date": "2026-10-25",
+        "completedDate": "2026-10-25",
+        "customer": "Pak Hendra (Laboratorium IoT)",
+        "customerPhone": "",
+        "productName": "Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x)",
+        "productId": "test-robo-exact-1797755107400",
+        "quantity": 5,
+        "netBill": 144367,
+        "status": "Selesai",
+        "initialHpp": 90293,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-exact-1797755107400",
+            "productName": "Sensor Suhu DS18B20 Presisi",
+            "quantity": 3,
+            "unit": "pcs",
+            "price": 24789,
+            "hpp": 15431,
+            "subtotal": 74367
+          },
+          {
+            "productId": "test-robo-servo-1797755107400",
+            "productName": "Micro Servo SG90 Metal",
+            "quantity": 2,
+            "unit": "pcs",
+            "price": 35000,
+            "hpp": 22000,
+            "subtotal": 70000
+          }
+        ],
+        "trackingCode": "CTK-TTFU-XAMW",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:25:07.414Z"
+      },
+      "deletedAt": "2026-12-20T08:25:07.461Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvkz2pu-du6lz",
+      "kind": "mutation",
+      "item": {
+        "id": "TRX-ROBO-001-414",
+        "unit": "robotika",
+        "date": "2026-10-25",
+        "type": "Pembayaran pelanggan",
+        "orderId": "ORD-ROBO-005",
+        "description": "Pembayaran Sensor Suhu DS18B20 Presisi (3x), Micro Servo SG90 Metal (2x) (Pak Hendra (Laboratorium IoT))",
+        "fromAccount": "Pelanggan",
+        "toAccount": "Merchant",
+        "amount": 144367,
+        "party": "",
+        "fundPot": "Operasional",
+        "allocationMonth": "",
+        "proofUrl": ""
+      },
+      "deletedAt": "2026-12-20T08:25:07.458Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvkz2pp-3qpj9",
+      "kind": "product",
+      "item": {
+        "id": "test-robo-kabel-1797755107420",
+        "type": "robotika",
+        "name": "Kabel AWG 22 Merah",
+        "category": "Kabel",
+        "origin": "",
+        "price": 5000,
+        "cost_price": 2750,
+        "stock": 12.5,
+        "unit": "m",
+        "image_url": "",
+        "description": "Kabel AWG 22 Merah",
+        "material": "",
+        "dimensions": "",
+        "weight_grams": "",
+        "active": true,
+        "featured": false,
+        "min_stock": "",
+        "updated_at": "2026-12-20"
+      },
+      "deletedAt": "2026-12-20T08:25:07.453Z",
+      "deletedBy": "adminrobo",
+      "unit": "m",
+      "type": "robotika"
+    },
+    {
+      "id": "TRASH-mxvkz2pm-r7qsx",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-007",
+        "unit": "robotika",
+        "date": "2026-12-04",
+        "completedDate": "2026-12-04",
+        "customer": "Pembeli Kabel 2",
+        "customerPhone": "",
+        "productName": "Kabel AWG 22 Merah (0,3 m)",
+        "productId": "test-robo-kabel-1797755107420",
+        "quantity": 0.3,
+        "netBill": 1500,
+        "status": "Selesai",
+        "initialHpp": 825,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-kabel-1797755107420",
+            "productName": "Kabel AWG 22 Merah",
+            "quantity": 0.3,
+            "unit": "m",
+            "price": 5000,
+            "hpp": 2750,
+            "subtotal": 1500
+          }
+        ],
+        "trackingCode": "CTK-X3RJ-MCUY",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:25:07.438Z"
+      },
+      "deletedAt": "2026-12-20T08:25:07.450Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    },
+    {
+      "id": "TRASH-mxvkz2pj-bq6pu",
+      "kind": "order",
+      "item": {
+        "id": "ORD-ROBO-006",
+        "unit": "robotika",
+        "date": "2026-12-04",
+        "completedDate": "2026-12-04",
+        "customer": "Pembeli Kabel",
+        "customerPhone": "",
+        "productName": "Kabel AWG 22 Merah (1,5 m)",
+        "productId": "test-robo-kabel-1797755107420",
+        "quantity": 1.5,
+        "netBill": 7500,
+        "status": "Selesai",
+        "initialHpp": 4125,
+        "wageInHpp": 0,
+        "proofUrl": "",
+        "notes": "",
+        "items": [
+          {
+            "productId": "test-robo-kabel-1797755107420",
+            "productName": "Kabel AWG 22 Merah",
+            "quantity": 1.5,
+            "unit": "m",
+            "price": 5000,
+            "hpp": 2750,
+            "subtotal": 7500
+          }
+        ],
+        "trackingCode": "CTK-NMRD-2BZS",
+        "stage": "antri",
+        "stageUpdatedAt": "2026-12-20T08:25:07.434Z"
+      },
+      "deletedAt": "2026-12-20T08:25:07.447Z",
+      "deletedBy": "adminrobo",
+      "unit": "robotika",
+      "type": ""
+    }
+  ]
 }

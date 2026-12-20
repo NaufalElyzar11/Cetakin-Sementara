@@ -13,14 +13,14 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./admin.css?v=20261219b" />
+  <link rel="stylesheet" href="./admin.css?v=20261222" />
   <script type="module" src="./analytics-init.js"></script>
   <script src="./finance-core.js?v=20261205" defer></script>
   <script src="./admin-table-core.js?v=20261219" defer></script>
   <script src="./admin-report-core.js?v=20261219b" defer></script>
-  <script src="./admin-report.js?v=20261219" defer></script>
+  <script src="./admin-report.js?v=20261222" defer></script>
   <script src="./order-status-core.js?v=20261219b" defer></script>
-  <script src="./admin.js?v=20261219b" defer></script>
+  <script src="./admin.js?v=20261222" defer></script>
 </head>
 
 <body class="admin-body">
@@ -210,6 +210,28 @@
               <summary>Lihat sebagai tabel</summary>
               <div class="table-wrap"><table class="data-table" id="top-table"></table></div>
             </details>
+          </div>
+        </div>
+
+        <div class="two-col-grid report-grid">
+          <!-- Klik tombol WhatsApp di situs publik (30 hari, semua divisi) -->
+          <div class="card-box report-card">
+            <div class="card-box-header">
+              <div>
+                <h3>Klik WhatsApp 30 hari <span class="watch-count is-neutral" id="wa-total"></span></h3>
+                <p>Dari halaman mana pengunjung membuka chat. Klik belum tentu menjadi pesanan. Berlaku untuk semua divisi.</p>
+              </div>
+            </div>
+            <div id="wa-sources" class="chart-host"></div>
+          </div>
+          <div class="card-box report-card">
+            <div class="card-box-header">
+              <div>
+                <h3>Produk paling ditanyakan</h3>
+                <p>Klik WhatsApp dari halaman produk, 30 hari terakhir. Pesanan lewat keranjang dihitung terpisah.</p>
+              </div>
+            </div>
+            <div id="wa-products" class="chart-host"></div>
           </div>
         </div>
 
@@ -1360,12 +1382,19 @@
             <datalist id="category-suggestions">
               <option value="Microcontroller"></option>
               <option value="Sensor"></option>
+              <option value="Motor &amp; Servo"></option>
               <option value="Driver Motor"></option>
-              <option value="aktuator"></option>
-              <option value="Power Supply"></option>
+              <option value="Modul Audio"></option>
               <option value="Display"></option>
+              <option value="LED"></option>
+              <option value="Power Supply"></option>
+              <option value="Baterai &amp; Holder"></option>
+              <option value="Saklar &amp; Push Button"></option>
               <option value="Kabel Jumper"></option>
+              <option value="Konektor"></option>
               <option value="PCB"></option>
+              <option value="Komponen Mekanik"></option>
+              <option value="Isolasi Kabel"></option>
               <option value="Perlengkapan Solder"></option>
             </datalist>
           </div>

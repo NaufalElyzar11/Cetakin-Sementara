@@ -3,6 +3,7 @@
 const { loadDb, saveDb } = require('../config/db.js');
 const { canManageCatalogType } = require('../middleware/auth.js');
 const audit = require('../services/audit.js');
+const { canonicalCategory } = require('../services/categories.js');
 
 // Batas stok menipis per produk. Kosong = pakai bawaan admin (2); 0 = tidak pernah diperingatkan.
 function normalizeMinStock(value) {
@@ -35,7 +36,7 @@ function normalizeUnit(value) {
 }
 
 function productGroup(item) {
-  return String((item.type === 'robotika' ? item.category : item.origin) ?? '').trim();
+  return item.type === 'robotika' ? canonicalCategory(item.category) : String(item.origin ?? '').trim();
 }
 
 function missingGroup(res, type) {
@@ -76,6 +77,7 @@ async function getPublicCatalog(req, res, next) {
         ...Object.fromEntries(PUBLIC_FIELDS.map((key) => [key, item[key]])),
         stock: normalizeStock(item.stock),
         unit: normalizeUnit(item.unit),
+        category: item.type === 'robotika' ? productGroup(item) : item.category,
         group: productGroup(item)
       }));
 
@@ -102,6 +104,7 @@ async function getAdminCatalog(req, res, next) {
       return false;
     }).map((item) => ({
       ...item,
+      category: item.type === 'robotika' ? productGroup(item) : item.category,
       stock: normalizeStock(item.stock),
       unit: normalizeUnit(item.unit)
     }));

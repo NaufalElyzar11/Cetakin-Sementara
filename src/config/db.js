@@ -568,9 +568,81 @@ async function backupNow(state, label = 'sebelum-pemulihan') {
   return name;
 }
 
+// ---------- Dokumen samping ----------
+// Data kecil di luar database utama (mis. hitungan klik), sehingga perubahannya tidak bentrok dengan
+// admin yang sedang menyimpan dan tidak memicu cadangan. `rev` mencegah dua penulisan saling menimpa.
+const SIDE_PREFIX = `${STATE_DOC_ID}--side--`;
+const LOCAL_SIDE_DIR = path.join(DATA_DIR, 'side');
+function sideId(name) {
+  if (!/^[a-z0-9-]{1,60}$/.test(name)) throw new Error(`Nama dokumen samping tidak valid: ${name}`);
+  return `${SIDE_PREFIX}${name}`;
+}
+
+async function readSideDoc(name) {
+  const id = sideId(name);
+  const kind = backend();
+  if (kind === 'supabase') return (await supabaseRows(`select=data&id=eq.${encodeURIComponent(id)}`))[0]?.data || null;
+  if (kind === 'kv') {
+    const res = await fetch(`${KV_URL}/get/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${KV_TOKEN}` } });
+    if (!res.ok) throw new Error(`Vercel KV GET gagal (HTTP ${res.status})`);
+    const { result } = await res.json();
+    return result ? (typeof result === 'string' ? JSON.parse(result) : result) : null;
+  }
+  if (kind === 'none') throw Object.assign(new Error('Database cloud belum tersedia.'), { status: 503 });
+  const file = path.join(LOCAL_SIDE_DIR, `${name}.json`);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+}
+
+// Mengembalikan false bila dokumen sudah diubah permintaan lain.
+async function writeSideDoc(name, doc, expectedRev) {
+  const id = sideId(name);
+  const kind = backend();
+  if (kind === 'supabase') {
+    const isNew = expectedRev === null;
+    const body = { data: doc, updated_at: new Date().toISOString() };
+    const query = isNew ? '' : `?id=eq.${encodeURIComponent(id)}&data->>rev=eq.${expectedRev}&select=id`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}${query}`, {
+      method: isNew ? 'POST' : 'PATCH',
+      headers: supabaseHeaders({ 'Content-Type': 'application/json', Prefer: isNew ? 'return=minimal' : 'return=representation' }),
+      body: JSON.stringify(isNew ? { id, ...body } : body)
+    });
+    if (isNew && res.status === 409) return false;
+    if (!res.ok) throw new Error(`Supabase dokumen samping gagal (HTTP ${res.status}): ${await res.text()}`);
+    if (isNew) return true;
+    const rows = await res.json();
+    return Array.isArray(rows) && rows.length > 0;
+  }
+  if (kind === 'kv') {
+    const res = await fetch(`${KV_URL}/set/${encodeURIComponent(id)}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(doc)
+    });
+    if (!res.ok) throw new Error(`Vercel KV SET gagal (HTTP ${res.status})`);
+    return true;
+  }
+  fs.mkdirSync(LOCAL_SIDE_DIR, { recursive: true });
+  fs.writeFileSync(path.join(LOCAL_SIDE_DIR, `${name}.json`), JSON.stringify(doc));
+  return true;
+}
+
+// change(doc) mengembalikan dokumen baru, atau null bila tidak ada yang perlu disimpan.
+async function updateSideDoc(name, change, attempts = 5) {
+  for (let i = 0; i < attempts; i += 1) {
+    const current = await readSideDoc(name);
+    const next = change(current);
+    if (!next) return current;
+    const rev = current ? Number(current.rev) || 0 : null;
+    const saved = { ...next, rev: (rev || 0) + 1 };
+    if (await writeSideDoc(name, saved, rev)) return saved;
+    await new Promise((resolve) => setTimeout(resolve, 30 + Math.random() * 120));
+  }
+  throw new Error(`Dokumen samping ${name} terus diubah permintaan lain.`);
+}
+
 module.exports = {
   loadDb,
   saveDb,
+  readSideDoc,
+  updateSideDoc,
   DB_CONFLICT,
   listBackups,
   readBackup,

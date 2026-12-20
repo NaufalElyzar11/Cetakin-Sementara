@@ -14,4 +14,29 @@
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
   });
+
+  // Catat klik tombol WhatsApp (hanya halaman/produk, tanpa isi pesan) untuk kartu di dashboard admin.
+  const names = { '': 'beranda', index: 'beranda', cek: 'cek-pesanan' };
+  const pages = ['beranda', 'cetak-3d', 'clicker', 'robotika', 'kalkulator-daya', 'panduan', 'projek', 'cek-pesanan'];
+  function clickSource(link) {
+    if (link.classList.contains('cart-order')) return { cart: true };
+    const path = root.location.pathname;
+    const file = path.split('/').pop().replace(/\.html$/, '');
+    const product = file === 'produk' && new URLSearchParams(root.location.search).get('id');
+    if (product) return { product };
+    const page = path.startsWith('/panduan/') ? 'panduan' : names[file] || file;
+    return { page: pages.includes(page) ? page : 'lainnya' };
+  }
+  let lastLink = null, lastTime = 0;
+  function track(event) {
+    if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
+    const link = event.target.closest?.('a[href^="https://wa.me/"]');
+    // Klik ganda pada tombol yang sama dihitung sekali.
+    if (!link || (link === lastLink && Date.now() - lastTime < 3000)) return;
+    lastLink = link; lastTime = Date.now();
+    const body = new Blob([JSON.stringify(clickSource(link))], { type: 'application/json' });
+    try { root.navigator.sendBeacon?.('/api/wa-click', body); } catch (_) { /* WhatsApp tetap terbuka */ }
+  }
+  document.addEventListener('click', track);
+  document.addEventListener('auxclick', track);
 })(window);

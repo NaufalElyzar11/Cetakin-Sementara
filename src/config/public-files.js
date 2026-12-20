@@ -1,7 +1,7 @@
 'use strict';
 
 const publicFiles = new Set([
-  'admin.html', 'cek-pesanan.html', 'cetak-3d.html', 'clicker.html', 'index.html', 'kalkulator-daya.html', 'panduan.html', 'produk.html', 'projek.html', 'robotika.html',
+  '404.html', 'admin.html', 'cek-pesanan.html', 'cetak-3d.html', 'clicker.html', 'index.html', 'kalkulator-daya.html', 'panduan.html', 'produk.html', 'projek.html', 'robotika.html',
   'admin.css', 'catalog.css', 'cek-pesanan.css', 'cetak-3d.css', 'clicker.css', 'guide.css', 'power.css', 'projek.css', 'styles.css',
   'admin.js', 'admin-report-core.js', 'admin-report.js', 'admin-table-core.js', 'analytics-init.js', 'app.js', 'catalog-core.js', 'catalog.js', 'cetak-3d.js', 'kits.js', 'clicker-assets.js',
   'cetak-3d-core.js', 'cetak-3d-viewer.js', 'cetak-3d-worker.js',

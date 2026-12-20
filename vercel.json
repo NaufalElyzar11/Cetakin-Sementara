@@ -58,6 +58,22 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/sitemap-produk.xml",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/robotika",
+      "destination": "/robotika.html"
+    },
+    {
+      "source": "/clicker",
+      "destination": "/clicker.html"
+    },
+    {
+      "source": "/panduan",
+      "destination": "/panduan.html"
+    },
+    {
       "source": "/cek",
       "destination": "/cek-pesanan.html"
     },

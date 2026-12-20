@@ -86,3 +86,17 @@
 @media(prefers-reduced-motion:reduce){.guide-card,.guide-card-art .component-art,.featured-guide,.guide-toast,.featured-cta>span,.wiring-svg [data-wire]{transition:none}.guide-card:hover{transform:none}.guide-card:hover .component-art{transform:none}}
 @media print{.site-header,.site-footer,.guide-toc,.reading-progress,.article-art,.copy-code,.diagram-expand,.article-hero-actions,.related-guides,.guide-end,.guide-toast{display:none!important}.article-layout{display:block}.container{width:100%}.article-hero{padding:0}.guide-section{break-inside:avoid}.wiring-svg{min-width:0}.code-block pre{white-space:pre-wrap}.code-block{background:#fff;color:#142936}.code-toolbar{background:#eee;color:#142936}.token-string,.token-keyword,.token-comment,.token-preprocessor{color:inherit}.guide-body{max-width:none}}
 .guide-references .hardware-note-tested{color:#1b6b3a;font-weight:700}
+/* Companion banner Kalkulator Daya di halaman Panduan */
+.guide-power-banner{margin-top:22px;display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:18px;background:var(--ink-deep);color:#fff;border:1px solid #263646;box-shadow:0 12px 26px rgba(17,26,35,.14);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.guide-power-banner:hover{transform:translateY(-2px);border-color:#ff7a00;box-shadow:0 16px 32px rgba(17,26,35,.22)}
+.guide-power-art{flex:none;width:74px;display:grid;place-items:center}
+.guide-power-art svg{width:100%;height:auto;display:block}
+.guide-power-copy{min-width:0;display:grid;gap:3px}
+.guide-power-kicker{font:700 11px/1.2 var(--display);letter-spacing:.12em;color:#ff9a43}
+.guide-power-copy strong{font:700 19px/1.2 var(--display);letter-spacing:-.025em;color:#fff}
+.guide-power-copy small{font-size:13.5px;line-height:1.45;color:#cbd5e1}
+.guide-power-btn{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--orange);color:#111a23;font:700 13.5px var(--display);white-space:nowrap}
+@media(max-width:760px){
+  .guide-power-banner{flex-wrap:wrap;padding:16px}
+  .guide-power-btn{margin-left:0;width:100%}
+}

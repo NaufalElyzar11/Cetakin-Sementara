@@ -8,6 +8,7 @@ const compression = require('compression');
 const cors = require('cors');
 const apiRouter = require('./src/routes/api.js');
 const { renderProductPage } = require('./src/controllers/productPageController.js');
+const { getProductSitemap } = require('./src/controllers/sitemapController.js');
 const { isPublicFile } = require('./src/config/public-files.js');
 
 const PORT = Number(process.env.PORT) || 8080;
@@ -74,6 +75,9 @@ app.get(['/gantungan-kunci', '/gantungan-kunci/', '/gantungan-kunci.html'], (req
 // Diisi server agar link produk yang dibagikan menampilkan nama, harga, dan foto produknya.
 app.get(['/produk', '/produk/', '/produk.html'], renderProductPage);
 
+// Daftar alamat semua produk aktif untuk Google (dirujuk dari robots.txt).
+app.get('/sitemap-produk.xml', getProductSitemap);
+
 app.get(['/cek', '/cek/', '/cek-pesanan.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'cek-pesanan.html'));
 });
@@ -93,7 +97,11 @@ app.get(/^\//, (req, res, next) => {
 });
 
 app.use((req, res) => {
-  res.status(404).send('404 Halaman tidak ditemukan');
+  // Permintaan gambar/skrip yang salah cukup dijawab teks singkat.
+  if (!req.accepts('html') || /\.(?!html$)[a-z0-9]+$/i.test(req.path)) return res.status(404).type('text').send('404 Tidak ditemukan');
+  return res.status(404).sendFile(path.join(__dirname, '404.html'), (err) => {
+    if (err && !res.headersSent) res.status(404).type('text').send('404 Halaman tidak ditemukan');
+  });
 });
 
 app.use((err, req, res, _next) => {

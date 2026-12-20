@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f7f4">
   <title>Kalkulator Daya Arduino &amp; Robotika: Cek Catu dan Baterai | Cetakin</title>
-  <meta name="description" content="Jumlahkan arus sensor, servo, motor, dan board Arduino/ESP32. Cek apakah USB atau step-down cukup, perlu catu motor terpisah atau tidak, dan perkirakan lama baterai.">
+  <meta name="description" content="Jumlahkan arus sensor, servo, motor, dan board Arduino/ESP32. Cek apakah USB atau step-down cukup, lihat skema aliran daya, dan perkirakan lama baterai.">
   <link rel="canonical" href="https://www.cetak-in.my.id/kalkulator-daya.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cetakin">
@@ -22,24 +22,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261220">
-  <link rel="stylesheet" href="./catalog.css?v=20261220">
-  <link rel="stylesheet" href="./power.css?v=20261220">
+  <link rel="stylesheet" href="./styles.css?v=20261221">
+  <link rel="stylesheet" href="./catalog.css?v=20261221">
+  <link rel="stylesheet" href="./power.css?v=20261221">
   <script type="module" src="./analytics-init.js"></script>
   <script src="./site-config.js" defer></script>
   <script src="./contact.js" defer></script>
   <script src="./app.js?v=20261120b" defer></script>
   <script src="./kits.js?v=20261120" defer></script>
-  <script src="./power-core.js?v=20261218" defer></script>
-  <script src="./power.js?v=20261218" defer></script>
+  <script src="./power-core.js?v=20261221" defer></script>
+  <script src="./power.js?v=20261221" defer></script>
 </head>
 
 <body data-page="power">
   <a class="skip-link" href="#konten">Lewati ke konten</a>
-  <header class="site-header" id="atas"><div class="nav-shell container"><a class="brand" href="./index.html" aria-label="Beranda Cetakin"><img src="./assets/logo.png" alt="Cetakin" width="532" height="169"></a><nav class="desktop-nav" aria-label="Navigasi utama"><a href="./cetak-3d.html">Cetak 3D</a><a href="./clicker.html">Clicker</a><a href="./robotika.html">Robotika</a><a href="./panduan.html">Panduan</a><a href="./projek.html">Jasa Projek</a></nav><a class="nav-cta" data-wa-context="general" href="https://wa.me/6285822801431">Hubungi kami <span aria-hidden="true">↗</span></a><button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu-ponsel"><span></span><span></span></button></div><nav class="mobile-nav" id="menu-ponsel" aria-label="Navigasi ponsel" hidden><a href="./index.html">Beranda</a><a href="./cetak-3d.html">Jasa cetak 3D</a><a href="./clicker.html">Clicker custom</a><a href="./robotika.html">Komponen robotika</a><a href="./panduan.html">Panduan komponen</a><a href="./projek.html">Jasa projek</a><a data-wa-context="general" href="https://wa.me/6285822801431">Hubungi kami ↗</a></nav></header>
+  <header class="site-header" id="atas"><div class="nav-shell container"><a class="brand" href="./index.html" aria-label="Beranda Cetakin"><img src="./assets/logo.png" alt="Cetakin" width="532" height="169"></a><nav class="desktop-nav" aria-label="Navigasi utama"><a href="./cetak-3d.html">Cetak 3D</a><a href="./clicker.html">Clicker</a><a href="./robotika.html">Robotika</a><a href="./panduan.html">Panduan</a><a href="./projek.html">Jasa Projek</a></nav><a class="nav-cta" data-wa-context="general" href="https://wa.me/6285822801431">Hubungi kami <span aria-hidden="true">↗</span></a><button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu-ponsel"><span></span><span></span></button></div><nav class="mobile-nav" id="menu-ponsel" aria-label="Navigasi ponsel" hidden><a href="./index.html">Beranda</a><a href="./cetak-3d.html">Jasa cetak 3D</a><a href="./clicker.html">Clicker custom</a><a href="./robotika.html">Komponen robotika</a><a href="./panduan.html">Panduan komponen</a><a href="./kalkulator-daya.html" aria-current="page">Kalkulator daya</a><a href="./projek.html">Jasa projek</a><a data-wa-context="general" href="https://wa.me/6285822801431">Hubungi kami ↗</a></nav></header>
 
   <main id="konten" class="catalog-main power-main">
-    <section class="catalog-hero container">
+    <section class="catalog-hero power-hero container">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="./index.html">Beranda</a>
         <span aria-hidden="true">/</span>
@@ -47,97 +47,222 @@
         <span aria-hidden="true">/</span>
         <span aria-current="page">Kalkulator daya</span>
       </nav>
-      <div class="catalog-title-row">
-        <h1>Kalkulator daya</h1>
-        <div class="catalog-intro">
-          <p>Jumlahkan arus board, sensor, servo, dan motor. Lihat apakah sumber 5 V-mu cukup, apakah motor perlu catu terpisah, dan kira-kira berapa lama baterai bertahan.</p>
+      <div class="power-hero-head">
+        <div>
+          <span class="section-index">ALAT BANTU GRATIS</span>
+          <h1>Kalkulator daya rangkaian</h1>
+          <p class="power-lead">Pilih paket kit atau ketuk komponen yang kamu pakai. Langsung lihat meteran beban, skema jalur catu, dan perkiraan lama baterai sebelum mulai merakit.</p>
         </div>
+        <a class="power-companion-link" href="./panduan.html">
+          <span class="power-companion-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <rect x="4" y="6" width="12" height="28" rx="3" fill="#1b8bbd"/>
+              <rect x="24" y="6" width="12" height="28" rx="3" fill="#111a23"/>
+              <path d="M16 13h8" stroke="#d9480f" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M16 20h8" stroke="#526270" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M16 27h8" stroke="#1b8bbd" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>
+            <small>BUTUH GAMBAR KABEL?</small>
+            <strong>Buka 21 Panduan Wiring</strong>
+          </span>
+        </a>
       </div>
     </section>
 
     <div class="container power-layout">
       <div class="power-form">
         <section class="power-card" aria-labelledby="preset-title">
-          <h2 id="preset-title">Mulai dari paket kit</h2>
-          <p class="power-help">Isi otomatis dengan komponen satu paket, lalu tambah atau ubah sesukamu.</p>
-          <div class="power-presets" id="power-presets"></div>
+          <div class="power-step-head">
+            <span class="power-step-num" aria-hidden="true">01</span>
+            <div>
+              <h2 id="preset-title">Mulai cepat dari paket kit</h2>
+              <p class="power-help">Satu klik langsung mengisi semua komponen proyek, lalu tinggal ubah seperlunya.</p>
+            </div>
+          </div>
+          <div class="power-presets" id="power-presets" role="group" aria-label="Pilih paket kit"></div>
         </section>
 
-        <section class="power-card" aria-labelledby="parts-title">
-          <div class="power-card-head">
-            <h2 id="parts-title">Komponen</h2>
-            <button type="button" class="power-text-button" id="clear-parts">Kosongkan</button>
+        <section class="power-card" aria-labelledby="picker-title">
+          <div class="power-step-head">
+            <span class="power-step-num" aria-hidden="true">02</span>
+            <div>
+              <h2 id="picker-title">Pilih komponen rangkaianmu</h2>
+              <p class="power-help">Ketuk komponen untuk menambahkan. Kartu bernuansa oranye adalah motor/servo yang menarik arus besar saat mulai bergerak.</p>
+            </div>
           </div>
-          <form class="power-add" id="add-part-form">
-            <label class="sr-only" for="part-select">Pilih komponen</label>
-            <select id="part-select"></select>
-            <button type="submit" class="button button-dark">Tambah</button>
-          </form>
-          <p class="power-help">Angka arus bawaan adalah titik awal. Ganti dengan angka dari label atau datasheet unitmu bila berbeda.</p>
-          <ul class="power-parts" id="power-parts" aria-live="polite"></ul>
-          <p class="power-empty" id="power-empty">Belum ada komponen. Pilih paket kit atau tambah komponen satu per satu.</p>
+
+          <div class="picker-toolbar">
+            <div class="picker-tabs" id="picker-tabs" role="tablist" aria-label="Kategori komponen"></div>
+            <label class="picker-search">
+              <span class="sr-only">Cari komponen</span>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg>
+              <input id="picker-search" type="search" placeholder="Cari Arduino, servo, sensor..." autocomplete="off">
+            </label>
+          </div>
+
+          <div class="picker-grid" id="picker-grid"></div>
+          <p class="picker-empty" id="picker-empty" hidden>Komponen tidak ditemukan. Coba kata lain atau buka tab Semua.</p>
+
+          <div class="power-selected-wrap">
+            <div class="power-card-head">
+              <h3 id="parts-title">Daftar rangkaianmu <span class="power-count-pill" id="parts-count">0 komponen</span></h3>
+              <button type="button" class="power-text-button" id="clear-parts" hidden>Kosongkan</button>
+            </div>
+            <ul class="power-parts" id="power-parts" aria-live="polite"></ul>
+            <p class="power-empty" id="power-empty">Belum ada komponen dipilih. Pilih paket kit di langkah 01 atau ketuk komponen di atas.</p>
+          </div>
         </section>
 
         <section class="power-card" aria-labelledby="supply-title">
-          <h2 id="supply-title">Sumber daya</h2>
-          <div class="power-fields">
+          <div class="power-step-head">
+            <span class="power-step-num" aria-hidden="true">03</span>
+            <div>
+              <h2 id="supply-title">Sumber daya &amp; baterai</h2>
+              <p class="power-help">Pilih sumber 5 V untuk board dan sensor, lalu atur baterai bila rangkaian dipakai tanpa kabel USB.</p>
+            </div>
+          </div>
+
+          <div class="source-cards" id="source-cards" role="radiogroup" aria-label="Pilih sumber 5 V"></div>
+
+          <div class="power-fields power-source-detail">
             <label class="power-field">
-              <span>Sumber 5 V untuk board &amp; sensor</span>
-              <select id="source-select"></select>
-            </label>
-            <label class="power-field">
-              <span>Kemampuan arus sumber (mA)</span>
+              <span>Kemampuan arus sumber 5 V (mA)</span>
               <input id="source-capacity" type="number" inputmode="numeric" min="0" max="20000" step="50">
             </label>
+            <div class="power-source-note-box">
+              <p class="power-help" id="source-note"></p>
+            </div>
           </div>
-          <p class="power-help" id="source-note"></p>
-          <label class="power-check">
+
+          <label class="power-toggle-card" for="separate-motor">
             <input id="separate-motor" type="checkbox" checked>
-            <span>Motor &amp; servo memakai catu terpisah (disarankan)</span>
+            <span>
+              <strong>Pisahkan catu daya motor &amp; servo (disarankan)</strong>
+              <small>Mencegah lonjakan arus servo atau motor DC membuat Arduino/ESP32 restart sendiri.</small>
+            </span>
           </label>
-          <label class="power-check">
-            <input id="use-battery" type="checkbox" checked>
-            <span>Hitung lama baterai</span>
-          </label>
-          <div class="power-fields" id="battery-fields">
-            <label class="power-field">
-              <span>Tegangan baterai (V)</span>
-              <input id="battery-volts" type="number" inputmode="decimal" min="0" max="48" step="0.1" value="7.4">
+
+          <div class="battery-box">
+            <label class="power-check">
+              <input id="use-battery" type="checkbox" checked>
+              <span>Hitung perkiraan lama baterai</span>
             </label>
-            <label class="power-field">
-              <span>Kapasitas baterai (mAh)</span>
-              <input id="battery-capacity" type="number" inputmode="numeric" min="0" max="100000" step="100" value="1500">
-            </label>
+            <div id="battery-panel">
+              <div class="battery-presets" id="battery-presets" role="group" aria-label="Pilih preset baterai"></div>
+              <div class="power-fields" id="battery-fields">
+                <label class="power-field">
+                  <span>Tegangan baterai (V)</span>
+                  <input id="battery-volts" type="number" inputmode="decimal" min="0" max="48" step="0.1" value="7.4">
+                </label>
+                <label class="power-field">
+                  <span>Kapasitas baterai (mAh)</span>
+                  <input id="battery-capacity" type="number" inputmode="numeric" min="0" max="100000" step="100" value="1500">
+                </label>
+              </div>
+              <p class="power-help" id="battery-help">Bawaan: dua baterai 18650 1500 mAh dipasang seri (7,4 V), seperti di paket robot.</p>
+            </div>
           </div>
-          <p class="power-help" id="battery-help">Bawaan: dua baterai 18650 1500 mAh dipasang seri (7,4 V), seperti di paket robot.</p>
         </section>
       </div>
 
-      <aside class="power-result" aria-labelledby="result-title">
+      <aside class="power-result" id="hasil-daya" aria-labelledby="result-title">
         <div class="power-result-inner">
-          <span class="section-index">HASIL</span>
-          <h2 id="result-title">Kebutuhan daya</h2>
-          <div class="power-status" id="power-status" data-level="none">
-            <strong id="status-title">Tambahkan komponen</strong>
-            <span id="status-text">Hasil muncul setelah ada komponen.</span>
+          <div class="power-result-head">
+            <span class="section-index">HASIL LANGSUNG</span>
+            <h2 id="result-title">Kondisi daya rangkaian</h2>
           </div>
-          <dl class="power-metrics">
-            <div><dt>Jalur 5 V (normal)</dt><dd id="logic-typ">0 mA</dd></div>
-            <div><dt>Jalur 5 V (puncak)</dt><dd id="logic-peak">0 mA</dd></div>
-            <div id="motor-metrics"><dt>Motor &amp; servo (normal / puncak)</dt><dd id="motor-values">–</dd></div>
-            <div id="battery-metric"><dt>Perkiraan lama baterai</dt><dd id="battery-hours">–</dd></div>
-          </dl>
+
+          <div class="power-status" id="power-status" data-level="none" role="status" aria-live="polite">
+            <div class="power-status-icon" id="status-icon" aria-hidden="true"></div>
+            <div class="power-status-copy">
+              <strong id="status-title">Pilih komponen dulu</strong>
+              <span id="status-text">Pilih paket kit atau ketuk komponen di sebelah kiri untuk melihat hasil.</span>
+            </div>
+            <button type="button" class="power-fix-btn" id="smart-fix-btn" hidden></button>
+          </div>
+
+          <!-- Meteran Beban 5 V -->
+          <div class="viz-block" id="meter-block">
+            <div class="viz-head">
+              <span>METERAN JALUR 5 V</span>
+              <strong id="meter-pct">0% dari sumber</strong>
+            </div>
+            <div class="meter-track" role="img" id="meter-track" aria-label="Meteran beban jalur 5 V: 0 persen">
+              <div class="meter-fill-peak" id="meter-peak" style="width:0%"></div>
+              <div class="meter-fill-typ" id="meter-typ" style="width:0%"></div>
+              <span class="meter-safe-line" title="Batas aman 80% (cadangan 25%)"></span>
+            </div>
+            <div class="meter-legend">
+              <span><i class="swatch-typ"></i>Normal: <b id="logic-typ">0 mA</b></span>
+              <span><i class="swatch-peak"></i>Puncak: <b id="logic-peak">0 mA</b></span>
+              <span class="meter-cap-label">Sumber: <b id="meter-cap">500 mA</b></span>
+            </div>
+            <p class="meter-safe-note">Garis putus-putus = batas aman 80% (sisakan 25% cadangan dari arus puncak).</p>
+          </div>
+
+          <!-- Skema Aliran Daya (SVG Dinamis) -->
+          <div class="viz-block viz-schematic">
+            <div class="viz-head">
+              <span>SKEMA ALIRAN DAYA</span>
+              <span class="viz-tag" id="schematic-mode">Belum ada beban</span>
+            </div>
+            <div class="schematic-stage" id="schematic-stage"></div>
+          </div>
+
+          <!-- Ringkasan Motor & Baterai Visual -->
+          <div class="viz-duo" id="viz-duo">
+            <div class="viz-mini-card" id="motor-metrics" hidden>
+              <span class="viz-mini-label">JALUR MOTOR &amp; SERVO</span>
+              <strong id="motor-values">0 mA</strong>
+              <small id="motor-sub">Normal / puncak</small>
+            </div>
+            <div class="viz-mini-card viz-battery-card" id="battery-metric">
+              <div class="battery-top">
+                <span class="viz-mini-label">PERKIRAAN BATERAI</span>
+                <span class="battery-glyph" id="battery-glyph" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i>
+                </span>
+              </div>
+              <strong id="battery-hours">–</strong>
+              <small id="battery-sub">Pilih komponen untuk menghitung</small>
+            </div>
+          </div>
+
+          <!-- Beban Terbesar per Komponen -->
+          <div class="viz-block" id="breakdown-block" hidden>
+            <div class="viz-head">
+              <span>KOMPONEN PALING BOROS</span>
+              <span>Arus puncak</span>
+            </div>
+            <ul class="breakdown-list" id="breakdown-list"></ul>
+          </div>
+
+          <!-- Peringatan Penting -->
           <ul class="power-warnings" id="power-warnings"></ul>
-          <p class="power-fineprint">Perkiraan kasar untuk perencanaan, bukan hasil ukur. Sumber disarankan punya cadangan 25% di atas arus puncak. Lama baterai memakai arus normal dan 80% kapasitas; motor yang sering menanjak atau macet menghabiskan baterai lebih cepat.</p>
+
+          <p class="power-fineprint">Perkiraan perencanaan, bukan hasil ukur alat. Angka arus tiap komponen bisa diubah di daftar rangkaian bila datasheet unitmu berbeda. Lama baterai memakai arus normal dan 80% kapasitas.</p>
+
           <div class="power-actions">
-            <a class="button button-primary" id="power-whatsapp" href="https://wa.me/6285822801431" target="_blank" rel="noopener noreferrer">Tanya via WhatsApp <span aria-hidden="true">↗</span></a>
+            <a class="button button-primary" id="power-whatsapp" href="https://wa.me/6285822801431" target="_blank" rel="noopener noreferrer">Tanya rangkaian ke WhatsApp <span aria-hidden="true">↗</span></a>
             <button type="button" class="power-text-button" id="copy-link">Salin link hitungan</button>
           </div>
-          <p class="power-links">Panduan terkait: <a href="./panduan/lm2596.html">Step-down LM2596</a>, <a href="./panduan/xl4005.html">XL4005</a>, <a href="./panduan/l298n.html">Driver L298N</a></p>
+          <p class="power-links">Panduan catu daya: <a href="./panduan/lm2596.html">Step-down LM2596</a> · <a href="./panduan/xl4005.html">XL4005</a> · <a href="./panduan/l298n.html">Driver L298N</a></p>
         </div>
       </aside>
     </div>
   </main>
+
+  <!-- Bar ringkas mengambang khusus layar kecil saat pengguna masih memilih komponen -->
+  <div class="power-mobile-bar" id="power-mobile-bar" data-level="none" hidden>
+    <div class="power-mobile-info">
+      <strong id="mobile-bar-title">Pilih komponen</strong>
+      <span id="mobile-bar-sub">0 mA puncak</span>
+    </div>
+    <a class="power-mobile-jump" href="#hasil-daya">Lihat hasil ↓</a>
+  </div>
+
   <div class="cart-toast" id="power-toast" role="status" aria-live="polite"></div>
 
   <footer class="site-footer catalog-footer">

@@ -10,6 +10,7 @@ const financeController = require('../controllers/financeController.js');
 const orderStatusController = require('../controllers/orderStatusController.js');
 const adminDataController = require('../controllers/adminDataController.js');
 const uploadController = require('../controllers/uploadController.js');
+const waClickController = require('../controllers/waClickController.js');
 
 const router = express.Router();
 
@@ -66,6 +67,16 @@ const orderStatusLimiter = rateLimit({
 });
 router.get('/order-status', orderStatusLimiter, orderStatusController.getOrderStatus);
 
+// Hitungan klik tombol WhatsApp; limiter menahan angka palsu dari satu pengunjung.
+const waClickLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: 'Terlalu banyak permintaan.' }
+});
+router.post('/wa-click', waClickLimiter, waClickController.recordClick);
+
 // 3. Auth Routes
 router.post('/auth/login', loginLimiter, retryOnConflict(authController.login));
 router.get('/auth/me', requireAuth, authController.getMe);
@@ -81,6 +92,7 @@ router.post('/admin/catalog-image', requireAuth, uploadController.uploadProductI
 
 // 4b. Riwayat aktivitas, Sampah, dan cadangan
 router.get('/admin/activity', requireAuth, adminDataController.getActivity);
+router.get('/admin/wa-clicks', requireAuth, waClickController.getReport);
 router.get('/admin/trash', requireAuth, adminDataController.getTrash);
 router.post('/admin/trash/:id/restore', requireAuth, retryOnConflict(adminDataController.restoreTrash));
 router.delete('/admin/trash/:id', requireAuth, retryOnConflict(adminDataController.deleteTrash));

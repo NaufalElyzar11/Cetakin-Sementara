@@ -1,82 +1,271 @@
-/* Kalkulator daya robotika */
+/* Kalkulator daya robotika: workbench visual & interaktif */
 .power-main [hidden]{display:none!important}
-.power-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:28px;align-items:start;padding-bottom:88px}
-.power-form{display:grid;gap:18px;min-width:0}
+.power-hero{padding-bottom:24px}
+.power-hero-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.power-hero-head h1{margin:12px 0 10px}
+.power-lead{font-size:16px;line-height:1.65;color:var(--muted);max-width:640px;margin:0}
+.power-companion-link{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:#e6f4fb;border:1px solid #b8d8ea;color:var(--ink-deep);min-height:64px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.power-companion-link:hover{transform:translateY(-2px);border-color:#1b8bbd;box-shadow:0 10px 24px rgba(27,139,189,.14)}
+.power-companion-icon{width:42px;height:42px;border-radius:11px;background:#fff;border:1px solid #cde4f0;display:grid;place-items:center;flex:none}
+.power-companion-icon svg{width:28px;height:28px}
+.power-companion-link small{display:block;font:700 11px var(--display);letter-spacing:.12em;color:#0f5f86}
+.power-companion-link strong{display:block;font:700 16px var(--display);letter-spacing:-.02em;margin-top:2px}
+
+.power-layout{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(360px,1fr);gap:28px;align-items:start;padding-bottom:96px}
+.power-form{display:grid;gap:20px;min-width:0}
 .power-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px}
-.power-card h2{font-size:26px;line-height:1.15;margin:0 0 6px;letter-spacing:-.04em}
-.power-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
-.power-help{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 16px}
+.power-step-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+.power-step-num{flex:none;width:36px;height:36px;border-radius:10px;background:var(--ink-deep);color:#fff;display:grid;place-items:center;font:700 14px var(--display);letter-spacing:.04em}
+.power-card h2{font-size:24px;line-height:1.15;margin:0 0 4px;letter-spacing:-.035em}
+.power-card h3{font-size:18px;line-height:1.25;margin:0;letter-spacing:-.025em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.power-card-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px}
+.power-help{font-size:14px;line-height:1.55;color:#4d5b68;margin:0}
 .power-help a,.power-part-note a,.power-links a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.power-text-button{background:none;border:0;padding:8px 0;min-height:44px;font-size:14px;font-weight:700;color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}
 
-.power-presets{display:flex;flex-wrap:wrap;gap:10px}
-.power-chip{border:1px solid var(--ink);background:transparent;border-radius:100px;padding:10px 16px;font-size:14px;font-weight:600;color:var(--ink);transition:background .2s,color .2s}
-.power-chip:hover{background:var(--ink);color:#fff}
-.power-text-button{background:none;border:0;padding:6px 0;font-size:14px;font-weight:700;color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}
+/* 01. Preset kit visual */
+.power-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.power-preset-card{display:flex;align-items:center;gap:12px;text-align:left;padding:13px 14px;border-radius:16px;border:1px solid #d4d8d4;background:var(--paper);color:var(--ink-deep);min-height:68px;transition:border-color .2s,background .2s,transform .2s,box-shadow .2s}
+.power-preset-card:hover{border-color:var(--ink-deep);background:#fff;transform:translateY(-2px);box-shadow:0 10px 22px rgba(17,26,35,.07)}
+.power-preset-card[aria-pressed=true]{background:var(--ink-deep);color:#fff;border-color:var(--ink-deep)}
+.power-preset-ico{flex:none;width:42px;height:42px;border-radius:11px;background:#fff;border:1px solid #dde1de;display:grid;place-items:center;color:var(--ink-deep)}
+.power-preset-card[aria-pressed=true] .power-preset-ico{background:#1f2f3f;border-color:#354a5f;color:#ff9a43}
+.power-preset-ico svg{width:24px;height:24px}
+.power-preset-body{min-width:0;display:grid;gap:3px}
+.power-preset-body strong{font:700 14px/1.25 var(--display);letter-spacing:-.02em}
+.power-preset-body small{font-size:12px;color:#4d5b68}
+.power-preset-card[aria-pressed=true] .power-preset-body small{color:#cbd5e1}
 
-.power-add{display:flex;gap:10px;margin:12px 0}
-.power-add select,.power-field select,.power-field input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px}
-.power-add select{flex:1;min-width:0}
-.power-add .button{flex:none;min-height:48px}
+/* 02. Pemilih komponen visual */
+.picker-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.picker-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.picker-tab{border:1px solid #cfd4d0;background:#fff;color:#4d5b68;border-radius:10px;padding:0 13px;min-height:44px;font:700 13px var(--body);transition:background .18s,color .18s,border-color .18s}
+.picker-tab:hover{border-color:var(--ink-deep);color:var(--ink-deep)}
+.picker-tab[aria-selected=true]{background:var(--ink-deep);border-color:var(--ink-deep);color:#fff}
+.picker-search{position:relative;flex:1 1 200px;min-width:180px;max-width:260px}
+.picker-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#526270;pointer-events:none}
+.picker-search input{width:100%;min-height:44px;border:1px solid #cfd4d0;border-radius:10px;padding:0 12px 0 36px;background:var(--paper);color:var(--ink-deep);font-size:14px}
 
+.picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;max-height:330px;overflow-y:auto;padding:2px 4px 6px 2px;scrollbar-width:thin}
+.picker-tile{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:10px;text-align:left;padding:11px 12px;border-radius:14px;border:1px solid #dcded9;background:var(--paper);color:var(--ink-deep);min-height:66px;transition:border-color .18s,background .18s,transform .15s}
+.picker-tile:hover{border-color:var(--ink-deep);background:#fff;transform:translateY(-1px)}
+.picker-tile.is-motor{background:#fff6ec;border-color:#f2cfa8}
+.picker-tile.is-motor:hover{border-color:var(--orange-deep);background:#fff9f2}
+.picker-tile.is-added{border-color:var(--ink-deep);box-shadow:inset 0 0 0 1px var(--ink-deep);background:#fff}
+.picker-tile.is-motor.is-added{border-color:var(--orange-deep);box-shadow:inset 0 0 0 1px var(--orange-deep)}
+.picker-ico{width:36px;height:36px;border-radius:10px;background:#fff;border:1px solid #e1e4e0;display:grid;place-items:center;color:#0f5f86;flex:none}
+.picker-tile.is-motor .picker-ico{color:var(--orange-deep);border-color:#f4d3b0}
+.picker-ico svg{width:20px;height:20px}
+.picker-tile-info{min-width:0;display:grid;gap:4px}
+.picker-tile-name{font:700 13px/1.25 var(--body);color:var(--ink-deep);padding-right:22px}
+.picker-tile-meta{font-size:12px;color:#4d5b68;font-weight:600}
+.picker-tile.is-motor .picker-tile-meta{color:#8f3a00}
+.picker-qty-tag{position:absolute;top:8px;right:8px;min-width:24px;height:22px;padding:0 6px;border-radius:8px;background:var(--ink-deep);color:#fff;font:700 12px/22px var(--display);text-align:center}
+.picker-tile.is-motor .picker-qty-tag{background:var(--orange-deep)}
+.picker-plus-tag{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:7px;background:#e6e9e6;color:var(--ink-deep);font:700 15px/22px var(--display);text-align:center}
+.picker-tile:hover .picker-plus-tag{background:var(--ink-deep);color:#fff}
+.picker-empty{font-size:14px;color:#4d5b68;margin:8px 0 0;padding:14px;border-radius:12px;background:var(--paper);border:1px dashed #c8cdc9}
+
+/* Daftar komponen terpilih */
+.power-selected-wrap{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.power-count-pill{font:700 12px var(--display);padding:4px 10px;border-radius:8px;background:#eef1ee;color:#3d4a54}
 .power-parts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.power-part{display:grid;gap:12px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--paper)}
-.power-part.rail-motor{background:#fff6ec;border-color:#f6d7b6}
-.power-part-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.power-part-title strong{font-size:16px}
-.power-part-note{font-size:13px;line-height:1.5;color:var(--muted);margin:4px 0 0}
-.power-badge{font:700 12px var(--display);letter-spacing:.1em;text-transform:uppercase;border-radius:100px;padding:4px 8px;background:#e9ece8;color:#4d5963}
-.power-badge.basis-datasheet{background:var(--blue-pale);color:#0b5c83}
-.power-badge.rail{background:#ffe4c7;color:var(--orange-deep)}
-.power-part-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
-.power-qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:#fff;height:42px}
-.power-qty button{width:38px;height:100%;border:0;background:none;font-size:18px;color:var(--ink)}
+.power-part{display:grid;gap:10px;border:1px solid var(--line);border-radius:15px;padding:13px 15px;background:var(--paper)}
+.power-part.rail-motor{background:#fff6ec;border-color:#f3d2ae}
+.power-part-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.power-part-info{min-width:0}
+.power-part-title{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.power-part-title strong{font-size:15px;color:var(--ink-deep)}
+.power-badge{font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:3px 7px;background:#e4e8e5;color:#3d4a54}
+.power-badge.basis-datasheet{background:#dff1fb;color:#0f5f86}
+.power-badge.rail{background:#ffe1bf;color:#8f3a00}
+.power-part-summary{font-size:13px;color:#4d5b68;margin:4px 0 0;line-height:1.45}
+.power-part-summary b{color:var(--ink-deep)}
+.power-part-note{font-size:12px;line-height:1.5;color:#4d5b68;margin:4px 0 0}
+
+.power-part-bar{height:5px;border-radius:10px;background:rgba(17,26,35,.08);overflow:hidden}
+.power-part-bar i{display:block;height:100%;border-radius:10px;background:#1b8bbd;transition:width .25s ease}
+.power-part.rail-motor .power-part-bar i{background:#ff7a00}
+
+.power-part-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.power-qty{display:flex;align-items:center;border:1px solid #cbd0cc;border-radius:10px;background:#fff;height:44px}
+.power-qty button{width:40px;height:100%;border:0;background:none;font-size:18px;font-weight:700;color:var(--ink-deep)}
+.power-qty button:hover{background:#eef1ee}
 .power-qty input{width:44px;border:0;text-align:center;font-weight:700;background:none;appearance:textfield;-moz-appearance:textfield}
 .power-qty input::-webkit-inner-spin-button{appearance:none}
-.power-current{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:6px;font-size:12px;color:var(--muted)}
+.power-edit-toggle{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #cbd0cc;background:#fff;font-size:13px;font-weight:700;color:#364552}
+.power-edit-toggle:hover,.power-edit-toggle[aria-expanded=true]{border-color:var(--ink-deep);color:var(--ink-deep)}
+.power-remove{margin-left:auto;min-width:44px;height:44px;border:1px solid #cbd0cc;border-radius:10px;background:#fff;font-size:20px;color:#4d5b68}
+.power-remove:hover{color:#b42318;border-color:#b42318;background:#fff5f5}
+
+.power-edit-drawer{display:flex;flex-wrap:wrap;gap:12px;padding-top:10px;border-top:1px dashed #d4d8d4}
+.power-current{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:6px;font-size:12px;color:#4d5b68}
 .power-current span{grid-column:1/-1;font-weight:700;margin-bottom:3px}
-.power-current input{width:84px;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:#fff;font-weight:600}
-.power-remove{margin-left:auto;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:20px;color:var(--muted)}
-.power-remove:hover{color:#b42318;border-color:#b42318}
-.power-empty{font-size:14px;color:var(--muted);border:1px dashed var(--line);border-radius:16px;padding:18px;margin:0}
+.power-current input{width:88px;height:44px;border:1px solid #cbd0cc;border-radius:10px;padding:0 10px;background:#fff;font-weight:600;color:var(--ink-deep)}
+.power-empty{font-size:14px;color:#4d5b68;border:1px dashed #c7cdc9;border-radius:14px;padding:18px;margin:0;background:var(--paper)}
+
+/* 03. Sumber daya & baterai */
+.source-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.source-card{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid #d4d8d4;background:var(--paper);color:var(--ink-deep);min-height:64px;transition:border-color .18s,background .18s}
+.source-card:hover{border-color:var(--ink-deep);background:#fff}
+.source-card[aria-checked=true]{background:var(--ink-deep);color:#fff;border-color:var(--ink-deep)}
+.source-card-ico{width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid #dfe2de;display:grid;place-items:center;color:#0f5f86;flex:none}
+.source-card[aria-checked=true] .source-card-ico{background:#1f2f3f;border-color:#354a5f;color:#ff9a43}
+.source-card-ico svg{width:22px;height:22px}
+.source-card strong{display:block;font:700 14px/1.25 var(--display)}
+.source-card small{display:block;font-size:12px;color:#4d5b68;margin-top:2px}
+.source-card[aria-checked=true] small{color:#cbd5e1}
 
 .power-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
-.power-field{display:grid;gap:6px;font-size:13px;font-weight:700}
-.power-check{display:flex;align-items:center;gap:10px;font-size:15px;margin:12px 0}
-.power-check input{width:20px;height:20px;accent-color:var(--orange)}
+.power-source-detail{align-items:end;margin-bottom:14px}
+.power-source-note-box{padding:10px 14px;border-radius:12px;background:var(--paper);border:1px solid #e2e5e0;min-height:48px;display:flex;align-items:center}
+.power-field{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--ink-deep)}
+.power-field input{width:100%;min-height:48px;border:1px solid #cbd0cc;border-radius:12px;padding:0 14px;background:var(--paper);color:var(--ink-deep);font:inherit;font-size:15px}
 
-.power-result{position:sticky;top:104px}
-.power-result-inner{background:var(--ink-deep);color:#fff;border-radius:24px;padding:28px}
-.power-result .section-index{color:var(--orange)}
-.power-result h2{font-size:30px;margin:12px 0 18px;letter-spacing:-.04em}
-.power-status{border-radius:16px;padding:16px;background:rgba(255,255,255,.08);display:grid;gap:4px;margin-bottom:18px}
-.power-status strong{font:700 20px var(--display)}
-.power-status span{font-size:14px;line-height:1.5;color:#d6dbe0}
-.power-status[data-level=ok]{background:#123d2b}
+.power-toggle-card{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:14px;background:#fff6ec;border:1px solid #f2cfa8;cursor:pointer;margin-bottom:14px}
+.power-toggle-card input{width:22px;height:22px;accent-color:var(--orange-deep);margin-top:2px;flex:none}
+.power-toggle-card strong{display:block;font-size:14px;color:var(--ink-deep)}
+.power-toggle-card small{display:block;font-size:13px;color:#5a4635;line-height:1.45;margin-top:3px}
+
+.battery-box{padding-top:14px;border-top:1px solid var(--line)}
+.power-check{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin:0 0 12px;min-height:44px;cursor:pointer}
+.power-check input{width:20px;height:20px;accent-color:var(--orange-deep)}
+.battery-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.battery-preset-btn{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid #d4d8d4;background:var(--paper);min-height:54px;color:var(--ink-deep);transition:border-color .18s,background .18s}
+.battery-preset-btn:hover{border-color:var(--ink-deep);background:#fff}
+.battery-preset-btn[aria-pressed=true]{border-color:var(--orange-deep);background:#fff4e8;box-shadow:inset 0 0 0 1px var(--orange-deep)}
+.battery-preset-btn strong{display:block;font-size:13px;line-height:1.25}
+.battery-preset-btn small{display:block;font-size:12px;color:#4d5b68;margin-top:2px}
+
+/* Panel Hasil Visual (Dark Workbench) */
+.power-result{position:sticky;top:96px}
+.power-result-inner{background:var(--ink-deep);color:#fff;border-radius:24px;padding:26px;display:grid;gap:16px}
+.power-result-head .section-index{color:#ff9a43}
+.power-result h2{font-size:28px;margin:8px 0 0;letter-spacing:-.04em}
+
+.power-status{border-radius:16px;padding:15px 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
+.power-status-icon{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.1);display:grid;place-items:center;color:#cbd5e1}
+.power-status-icon svg{width:22px;height:22px}
+.power-status-copy{display:grid;gap:3px}
+.power-status strong{font:700 19px/1.2 var(--display)}
+.power-status span{font-size:13.5px;line-height:1.5;color:#cbd5e1}
+.power-status[data-level=ok]{background:#123d2b;border-color:#23674a}
+.power-status[data-level=ok] .power-status-icon{background:rgba(110,231,168,.16);color:#6ee7a8}
 .power-status[data-level=ok] strong{color:#6ee7a8}
-.power-status[data-level=tight]{background:#43320f}
+.power-status[data-level=tight]{background:#43320f;border-color:#7d5d1a}
+.power-status[data-level=tight] .power-status-icon{background:rgba(252,211,77,.16);color:#fcd34d}
 .power-status[data-level=tight] strong{color:#fcd34d}
-.power-status[data-level=short]{background:#4a1a17}
+.power-status[data-level=short]{background:#4a1a17;border-color:#8a2c26}
+.power-status[data-level=short] .power-status-icon{background:rgba(252,165,165,.18);color:#fca5a5}
 .power-status[data-level=short] strong{color:#fca5a5}
-.power-metrics{display:grid;gap:0;margin:0 0 16px}
-.power-metrics div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.12)}
-.power-metrics dt{font-size:14px;color:#c4cbd2}
-.power-metrics dd{margin:0;font-weight:700;text-align:right}
-.power-warnings{margin:0 0 16px;padding-left:18px;display:grid;gap:8px;font-size:14px;line-height:1.55;color:#fde7cf}
+
+.power-fix-btn{grid-column:1/-1;margin-top:4px;min-height:44px;padding:10px 14px;border-radius:10px;border:0;background:#ff7a00;color:#111a23;font:700 13.5px var(--display);text-align:center;transition:background .18s,transform .15s}
+.power-fix-btn:hover{background:#ff9433;transform:translateY(-1px)}
+
+/* Meteran Kapasitas */
+.viz-block{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:15px}
+.viz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font:700 11.5px var(--display);letter-spacing:.1em;color:#cbd5e1}
+.viz-head strong{font-size:13px;letter-spacing:0;color:#fff}
+.viz-tag{padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:#e2e8f0;font-size:11px;letter-spacing:.03em}
+.viz-tag.is-warn{background:#4a1a17;color:#fca5a5}
+.viz-tag.is-ok{background:#123d2b;color:#6ee7a8}
+
+.meter-track{position:relative;height:18px;border-radius:8px;background:#1f2d3a;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.meter-fill-peak,.meter-fill-typ{position:absolute;left:0;top:0;bottom:0;border-radius:7px;transition:width .3s ease,background-color .25s ease}
+.meter-fill-peak{background:repeating-linear-gradient(135deg,#2596cc,#2596cc 6px,#1a729e 6px,#1a729e 12px)}
+.meter-fill-typ{background:#38bdf8}
+.meter-track[data-level=ok] .meter-fill-peak{background:repeating-linear-gradient(135deg,#2da46a,#2da46a 6px,#218253 6px,#218253 12px)}
+.meter-track[data-level=ok] .meter-fill-typ{background:#6ee7a8}
+.meter-track[data-level=tight] .meter-fill-peak{background:repeating-linear-gradient(135deg,#d99a1e,#d99a1e 6px,#b37a10 6px,#b37a10 12px)}
+.meter-track[data-level=tight] .meter-fill-typ{background:#fcd34d}
+.meter-track[data-level=short] .meter-fill-peak{background:repeating-linear-gradient(135deg,#e0483e,#e0483e 6px,#b42318 6px,#b42318 12px)}
+.meter-track[data-level=short] .meter-fill-typ{background:#fca5a5}
+.meter-safe-line{position:absolute;left:80%;top:0;bottom:0;width:2px;background:repeating-linear-gradient(to bottom,#fff,#fff 4px,transparent 4px,transparent 7px);opacity:.85}
+
+.meter-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;font-size:12.5px;color:#cbd5e1}
+.meter-legend span{display:inline-flex;align-items:center;gap:6px}
+.meter-legend b{color:#fff}
+.meter-cap-label{margin-left:auto}
+.swatch-typ,.swatch-peak{display:inline-block;width:10px;height:10px;border-radius:3px}
+.swatch-typ{background:#6ee7a8}
+.swatch-peak{background:repeating-linear-gradient(135deg,#cbd5e1,#cbd5e1 3px,#64748b 3px,#64748b 6px)}
+.meter-safe-note{font-size:12px;color:#b4c0ca;margin:8px 0 0;line-height:1.45}
+
+/* Skema Aliran Daya SVG */
+.schematic-stage{border-radius:12px;background:#0b1219;border:1px solid rgba(255,255,255,.08);padding:8px;overflow:hidden}
+.schematic-svg{display:block;width:100%;height:auto}
+
+/* Kartu Mini Motor & Baterai */
+.viz-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.viz-mini-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:13px 14px;display:grid;gap:4px}
+.viz-mini-label{font:700 11px var(--display);letter-spacing:.1em;color:#cbd5e1}
+.viz-mini-card strong{font:700 20px/1.15 var(--display);color:#fff}
+.viz-mini-card small{font-size:12px;color:#b4c0ca;line-height:1.4}
+.battery-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.battery-glyph{display:inline-flex;align-items:center;gap:2px;padding:2px 3px;border:1.5px solid #cbd5e1;border-radius:4px;position:relative}
+.battery-glyph::after{content:'';position:absolute;right:-4px;top:3px;bottom:3px;width:2.5px;border-radius:0 2px 2px 0;background:#cbd5e1}
+.battery-glyph i{display:block;width:4px;height:9px;border-radius:1px;background:rgba(255,255,255,.14)}
+.battery-glyph i.on{background:#6ee7a8}
+.battery-glyph.is-mid i.on{background:#fcd34d}
+.battery-glyph.is-low i.on{background:#fca5a5}
+
+/* Beban terbesar */
+.breakdown-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.breakdown-item{display:grid;gap:4px}
+.breakdown-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#e2e8f0}
+.breakdown-row strong{color:#fff;white-space:nowrap}
+.breakdown-bar{height:7px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+.breakdown-bar i{display:block;height:100%;border-radius:6px;background:#38bdf8}
+.breakdown-item.rail-motor .breakdown-bar i{background:#ff9a43}
+
+/* Peringatan */
+.power-warnings{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .power-warnings:empty{display:none}
-.power-fineprint{font-size:12px;line-height:1.6;color:#9aa5af;margin:0 0 18px}
-.power-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.power-warnings li{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:rgba(255,154,67,.12);border:1px solid rgba(255,154,67,.28);font-size:13px;line-height:1.5;color:#fde7cf}
+.power-warnings li svg{flex:none;width:18px;height:18px;margin-top:2px;color:#ff9a43}
+
+.power-fineprint{font-size:12px;line-height:1.55;color:#b4c0ca;margin:0}
+.power-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.power-actions .button-primary{flex:1 1 220px}
 .power-result .power-text-button{color:#fff}
-.power-links{font-size:13px;line-height:1.6;color:#c4cbd2;margin:18px 0 0}
+.power-links{font-size:13px;line-height:1.6;color:#cbd5e1;margin:0}
 .power-result .power-links a{color:#fff}
 
-@media (max-width:980px){
+/* Mobile floating status bar */
+.power-mobile-bar{display:none}
+
+@media (max-width:1040px){
+  .power-hero-head{grid-template-columns:1fr;align-items:start}
   .power-layout{grid-template-columns:1fr}
   .power-result{position:static}
+  .power-main{padding-bottom:84px}
+  .power-mobile-bar:not([hidden]){
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:88;
+    background:var(--ink-deep);color:#fff;padding:10px 14px;border-radius:16px;
+    border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 32px rgba(17,26,35,.35);
+  }
+  .power-mobile-bar[data-level=ok]{border-color:#2b8a5c}
+  .power-mobile-bar[data-level=tight]{border-color:#b88618}
+  .power-mobile-bar[data-level=short]{border-color:#c9382f}
+  .power-mobile-info{min-width:0;display:grid;gap:2px}
+  .power-mobile-info strong{font:700 14px/1.2 var(--display);color:#fff}
+  .power-mobile-bar[data-level=ok] strong{color:#6ee7a8}
+  .power-mobile-bar[data-level=tight] strong{color:#fcd34d}
+  .power-mobile-bar[data-level=short] strong{color:#fca5a5}
+  .power-mobile-info span{font-size:12px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .power-mobile-jump{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border-radius:11px;background:var(--orange);color:#111a23;font:700 13px var(--display);white-space:nowrap}
+  #power-toast{top:82px;bottom:auto;transform:translate(-50%,-14px);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 26px rgba(17,26,35,.28)}
+  #power-toast.is-visible{transform:translate(-50%,0)}
 }
-@media (max-width:560px){
+
+@media (max-width:640px){
   .container.power-layout{width:min(100% - 28px,1240px)}
-  .power-card{padding:20px;border-radius:18px}
-  .power-fields{grid-template-columns:1fr}
-  .power-add{flex-direction:column}
-  .power-current input{width:72px}
+  .power-card{padding:18px;border-radius:18px}
+  .power-result-inner{padding:20px;border-radius:20px}
+  .power-presets,.source-cards,.battery-presets,.power-fields{grid-template-columns:1fr}
+  .picker-grid{grid-template-columns:1fr;max-height:290px}
+  .picker-search{max-width:none}
+  .meter-cap-label{margin-left:0}
+  .power-companion-link{width:100%}
 }

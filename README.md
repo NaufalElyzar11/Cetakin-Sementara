@@ -39,6 +39,11 @@ Lalu buka di browser:
 - `gantungan-kunci.html`: katalog dengan filter asal desain/seri.
 - `produk.html?id=...`: satu gambar, harga, stok, deskripsi, spesifikasi, jumlah, subtotal, tautan produk, rekomendasi, dan pesanan WhatsApp.
   - Halaman ini dikirim oleh server (`src/controllers/productPageController.js`), bukan file statis. Untuk produk aktif, judul, deskripsi, canonical, dan tag Open Graph diisi nama, harga, dan foto produk, sehingga link yang dibagikan di WhatsApp/Facebook menampilkan produknya. Foto hanya dipakai bila `image_url` berupa alamat `https://`; selain itu tetap memakai `og-robotika.jpg`. CDN Vercel menyimpan hasilnya 5 menit per alamat (`s-maxage=300`).
+  - Server juga menambahkan data terstruktur `Product` (harga dan stok) untuk Google. Produk yang sudah dihapus atau dinonaktifkan dikirim dengan `noindex`.
+- `/sitemap-produk.xml` (`src/controllers/sitemapController.js`): daftar semua produk aktif, dibuat dari katalog dan dirujuk di `robots.txt`. `sitemap.xml` tetap untuk halaman biasa.
+- `404.html`: halaman untuk alamat yang salah. Semua tautannya diawali `/` karena bisa tampil di alamat bertingkat seperti `/panduan/...`.
+- **Klik WhatsApp**: `contact.js` mengirim asal klik (halaman, produk, atau keranjang) ke `POST /api/wa-click`, dan Ringkasan admin menampilkan totalnya 30 hari terakhir. Yang disimpan hanya angka per hari, tanpa isi pesan, nomor, atau alamat IP. Datanya di baris `main_state--side--klik-wa-TAHUN-BULAN` pada tabel Supabase yang sama (lokal: `data/side/`), terpisah dari database utama. Vercel Web Analytics tidak dipakai untuk ini karena event khusus tidak tersedia di paket Hobby.
+- Kategori robotika dibakukan di `src/services/categories.js`. Nama lama seperti "aktuator" atau "Baterai" otomatis masuk ke "Motor & Servo" dan "Baterai & Holder"; kategori baru yang belum dikenal tetap dipakai apa adanya.
 - `site-config.js`: nomor WhatsApp, alamat API katalog, interval pembaruan.
 - `catalog-core.js`: parser CSV dari API, validasi, filter, dan format pesan Nama produk yang seluruhnya HURUF BESAR dirapikan hanya saat ditampilkan (`displayName`); data dan pesan WhatsApp tetap memakai nama asli.
 - `catalog.js` / `catalog.css`: interaksi dan tampilan katalog/detail.
@@ -87,7 +92,7 @@ Untuk penggunaan komersial Cetakin, pilih paket yang mengizinkannya; **Vercel Ho
 
 **GitHub tetap dapat dipakai sebagai repositori sumber kode.** GitHub Pages tidak disarankan untuk versi katalog penjualan ini: kebijakannya membatasi penggunaan untuk menjalankan bisnis daring atau situs yang berfokus memfasilitasi transaksi komersial. [Batasan GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 
-Semua tautan halaman/aset lokal bersifat relatif.
+Semua tautan halaman/aset lokal bersifat relatif, kecuali di `404.html`.
 
 ## Pemeriksaan pengembangan
 

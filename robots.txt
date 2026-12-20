@@ -2,5 +2,7 @@ User-agent: *
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
+Allow: /api/catalog
 
 Sitemap: https://www.cetak-in.my.id/sitemap.xml
+Sitemap: https://www.cetak-in.my.id/sitemap-produk.xml

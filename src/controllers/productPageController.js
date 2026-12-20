@@ -6,12 +6,18 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { loadDb } = require('../config/db.js');
+const { canonicalCategory } = require('../services/categories.js');
 
 const SITE_URL = 'https://www.cetak-in.my.id';
 const TEMPLATE = path.join(__dirname, '..', '..', 'produk.html');
 
 const escapeAttr = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const rupiah = (amount) => `Rp${new Intl.NumberFormat('id-ID').format(Math.max(0, Math.round(Number(amount) || 0)))}`;
+
+// Sama dengan syarat tampil di katalog publik: aktif, bernama, dan punya kategori/seri.
+function isListable(item) {
+  return Boolean(item && item.id && item.active && String(item.name || '').trim() && String((item.type === 'robotika' ? item.category : item.origin) || '').trim());
+}
 
 function findProduct(catalog, id) {
   if (!id || typeof id !== 'string' || id.length > 80) return null;
@@ -42,6 +48,35 @@ function productMeta(product) {
   };
 }
 
+// Data terstruktur (schema.org) agar Google bisa membaca harga dan stok tanpa menjalankan JavaScript.
+function productSchema(product, meta = productMeta(product)) {
+  const price = Math.max(0, Math.round(Number(product.price) || 0));
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: String(product.name).trim(),
+    description: shorten(product.description, 500) || meta.description,
+    sku: String(product.id),
+    category: product.type === 'robotika' ? canonicalCategory(product.category) : 'Gantungan kunci',
+    url: meta.url,
+  };
+  if (meta.image) schema.image = [meta.image];
+  if (price > 0) {
+    schema.offers = {
+      '@type': 'Offer',
+      url: meta.url,
+      price: String(price),
+      priceCurrency: 'IDR',
+      availability: `https://schema.org/${Number(product.stock) > 0 ? 'InStock' : 'OutOfStock'}`,
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@type': 'LocalBusiness', name: 'Cetakin', url: `${SITE_URL}/` },
+    };
+  }
+  return schema;
+}
+// "<" di-escape supaya teks produk tidak bisa menutup tag <script>.
+const schemaTag = (schema) => `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>`;
+
 // Ganti tag di produk.html. Tag yang tidak ditemukan dibiarkan; HTML lain tidak disentuh.
 function applyMeta(html, meta) {
   const attr = (value) => escapeAttr(value);
@@ -60,6 +95,8 @@ function applyMeta(html, meta) {
       .replace(/\s*<meta property="og:image:height" content="[^"]*">/, '')
       .replace(/(<meta name="twitter:card" content=")[^"]*(")/, '$1summary$2');
   }
+  // Fungsi pengganti dipakai agar tanda $ di teks produk tidak dibaca sebagai pola.
+  if (meta.schema) out = out.replace('</head>', () => `  ${schemaTag(meta.schema)}\n</head>`);
   return out;
 }
 
@@ -68,17 +105,22 @@ async function renderProductPage(req, res, next) {
     const html = await fs.readFile(TEMPLATE, 'utf8');
     const id = typeof req.query.id === 'string' ? req.query.id : '';
     let product = null;
+    let missing = false;
     if (id) {
-      try { product = findProduct((await loadDb()).catalog, id); }
+      try { product = findProduct((await loadDb()).catalog, id); missing = !product; }
       catch (err) { console.error('[PRODUCT PAGE]', err.message); }
     }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     // CDN Vercel menyimpan halaman 5 menit per alamat; browser selalu meminta ulang.
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
-    return res.send(product ? applyMeta(html, productMeta(product)) : html);
+    // Produk yang sudah dihapus atau dinonaktifkan tidak perlu muncul di hasil pencarian.
+    if (missing) res.setHeader('X-Robots-Tag', 'noindex');
+    if (!product) return res.send(html);
+    const meta = productMeta(product);
+    return res.send(applyMeta(html, { ...meta, schema: productSchema(product, meta) }));
   } catch (err) {
     return next(err);
   }
 }
 
-module.exports = { renderProductPage, productMeta, applyMeta, findProduct };
+module.exports = { SITE_URL, renderProductPage, productMeta, productSchema, applyMeta, findProduct, isListable };

@@ -37,10 +37,18 @@
 
   // Sumber 5 V. `capacity` adalah angka perencanaan konservatif, bukan rating maksimum chip.
   const SOURCES = [
-    { id: 'usb', label: 'USB komputer', capacity: 500, note: 'Batas port USB 2.0.' },
-    { id: 'lm2596', label: 'Step-down LM2596', capacity: 2000, guide: 'lm2596', note: 'Rating chip 3 A; rencanakan lebih rendah karena board bisa panas.' },
-    { id: 'xl4005', label: 'Step-down XL4005', capacity: 3000, guide: 'xl4005', note: 'Rating chip 5 A; rencanakan lebih rendah karena board bisa panas.' },
-    { id: 'custom', label: 'Adaptor/sumber lain', capacity: 1000, note: 'Isi sesuai label sumbermu.' },
+    { id: 'usb', label: 'USB komputer', shortLabel: 'USB Laptop', capacity: 500, note: 'Batas port USB 2.0.' },
+    { id: 'lm2596', label: 'Step-down LM2596', shortLabel: 'LM2596 (2 A)', capacity: 2000, guide: 'lm2596', note: 'Rating chip 3 A; rencanakan lebih rendah karena board bisa panas.' },
+    { id: 'xl4005', label: 'Step-down XL4005', shortLabel: 'XL4005 (3 A)', capacity: 3000, guide: 'xl4005', note: 'Rating chip 5 A; rencanakan lebih rendah karena board bisa panas.' },
+    { id: 'custom', label: 'Adaptor/sumber lain', shortLabel: 'Adaptor lain', capacity: 1000, note: 'Isi sesuai label sumbermu.' },
+  ];
+
+  // Preset baterai umum agar pengguna tidak perlu menebak angka tegangan dan mAh.
+  const BATTERY_PRESETS = [
+    { id: '18650-1500', label: '2× 18650 standar', detail: '7,4 V · 1500 mAh', volts: 7.4, capacityMah: 1500 },
+    { id: '18650-2500', label: '2× 18650 besar', detail: '7,4 V · 2500 mAh', volts: 7.4, capacityMah: 2500 },
+    { id: 'powerbank-5k', label: 'Powerbank 5 V', detail: '5 V · 5000 mAh', volts: 5, capacityMah: 5000 },
+    { id: 'kotak-9v', label: 'Baterai 9 V kotak', detail: '9 V · 400 mAh', volts: 9, capacityMah: 400 },
   ];
 
   // Kode produk katalog → komponen kalkulator. `null` = tidak menarik arus (kabel, holder, saklar, baterai).
@@ -157,6 +165,40 @@
     })).map(({ id, qty }) => ({ id, qty }));
   }
 
+  // Porsi beban per komponen untuk visualisasi batang beban terbesar.
+  function loadBreakdown(items) {
+    const list = (Array.isArray(items) ? items : []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      qty: row.qty,
+      rail: row.rail,
+      typTotal: round(row.typ * row.qty),
+      peakTotal: round(row.peak * row.qty),
+    }));
+    const totalPeak = list.reduce((sum, item) => sum + item.peakTotal, 0);
+    return list
+      .map((item) => ({ ...item, share: totalPeak > 0 ? Math.round((item.peakTotal / totalPeak) * 100) : 0 }))
+      .sort((a, b) => b.peakTotal - a.peakTotal || b.typTotal - a.typTotal);
+  }
+
+  // Saran tindakan cepat satu klik ketika sumber daya mepet/kurang atau motor tercampur di jalur 5 V.
+  function recommendFix(result, { separateMotorSupply = true } = {}) {
+    if (!result || !result.items || !result.items.length) return null;
+    if (result.motor.count && !separateMotorSupply) {
+      return { type: 'separate-motor', label: 'Pisahkan catu motor (disarankan)' };
+    }
+    const level = result.logicStatus?.level;
+    if (level === 'tight' || level === 'short') {
+      const need = result.logicStatus.need;
+      const upgrade = SOURCES.find((s) => s.id !== 'custom' && s.capacity >= need);
+      if (upgrade) {
+        return { type: 'switch-source', sourceId: upgrade.id, label: `Ganti ke ${upgrade.label} (${upgrade.capacity} mA)` };
+      }
+      return { type: 'custom-source', capacity: Math.ceil(need / 500) * 500, label: `Naikkan kapasitas ke ${Math.ceil(need / 500) * 500} mA` };
+    }
+    return null;
+  }
+
   function summaryMessage(result, { sourceLabel, logicCapacity, separateMotorSupply }) {
     const lines = ['Halo Kak, saya ingin konsultasi kebutuhan daya rangkaian robotika.', '', 'Komponen:'];
     for (const row of result.items) lines.push(`- ${row.qty}× ${row.name}`);
@@ -168,5 +210,5 @@
     return lines.join('\n');
   }
 
-  return { COMPONENTS, SOURCES, PRODUCT_MAP, MARGIN, MAX_QTY, byId: (id) => byId.get(id) || null, normalizeRows, calculate, supplyStatus, batteryHours, rowsFromKit, encodeRows, decodeRows, summaryMessage };
+  return { COMPONENTS, SOURCES, BATTERY_PRESETS, PRODUCT_MAP, MARGIN, MAX_QTY, byId: (id) => byId.get(id) || null, normalizeRows, calculate, supplyStatus, batteryHours, loadBreakdown, recommendFix, rowsFromKit, encodeRows, decodeRows, summaryMessage };
 });

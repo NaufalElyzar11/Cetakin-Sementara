@@ -94,3 +94,26 @@ test('the WhatsApp summary lists parts and the chosen supply', () => {
   assert.match(message, /catu terpisah/);
   assert.match(message, /Perkiraan baterai: ±\d/);
 });
+
+test('loadBreakdown sorts heaviest peak consumers first with percentage shares', () => {
+  const result = power.calculate({ rows: [{ id: 'arduino-uno', qty: 1 }, { id: 'sg90', qty: 2 }, { id: 'hc-sr04', qty: 1 }], logicCapacity: 2000 });
+  const breakdown = power.loadBreakdown(result.items);
+  assert.equal(breakdown[0].id, 'sg90');
+  assert.equal(breakdown[0].peakTotal, 1400);
+  assert.ok(breakdown[0].share > breakdown[1].share);
+  assert.equal(power.loadBreakdown([]).length, 0);
+});
+
+test('recommendFix suggests separating motor supply first, then upgrading 5 V source', () => {
+  const shared = power.calculate({ rows: [{ id: 'arduino-uno', qty: 1 }, { id: 'sg90', qty: 1 }], logicCapacity: 500, separateMotorSupply: false });
+  assert.equal(power.recommendFix(shared, { separateMotorSupply: false }).type, 'separate-motor');
+
+  const tight = power.calculate({ rows: [{ id: 'esp32', qty: 2 }], logicCapacity: 500, separateMotorSupply: true });
+  const fix = power.recommendFix(tight, { separateMotorSupply: true });
+  assert.equal(fix.type, 'switch-source');
+  assert.equal(fix.sourceId, 'lm2596');
+
+  const ok = power.calculate({ rows: [{ id: 'arduino-uno', qty: 1 }], logicCapacity: 500, separateMotorSupply: true });
+  assert.equal(power.recommendFix(ok, { separateMotorSupply: true }), null);
+  assert.ok(Array.isArray(power.BATTERY_PRESETS) && power.BATTERY_PRESETS.length >= 4);
+});
