@@ -25,7 +25,7 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=20261220">
-  <link rel="stylesheet" href="./clicker.css?v=20261221">
+  <link rel="stylesheet" href="./clicker.css?v=20261222">
   <script type="module" src="./analytics-init.js"></script>
   <script src="./site-config.js" defer></script>
   <script src="./contact.js" defer></script>
@@ -33,7 +33,7 @@
   <script src="./clicker-assets.js?v=20261206a" defer></script>
   <script src="./clicker-core.js?v=20261206a" defer></script>
   <script src="./clicker-gallery.js?v=20261220" defer></script>
-  <script src="./clicker.js?v=20261221" defer></script>
+  <script src="./clicker.js?v=20261222" defer></script>
 </head>
 
 <body class="clicker-page" id="atas">
@@ -73,8 +73,7 @@
           <section class="design-stage" aria-labelledby="preview-title">
             <div class="stage-top">
               <h2 id="preview-title">DESAIN PILIHANMU</h2>
-              <!-- Mode 3D disembunyikan sementara. Hapus atribut "hidden" di bawah untuk menampilkannya lagi. -->
-              <div class="view-toggle" role="group" aria-label="Mode pratinjau" hidden><button type="button" data-view="2d"
+              <div class="view-toggle" role="group" aria-label="Mode pratinjau"><button type="button" data-view="2d"
                   aria-pressed="true">2D</button><button type="button" data-view="3d" aria-pressed="false">3D</button></div>
             </div>
             <div class="stage-canvas"><span class="stage-side" aria-hidden="true">CETAKIN / CUSTOM SERIES</span>
@@ -82,6 +81,7 @@
               <canvas id="design-3d" tabindex="0" hidden
                 aria-label="Pratinjau 3D desain. Geser untuk memutar, Ctrl + scroll atau cubit untuk zoom, klik dua kali untuk kembali ke sudut awal."></canvas>
               <p id="view-hint" class="view-hint" hidden>Geser untuk memutar · klik tombol untuk mengedit</p>
+              <p id="view-loading" class="view-loading" role="status" hidden>Memuat model 3D...</p>
             </div>
             <div class="stage-bottom"><span id="design-caption">4 tombol · Flexi compact</span><span
                 id="design-material">PETG /

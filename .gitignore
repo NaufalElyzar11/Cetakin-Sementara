@@ -10,9 +10,14 @@ Thumbs.db
 # Node (jika ada tool kedepannya)
 node_modules/
 
-# Skill video-demo dan runtime lokal proyek
-/.agents/skills/video-demo/
+# Skill lokal & seluruh kebutuhan promosi video (tidak pernah masuk GitHub)
+/.agents/
+/.claude/
+/skills-lock.json
 /tools/video-demo-runtime/
+/promo-studio/
+/promo-out/
+/remotion-studio/
 
 # Konfigurasi lingkungan lokal (template tetap boleh masuk repo)
 .env

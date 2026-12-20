@@ -11,11 +11,12 @@ const publicFiles = new Set([
 ]);
 const publicDirectories = ['assets', 'panduan'];
 const publicAsset = /^assets\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:avif|gif|ico|jpe?g|png|svg|webp|ttf|woff2?)$/i;
+const clicker3dAsset = /^assets\/clicker\/3d\/[a-z0-9-]+\.c3d$/;
 const fontLicense = /^assets\/clicker\/[a-z0-9_-]+-OFL\.txt$/i;
 const guidePage = /^panduan\/[a-z0-9-]+\.html$/;
 
 function isPublicFile(file) {
-  return publicFiles.has(file) || publicAsset.test(file) || fontLicense.test(file) || guidePage.test(file);
+  return publicFiles.has(file) || publicAsset.test(file) || clicker3dAsset.test(file) || fontLicense.test(file) || guidePage.test(file);
 }
 
 module.exports = { isPublicFile, publicDirectories, publicFiles };

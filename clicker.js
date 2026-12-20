@@ -180,14 +180,15 @@
   }
   $('design-preview').addEventListener('click', selectPreviewKey);
 
-  // Mode pratinjau 3D: skrip viewer dan geometri baru dimuat saat 3D dipilih pertama kali.
+  // Mode pratinjau 3D: skrip viewer dan paket mesh CAD (.c3d) baru dimuat saat 3D dipilih.
   const VIEW_KEY = 'cetakin-clicker-view';
   const EXPLAIN = {
     '2d': 'Ilustrasi tampak atas, bukan foto atau ukuran cetak final. Urutan dimulai dari lubang gantungan ke bawah. Klik tombol untuk mengeditnya.',
-    '3d': 'Ilustrasi 3D dari kontur yang sama dengan mode 2D, bukan foto atau hasil cetak final. Tinggi dan tali gantungan hanya perkiraan. Geser untuk memutar, klik tombol untuk mengeditnya.',
+    '3d': 'Pratinjau 3D mengikuti geometri model cetak asli untuk base dan keycap. Switch, ring gantungan, dan warna layar bersifat ilustratif. Geser untuk memutar, klik tombol untuk mengeditnya.',
   };
   const canvas3d = $('design-3d');
-  let view = '2d', viewer = null, loading3d = null, frame3d = 0, keyPoints = [], pointerStart = null;
+  const loadingNotice = $('view-loading');
+  let view = '2d', viewer = null, loading3d = null, frame3d = 0, renderSeq = 0, hasModel3d = false, keyPoints = [], pointerStart = null;
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -199,21 +200,45 @@
     if (window.CetakinViewer && window.CetakinClicker3D) return Promise.resolve();
     loading3d = loading3d || Promise.all([
       window.CetakinViewer ? null : loadScript('./cetak-3d-viewer.js?v=20261219'),
-      window.CetakinClicker3D ? null : loadScript('./clicker-3d.js?v=20261219'),
+      window.CetakinClicker3D ? null : loadScript('./clicker-3d.js?v=20261222'),
     ]).catch((error) => { loading3d = null; throw error; });
     return loading3d;
   }
-  function update3d() {
+  function setLoading3d(activeLoading) {
+    if (loadingNotice) loadingNotice.hidden = !activeLoading;
+  }
+  async function update3d() {
     frame3d = 0;
-    if (view !== '3d' || !viewer) return;
-    const model = window.CetakinClicker3D.build(state, C);
-    keyPoints = model.keys;
-    viewer.setModel(model.positions, null, model.size, { colors: model.colors, keepView: true });
-    canvas3d.setAttribute('aria-label', `Pratinjau 3D: ${state.keys.map(C.describe).join(', ')}. Geser untuk memutar, Ctrl + scroll atau cubit untuk zoom, klik dua kali untuk kembali ke sudut awal.`);
+    if (view !== '3d' || !viewer || !window.CetakinClicker3D) return;
+    const token = ++renderSeq;
+    const snapshot = { ...state, keys: state.keys.map((item) => ({ ...item })) };
+    const loader = window.CetakinClicker3D.loadForState(snapshot);
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled && token === renderSeq && view === '3d') setLoading3d(true); }, 90);
+    try {
+      const packs = await loader;
+      settled = true;
+      clearTimeout(timer);
+      if (token !== renderSeq || view !== '3d' || !viewer) return;
+      const model = window.CetakinClicker3D.build(snapshot, C, packs);
+      keyPoints = model.keys;
+      viewer.setModel(model.positions, null, model.size, { colors: model.colors, keepView: hasModel3d });
+      hasModel3d = true;
+      setLoading3d(false);
+      canvas3d.setAttribute('aria-label', `Pratinjau 3D: ${snapshot.keys.map(C.describe).join(', ')}. Geser untuk memutar, Ctrl + scroll atau cubit untuk zoom, klik dua kali untuk kembali ke sudut awal.`);
+    } catch (error) {
+      settled = true;
+      clearTimeout(timer);
+      if (token !== renderSeq) return;
+      setLoading3d(false);
+      if (!hasModel3d) showView('2d');
+      announce('Model 3D gagal dimuat. Periksa koneksi lalu coba lagi.');
+    }
   }
   function schedule3d() { if (!frame3d) frame3d = requestAnimationFrame(update3d); }
   function showView(next) {
     view = next;
+    if (next !== '3d') setLoading3d(false);
     document.querySelectorAll('[data-view]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === next)));
     $('design-preview').hidden = next === '3d';
     canvas3d.hidden = next !== '3d';
@@ -224,19 +249,24 @@
     if (remember) { try { localStorage.setItem(VIEW_KEY, next); } catch (_) { /* mode privat */ } }
     if (next !== '3d') { showView('2d'); return; }
     showView('3d');
+    setLoading3d(!hasModel3d);
     try {
       await load3d();
       if (view !== '3d') return;
-      if (!viewer) viewer = window.CetakinViewer.create(canvas3d, { plate: false, spin: false, wheelZoom: 'modifier', view: { azimuth: -1.25, elevation: 1.0, zoom: 1.06 } });
+      if (!viewer) viewer = window.CetakinViewer.create(canvas3d, { plate: false, spin: false, wheelZoom: 'modifier', view: { azimuth: -1.25, elevation: 0.76, zoom: 1.08 } });
       if (!viewer) throw new Error('WebGL tidak tersedia');
-      update3d();
+      await update3d();
     } catch (error) {
-      const button = document.querySelector('[data-view="3d"]');
-      button.disabled = true;
-      button.title = 'Browser ini belum bisa menampilkan 3D.';
+      setLoading3d(false);
+      const webglMissing = error && /WebGL/i.test(error.message);
+      if (webglMissing) {
+        const button = document.querySelector('[data-view="3d"]');
+        button.disabled = true;
+        button.title = 'Browser ini belum bisa menampilkan 3D.';
+        try { localStorage.removeItem(VIEW_KEY); } catch (_) { /* abaikan */ }
+      }
       showView('2d');
-      try { localStorage.removeItem(VIEW_KEY); } catch (_) { /* abaikan */ }
-      announce('Tampilan 3D belum bisa dibuka di browser ini. Pratinjau kembali ke 2D.');
+      announce(webglMissing ? 'Tampilan 3D belum bisa dibuka di browser ini. Pratinjau kembali ke 2D.' : 'Gagal memuat pratinjau 3D. Pratinjau kembali ke 2D.');
     }
   }
   document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));

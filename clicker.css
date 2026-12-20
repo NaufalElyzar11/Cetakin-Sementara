@@ -1517,12 +1517,33 @@ summary {
   pointer-events: none
 }
 
-.view-hint[hidden] {
+.view-hint[hidden],
+.view-loading[hidden] {
   display: none
+}
+
+.view-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #ffffffeb;
+  color: #17212b;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px #17212b1f;
+  pointer-events: none
 }
 
 /* Di layar sentuh, geser vertikal tetap menggulir halaman; geser mendatar memutar model. */
 @media (pointer: coarse) {
+  .view-toggle button {
+    min-height: 44px
+  }
+
   #design-3d {
     touch-action: pan-y
   }
