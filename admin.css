@@ -1231,6 +1231,167 @@ body.admin-body {
   font-size: 22px;
 }
 
+.calc-order-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.calc-order-actions .btn {
+  flex: 1 1 180px;
+  min-height: 44px;
+}
+
+.calc-btn-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #f8fafc;
+}
+
+.calc-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.calc-btn-ghost:focus-visible,
+.calc-draft-remove:focus-visible,
+.calc-draft-clear:focus-visible {
+  outline: 2px solid #ff9d42;
+  outline-offset: 2px;
+}
+
+.calc-draft-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #111a23;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.calc-draft-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.calc-draft-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.calc-draft-clear {
+  border: 1px solid rgba(252, 165, 165, 0.4);
+  background: transparent;
+  color: #fca5a5;
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 30px;
+  font: 700 11px var(--display);
+  cursor: pointer;
+}
+
+.calc-draft-clear:hover {
+  background: rgba(220, 38, 38, 0.22);
+}
+
+.calc-draft-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.calc-draft-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.calc-draft-item-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calc-draft-item-info strong {
+  font-size: 12.5px;
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+.calc-draft-item-info span {
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.calc-draft-remove {
+  flex-shrink: 0;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(252, 165, 165, 0.45);
+  background: rgba(220, 38, 38, 0.18);
+  color: #fca5a5;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calc-draft-remove:hover {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.calc-draft-totals {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.calc-draft-totals strong {
+  color: #ff9d42;
+}
+
+@media (max-width: 580px) {
+  .calc-order-actions {
+    flex-direction: column;
+  }
+
+  .calc-order-actions .btn {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  .calc-draft-remove {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 /* Admin Catalog Grid (Easy Mobile UX) */
 .admin-catalog-grid {
   display: grid;
@@ -2200,7 +2361,6 @@ body.admin-body {
   body.printing-invoice #login-view,
   body.printing-invoice #app-view,
   body.printing-invoice #product-modal,
-  body.printing-invoice #qris-payout-modal,
   body.printing-invoice #toast,
   body.printing-invoice .invoice-modal-toolbar,
   body.printing-invoice .invoice-edit-panel {

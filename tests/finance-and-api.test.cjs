@@ -127,6 +127,63 @@ test('Kode Talangan Gabungan TL-3D membagi cicilan secara proporsional ke Mesin 
   assert.ok(mesin.repaid > modal.repaid * 6, 'Porsi cicilan mesin harus ~6x lebih besar dari modal');
 });
 
+test('QRIS langsung cair ke Bank usaha (kas cair) tanpa tertahan di Merchant atau mutasi pencairan manual', () => {
+  const fakeDb = {
+    settings: {
+      ...finance.DEFAULT_SETTINGS,
+      minCashReserve3D: 0,
+      minCashReserveRobo: 0,
+      openingBalances3D: { Merchant: 2500, 'Bank usaha': 10000, 'Kas tunai': 5000 },
+      openingBalancesRobo: { Merchant: 0, 'Bank usaha': 0, 'Kas tunai': 0 }
+    },
+    orders: [
+      { id: 'ORD-3D-101', unit: '3d-print', date: '2026-12-20', completedDate: '2026-12-20', customer: 'Ani', productName: 'Cetak A', quantity: 1, netBill: 60000, initialHpp: 25000, wageInHpp: 0, status: 'Selesai' },
+      { id: 'ORD-ROBO-101', unit: 'robotika', date: '2026-12-20', completedDate: '2026-12-20', customer: 'Budi', productName: 'ESP32', quantity: 1, netBill: 90000, initialHpp: 60000, wageInHpp: 0, status: 'Selesai' }
+    ],
+    mutations: [
+      // Pembayaran baru QRIS langsung masuk Bank usaha dengan paymentMethod: 'QRIS'
+      { id: 'TRX-3D-1', unit: '3d-print', date: '2026-12-20', type: 'Pembayaran pelanggan', orderId: 'ORD-3D-101', fromAccount: 'Pelanggan', toAccount: 'Bank usaha', paymentMethod: 'QRIS', amount: 60000 },
+      // Pembayaran historis lama yang masih tercatat ke Merchant
+      { id: 'TRX-ROBO-1', unit: 'robotika', date: '2026-12-20', type: 'Pembayaran pelanggan', orderId: 'ORD-ROBO-101', fromAccount: 'Pelanggan', toAccount: 'Merchant', amount: 90000 },
+      // Mutasi pencairan manual historis lama (Merchant -> Bank usaha) tidak boleh menggandakan saldo
+      { id: 'TRX-ROBO-OLD-PAYOUT', unit: 'robotika', date: '2026-12-21', type: 'Transfer internal', orderId: '', fromAccount: 'Merchant', toAccount: 'Bank usaha', amount: 40000 }
+    ],
+    wages: [],
+    allocations: []
+  };
+
+  const sum3D = finance.computeUnitSummary(fakeDb, '3d-print');
+  const sumRobo = finance.computeUnitSummary(fakeDb, 'robotika');
+  const shared = finance.computeSharedQrisReconciliation(fakeDb);
+
+  // Tidak ada akun penampung Merchant lagi
+  assert.equal(sum3D.accountBalances['Merchant'], undefined);
+  assert.equal(sumRobo.accountBalances['Merchant'], undefined);
+  assert.equal(sum3D.merchantCash, 0);
+  assert.equal(sumRobo.merchantCash, 0);
+
+  // Saldo opening Merchant (2500) + Bank usaha (10000) + pemasukan QRIS (60000) langsung masuk Bank usaha
+  assert.equal(sum3D.accountBalances['Bank usaha'].opening, 12500);
+  assert.equal(sum3D.accountBalances['Bank usaha'].inflow, 60000);
+  assert.equal(sum3D.accountBalances['Bank usaha'].balance, 72500);
+  assert.equal(sum3D.liquidCash, 77500);
+  assert.equal(sum3D.freeCashForAllocation, 77500);
+
+  // Unit robotika: pembayaran lama ke Merchant (90000) langsung cair ke Bank usaha; mutasi transfer lama 40000 tidak menggandakan arus kas
+  assert.equal(sumRobo.accountBalances['Bank usaha'].inflow, 90000);
+  assert.equal(sumRobo.accountBalances['Bank usaha'].outflow, 0);
+  assert.equal(sumRobo.accountBalances['Bank usaha'].balance, 90000);
+  assert.equal(sumRobo.liquidCash, 90000);
+  assert.equal(sumRobo.freeCashForAllocation, 90000);
+
+  // Rekap 1 QRIS Bersama tetap memisahkan porsi 3D Print vs Robotika tanpa menahan saldo di Merchant
+  assert.equal(shared.autoSettled, true);
+  assert.equal(shared.totalMerchantBalance, 0);
+  assert.equal(shared.unit3D.balance, 62500);
+  assert.equal(shared.unitRobotika.balance, 90000);
+  assert.equal(shared.totalQrisInflow, 152500);
+});
+
 test('API Server: Role Guard, CRUD Katalog, Keuangan 2 Divisi, dan Rekonsiliasi 1 QRIS Bersama', async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
@@ -187,7 +244,21 @@ test('API Server: Role Guard, CRUD Katalog, Keuangan 2 Divisi, dan Rekonsiliasi 
     assert.ok(dashOwner.units['3d-print']);
     assert.ok(dashOwner.units['robotika']);
     assert.ok(dashOwner.sharedQris);
-    assert.ok(dashOwner.sharedQris.totalMerchantBalance > 0);
+    assert.equal(dashOwner.sharedQris.autoSettled, true);
+    assert.equal(dashOwner.sharedQris.totalMerchantBalance, 0);
+    assert.ok(dashOwner.units['3d-print'].accountBalances['Bank usaha'].balance >= 2500);
+    assert.equal(dashOwner.units['3d-print'].accountBalances['Merchant'], undefined);
+
+    // Endpoint pencairan QRIS manual menolak karena QRIS sudah otomatis langsung cair ke kas usaha
+    const manualPayoutRes = await fetch(`${base}/api/finance/qris-payout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${ownerAuth.token}`
+      },
+      body: JSON.stringify({ amount3D: 10000 })
+    });
+    assert.equal(manualPayoutRes.status, 400);
 
     // 4. Cek pembatasan Role pada CRUD Katalog
     const forbiddenCreate = await fetch(`${base}/api/admin/catalog`, {
@@ -292,7 +363,7 @@ test('API Server: Role Guard, CRUD Katalog, Keuangan 2 Divisi, dan Rekonsiliasi 
         status: 'Selesai',
         deductStock: true,
         autoRecordPayment: true,
-        paymentAccount: 'Merchant',
+        paymentAccount: 'QRIS',
         paidAmount: 144367
       })
     });
@@ -304,6 +375,16 @@ test('API Server: Role Guard, CRUD Katalog, Keuangan 2 Divisi, dan Rekonsiliasi 
     assert.equal(multiOrderData.order.quantity, 5); // 3 + 2
     assert.equal(multiOrderData.order.netBill, 144367);
     assert.equal(multiOrderData.order.initialHpp, 90293);
+
+    // Pembayaran QRIS langsung tercatat masuk Bank usaha (kas cair) tanpa perlu mutasi pencairan
+    const roboDashAfterPay = await (await fetch(`${base}/api/finance/dashboard`, {
+      headers: { Authorization: `Bearer ${adminRoboAuth.token}` }
+    })).json();
+    const orderPayMut = (roboDashAfterPay.units.robotika.mutations || []).find((m) => m.orderId === multiOrderData.order.id);
+    assert.ok(orderPayMut);
+    assert.equal(orderPayMut.toAccount, 'Bank usaha');
+    assert.equal(orderPayMut.paymentMethod, 'QRIS');
+    assert.ok(roboDashAfterPay.units.robotika.liquidCash >= 144367);
 
     // Verifikasi stok katalog terpotong otomatis untuk SEMUA barang dalam order
     const catCheck1 = await (await fetch(`${base}/api/admin/catalog`, {

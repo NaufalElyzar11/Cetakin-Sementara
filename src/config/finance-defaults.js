@@ -49,8 +49,7 @@ const DEFAULT_SETTINGS = {
   driveFolderUrl: '',
   minCashReserve3D: 1000000,
   openingBalances3D: {
-    Merchant: 2500,
-    'Bank usaha': 0,
+    'Bank usaha': 2500,
     'Kas tunai': 0
   },
   openingAdvances3D: [
@@ -69,7 +68,6 @@ const DEFAULT_SETTINGS = {
   // Pengaturan Pembukuan Robotika
   minCashReserveRobo: 200000,
   openingBalancesRobo: {
-    Merchant: 0,
     'Bank usaha': 0,
     'Kas tunai': 0
   },

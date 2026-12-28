@@ -46,6 +46,27 @@ function formatItemSummary(item) {
     : `${item.productName} (${qtyText}x)`;
 }
 
+function resolvePaymentDestination(rawAccount, rawMethod = '') {
+  const acc = String(rawAccount || '').trim();
+  const explicitMethod = String(rawMethod || '').trim();
+  if (acc === 'QRIS' || acc === 'Merchant') {
+    return { account: 'Bank usaha', paymentMethod: 'QRIS' };
+  }
+  if (acc === 'Kas tunai') {
+    return { account: 'Kas tunai', paymentMethod: explicitMethod || 'Tunai' };
+  }
+  if (acc === 'Bank usaha') {
+    return { account: 'Bank usaha', paymentMethod: explicitMethod || 'Transfer Bank' };
+  }
+  return { account: acc || 'Bank usaha', paymentMethod: explicitMethod || 'QRIS' };
+}
+
+function normalizeMutationAccount(rawAccount) {
+  const acc = String(rawAccount || '').trim();
+  if (acc === 'Merchant' || acc === 'QRIS') return 'Bank usaha';
+  return acc;
+}
+
 const normalizePhone = orderStatus.normalizePhone;
 
 function orderSequenceFromId(id, prefix) {
@@ -229,9 +250,7 @@ async function createOrder(req, res, next) {
     }
 
     if (body.autoRecordPayment && Number(body.paidAmount) > 0) {
-      const payAccount = ['Merchant', 'Bank usaha', 'Kas tunai'].includes(body.paymentAccount)
-        ? body.paymentAccount
-        : 'Merchant';
+      const destination = resolvePaymentDestination(body.paymentAccount || 'QRIS', body.paymentMethod);
       const trxPrefix = unit === '3d-print' ? 'TRX-3D-' : 'TRX-ROBO-';
       const trxCount = (db.mutations || []).filter((m) => m.unit === unit).length;
       db.mutations.push({
@@ -240,9 +259,10 @@ async function createOrder(req, res, next) {
         date,
         type: 'Pembayaran pelanggan',
         orderId: id,
-        description: `Pembayaran ${newOrder.productName} (${newOrder.customer})`,
+        description: `Pembayaran ${newOrder.productName} (${newOrder.customer})${destination.paymentMethod === 'QRIS' ? ' via QRIS' : ''}`,
         fromAccount: 'Pelanggan',
-        toAccount: payAccount,
+        toAccount: destination.account,
+        paymentMethod: destination.paymentMethod,
         amount: Math.round(Number(body.paidAmount)),
         party: '',
         fundPot: 'Operasional',
@@ -391,6 +411,15 @@ async function createMutation(req, res, next) {
     const count = (db.mutations || []).filter((m) => m.unit === unit).length;
     const id = String(body.id || '').trim() || `${trxPrefix}${String(count + 1).padStart(3, '0')}-${Date.now().toString().slice(-3)}`;
 
+    const rawFrom = String(body.fromAccount || 'Pelanggan').trim();
+    const rawTo = String(body.toAccount || 'Bank usaha').trim();
+    const isQrisFlow = body.paymentMethod === 'QRIS'
+      || rawTo === 'QRIS' || rawTo === 'Merchant'
+      || rawFrom === 'QRIS' || rawFrom === 'Merchant';
+    const paymentMethod = isQrisFlow
+      ? 'QRIS'
+      : String(body.paymentMethod || '').trim();
+
     const newMutation = {
       id,
       unit,
@@ -398,8 +427,9 @@ async function createMutation(req, res, next) {
       type: String(body.type || 'Pembayaran pelanggan').trim(),
       orderId,
       description: String(body.description || '').trim(),
-      fromAccount: String(body.fromAccount || 'Pelanggan').trim(),
-      toAccount: String(body.toAccount || 'Merchant').trim(),
+      fromAccount: normalizeMutationAccount(rawFrom),
+      toAccount: normalizeMutationAccount(rawTo),
+      paymentMethod,
       amount,
       party: String(body.party || '').trim(),
       advanceCode: String(body.advanceCode || '').trim(),
@@ -437,120 +467,11 @@ async function deleteMutation(req, res, next) {
   }
 }
 
-async function processQrisPayout(req, res, next) {
-  try {
-    const db = await loadDb();
-    const user = req.user;
-    if (user.role !== 'owner') {
-      return res.status(403).json({ ok: false, error: 'Hanya Super Owner yang dapat mencatat pencairan gabungan 1 QRIS.' });
-    }
-
-    const body = req.body || {};
-    const date = body.date || new Date().toISOString().slice(0, 10);
-    const amount3D = Math.max(0, Math.round(Number(body.amount3D) || 0));
-    const amountRobo = Math.max(0, Math.round(Number(body.amountRobo) || 0));
-    const mdrFee3D = Math.max(0, Math.round(Number(body.mdrFee3D) || 0));
-    const mdrFeeRobo = Math.max(0, Math.round(Number(body.mdrFeeRobo) || 0));
-
-    if (amount3D <= 0 && amountRobo <= 0) {
-      return res.status(400).json({ ok: false, error: 'Masukkan nominal pencairan minimal pada salah satu bisnis.' });
-    }
-
-    const created = [];
-    if (amount3D > 0) {
-      const net3D = Math.max(0, amount3D - mdrFee3D);
-      if (net3D > 0) {
-        const m1 = {
-          id: `TRX-3D-PAYOUT-${Date.now().toString().slice(-4)}`,
-          unit: '3d-print',
-          date,
-          type: 'Transfer internal',
-          orderId: '',
-          description: 'Pencairan Saldo QRIS Bersama ke Bank Usaha (Porsi 3D Print)',
-          fromAccount: 'Merchant',
-          toAccount: 'Bank usaha',
-          amount: net3D,
-          party: '',
-          advanceCode: '',
-          fundPot: 'Operasional',
-          allocationMonth: '',
-          proofUrl: ''
-        };
-        db.mutations.unshift(m1);
-        created.push(m1);
-      }
-      if (mdrFee3D > 0) {
-        const f1 = {
-          id: `TRX-3D-MDR-${Date.now().toString().slice(-4)}`,
-          unit: '3d-print',
-          date,
-          type: 'Biaya di luar HPP',
-          orderId: '',
-          description: 'Potongan MDR QRIS (Porsi 3D Print)',
-          fromAccount: 'Merchant',
-          toAccount: 'Pemasok',
-          amount: mdrFee3D,
-          party: '',
-          advanceCode: '',
-          fundPot: 'Operasional',
-          allocationMonth: '',
-          proofUrl: ''
-        };
-        db.mutations.unshift(f1);
-        created.push(f1);
-      }
-    }
-
-    if (amountRobo > 0) {
-      const netRobo = Math.max(0, amountRobo - mdrFeeRobo);
-      if (netRobo > 0) {
-        const m2 = {
-          id: `TRX-ROBO-PAYOUT-${Date.now().toString().slice(-4)}`,
-          unit: 'robotika',
-          date,
-          type: 'Transfer internal',
-          orderId: '',
-          description: 'Pencairan Saldo QRIS Bersama ke Bank Usaha (Porsi Robotika)',
-          fromAccount: 'Merchant',
-          toAccount: 'Bank usaha',
-          amount: netRobo,
-          party: '',
-          advanceCode: '',
-          fundPot: 'Operasional',
-          allocationMonth: '',
-          proofUrl: ''
-        };
-        db.mutations.unshift(m2);
-        created.push(m2);
-      }
-      if (mdrFeeRobo > 0) {
-        const f2 = {
-          id: `TRX-ROBO-MDR-${Date.now().toString().slice(-4)}`,
-          unit: 'robotika',
-          date,
-          type: 'Biaya di luar HPP',
-          orderId: '',
-          description: 'Potongan MDR QRIS (Porsi Robotika)',
-          fromAccount: 'Merchant',
-          toAccount: 'Pemasok',
-          amount: mdrFeeRobo,
-          party: '',
-          advanceCode: '',
-          fundPot: 'Operasional',
-          allocationMonth: '',
-          proofUrl: ''
-        };
-        db.mutations.unshift(f2);
-        created.push(f2);
-      }
-    }
-
-    audit.logActivity(db, user, { action: 'qris.payout', summary: `Pencairan QRIS dicatat: 3D Print ${audit.rupiah(amount3D)} (MDR ${audit.rupiah(mdrFee3D)}), Robotika ${audit.rupiah(amountRobo)} (MDR ${audit.rupiah(mdrFeeRobo)})` });
-    await saveDb(db);
-    return res.status(201).json({ ok: true, created });
-  } catch (err) {
-    next(err);
-  }
+async function processQrisPayout(req, res) {
+  return res.status(400).json({
+    ok: false,
+    error: 'Pemasukan QRIS sekarang langsung cair ke Bank usaha (kas usaha), tidak perlu mencatat mutasi pencairan manual.'
+  });
 }
 
 async function createWage(req, res, next) {

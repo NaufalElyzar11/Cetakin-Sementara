@@ -159,7 +159,6 @@
     const today = new Date().toISOString().slice(0, 10);
     if ($('#ord-date')) $('#ord-date').value = today;
     if ($('#mut-date')) $('#mut-date').value = today;
-    if ($('#qp-date')) $('#qp-date').value = today;
     renderOrderFormItems();
 
     if (!state.token) return;
@@ -218,7 +217,7 @@
     }
   }
 
-  function updateUnitButtons() {
+  function updateUnitButtons({ syncCalc = true } = {}) {
     $$('.unit-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.unit === state.activeUnit);
     });
@@ -229,8 +228,8 @@
       : 'Laporan Keuangan Komponen Robotika';
     if ($('#ord-wage-field')) $('#ord-wage-field').hidden = !is3D;
 
-    // Otomatis arahkan sub-kalkulator sesuai unit aktif
-    switchCalcMode(is3D ? 'jasa-3d' : 'robotika');
+    // Otomatis arahkan sub-kalkulator sesuai unit aktif saat mengganti divisi
+    if (syncCalc) switchCalcMode(is3D ? 'jasa-3d' : 'robotika');
   }
 
   $$('.unit-btn').forEach((btn) => {
@@ -572,22 +571,19 @@
     if (!state.dashboard) return;
     const { sharedQris, units, user } = state.dashboard;
 
-    // Render Banner 1 QRIS Bersama (Khusus Super Owner)
+    // Render Banner Rekap 1 QRIS Bersama (Khusus Super Owner, Langsung Cair ke Kas Usaha)
     const qrisBox = $('#shared-qris-box');
     if (user.role === 'owner' && sharedQris) {
       qrisBox.hidden = false;
-      $('#qris-total-balance').textContent = money(sharedQris.totalMerchantBalance);
+      const totalQris = sharedQris.totalQrisInflow ?? sharedQris.totalMerchantInflow ?? 0;
+      $('#qris-total-balance').textContent = money(totalQris);
       $('#qris-3d-balance').textContent = money(sharedQris.unit3D.balance);
       $('#qris-3d-pct').textContent = pct(sharedQris.unit3D.sharePct);
-      $('#qris-3d-inflow').textContent = `Total masuk QRIS 3D Print: ${money(sharedQris.unit3D.inflow)}`;
+      $('#qris-3d-inflow').textContent = 'Langsung masuk ke Bank usaha 3D Print';
 
       $('#qris-robo-balance').textContent = money(sharedQris.unitRobotika.balance);
       $('#qris-robo-pct').textContent = pct(sharedQris.unitRobotika.sharePct);
-      $('#qris-robo-inflow').textContent = `Total masuk QRIS Robotika: ${money(sharedQris.unitRobotika.inflow)}`;
-
-      // Isi nilai default di modal pencairan QRIS
-      $('#qp-amount-3d').value = Math.max(0, sharedQris.unit3D.balance);
-      $('#qp-amount-robo').value = Math.max(0, sharedQris.unitRobotika.balance);
+      $('#qris-robo-inflow').textContent = 'Langsung masuk ke Bank usaha Robotika';
     } else {
       qrisBox.hidden = true;
     }
@@ -604,7 +600,7 @@
     const marginVal = uData.recognizedRevenue > 0 ? uData.operatingProfit / uData.recognizedRevenue : 0;
     $('#kpi-profit-sub').textContent = `Margin bersih: ${pct(marginVal)}`;
     $('#kpi-freecash').textContent = money(uData.suggestedAllocationBase);
-    $('#kpi-freecash-sub').textContent = `Kas Cair Bank+Tunai: ${money(uData.liquidCash)}`;
+    $('#kpi-freecash-sub').textContent = `Kas Cair (Bank/QRIS + Tunai): ${money(uData.liquidCash)}`;
 
     renderReports(uData);
     renderWatch();
@@ -615,7 +611,7 @@
     for (const [accName, acc] of Object.entries(uData.accountBalances)) {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><strong>${accName}</strong> ${accName === 'Merchant' ? '<span class="badge badge-info">QRIS</span>' : ''}</td>
+        <td><strong>${accName}</strong> ${accName === 'Bank usaha' ? '<span class="badge badge-info">QRIS &amp; Transfer</span>' : ''}</td>
         <td>${money(acc.opening)}</td>
         <td style="color:#16a34a;">+${money(acc.inflow)}</td>
         <td style="color:#dc2626;">−${money(acc.outflow)}</td>
@@ -863,7 +859,16 @@
       return;
     }
 
+    const formatMutAccount = (account, isQris) => {
+      if (account === 'Merchant' || account === 'QRIS') return 'Bank usaha (QRIS)';
+      if (account === 'Bank usaha' && isQris) return 'Bank usaha (QRIS)';
+      return account || '-';
+    };
+
     for (const m of view.rows) {
+      const isQris = m.paymentMethod === 'QRIS';
+      const fromLabel = formatMutAccount(m.fromAccount, isQris && m.fromAccount === 'Bank usaha');
+      const toLabel = formatMutAccount(m.toAccount, isQris && m.toAccount === 'Bank usaha');
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td data-label="ID &amp; tanggal">
@@ -875,7 +880,7 @@
           <div class="table-secondary">${escapeHtml(m.description)} ${m.orderId ? `(${escapeHtml(m.orderId)})` : ''}</div>
         </td>
         <td data-label="Aliran akun">
-          <span class="badge badge-info">${escapeHtml(m.fromAccount)} → ${escapeHtml(m.toAccount)}</span>
+          <span class="badge badge-info">${escapeHtml(fromLabel)} → ${escapeHtml(toLabel)}</span>
           ${m.advanceCode ? `<div class="table-secondary" style="color:#92400e;">Talangan: ${escapeHtml(m.advanceCode)}</div>` : ''}
         </td>
         <td class="table-number" data-label="Nominal"><strong>${money(m.amount)}</strong></td>
@@ -950,9 +955,166 @@
   }
 
   // Form input pesanan multi-item, mutasi kas, dan upah
+  state.orderFormUnit = '3d-print';
+  state.orderWageAutoManaged = true;
   state.orderFormItems = [
-    { productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }
+    { productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0, wage: 0 }
   ];
+
+  function isBlankOrderItem(item) {
+    if (!item) return true;
+    return !String(item.productId || '').trim()
+      && !String(item.productName || '').trim()
+      && (Number(item.price) || 0) === 0
+      && (Number(item.hpp) || 0) === 0
+      && (Number(item.wage) || 0) === 0;
+  }
+
+  function getFilledOrderItems() {
+    return (state.orderFormItems || []).filter((it) => !isBlankOrderItem(it));
+  }
+
+  function removeOrderFormItemAt(idx) {
+    const removed = state.orderFormItems[idx];
+    const removedWage = Math.max(0, Math.round(Number(removed?.wage) || 0));
+    if (state.orderFormItems.length > 1) {
+      state.orderFormItems.splice(idx, 1);
+    } else {
+      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0, wage: 0 }];
+    }
+    if (removedWage > 0 && $('#ord-wage')) {
+      const hasFilled = getFilledOrderItems().length > 0;
+      if (!hasFilled) {
+        $('#ord-wage').value = 0;
+        state.orderWageAutoManaged = true;
+      } else {
+        $('#ord-wage').value = Math.max(0, Math.round((Number($('#ord-wage').value) || 0) - removedWage));
+      }
+    }
+    renderOrderFormItems();
+  }
+
+  function resetOrderFormItems() {
+    state.orderFormUnit = state.activeUnit;
+    state.orderWageAutoManaged = true;
+    state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0, wage: 0 }];
+    if ($('#ord-wage')) $('#ord-wage').value = 0;
+    renderOrderFormItems();
+  }
+
+  function appendCalculatorItemToOrder(targetUnit, itemData) {
+    const prevUnit = state.orderFormUnit || state.activeUnit;
+    const sameUnit = prevUnit === targetUnit;
+    state.activeUnit = targetUnit;
+    state.orderFormUnit = targetUnit;
+    updateUnitButtons({ syncCalc: false });
+
+    const normalized = {
+      productId: itemData.productId || '',
+      productName: String(itemData.productName || '').trim() || 'Pesanan',
+      quantity: normalizeOrderQty(itemData.quantity),
+      unit: normalizeUnit(itemData.unit),
+      price: Math.max(0, Math.round(Number(itemData.price) || 0)),
+      hpp: Math.max(0, Math.round(Number(itemData.hpp) || 0)),
+      wage: Math.max(0, Math.round(Number(itemData.wage) || 0))
+    };
+
+    const existingFilled = sameUnit ? getFilledOrderItems() : [];
+    const nextItems = [...existingFilled, normalized];
+    state.orderFormItems = nextItems;
+
+    if (targetUnit === '3d-print' && $('#ord-wage')) {
+      const totalWage = nextItems.reduce((sum, it) => sum + (Number(it.wage) || 0), 0);
+      if (!sameUnit || state.orderWageAutoManaged || !(Number($('#ord-wage').value) > 0)) {
+        $('#ord-wage').value = totalWage;
+        state.orderWageAutoManaged = true;
+      } else {
+        $('#ord-wage').value = Math.max(0, Math.round((Number($('#ord-wage').value) || 0) + normalized.wage));
+      }
+    } else if (targetUnit !== '3d-print' && $('#ord-wage')) {
+      $('#ord-wage').value = 0;
+      state.orderWageAutoManaged = true;
+    }
+
+    renderOrderFormItems();
+    return nextItems.length;
+  }
+
+  function renderCalcOrderDrafts() {
+    const boxes = $$('[data-calc-draft]');
+    if (!boxes.length) return;
+
+    const currentUnit = state.orderFormUnit || state.activeUnit;
+    const filled = getFilledOrderItems();
+
+    boxes.forEach((box) => {
+      const boxUnit = box.dataset.calcDraft || '3d-print';
+      const matchingItems = currentUnit === boxUnit ? filled : [];
+      const count = matchingItems.length;
+
+      const gotoBtn = box.parentElement?.querySelector(`[data-calc-goto-order="${boxUnit}"]`);
+      if (gotoBtn) {
+        gotoBtn.textContent = count > 0 ? `Buka Form Pesanan (${count})` : 'Buka Form Pesanan';
+      }
+
+      if (!count) {
+        box.innerHTML = `<p class="calc-draft-empty">Belum ada item di form pesanan. Klik "+ Tambah ke Pesanan" untuk memasukkan hasil ini. Anda bisa menambah beberapa ukuran/item sekaligus untuk 1 pelanggan.</p>`;
+        return;
+      }
+
+      let totalBill = 0;
+      let totalHpp = 0;
+      const rowsHtml = state.orderFormItems.map((it, idx) => {
+        if (isBlankOrderItem(it)) return '';
+        const q = normalizeOrderQty(it.quantity);
+        const u = normalizeUnit(it.unit);
+        const p = Math.max(0, Math.round(Number(it.price) || 0));
+        const h = Math.max(0, Math.round(Number(it.hpp) || 0));
+        const sub = Math.round(q * p);
+        totalBill += sub;
+        totalHpp += Math.round(q * h);
+        const qtyStr = u !== 'pcs' ? `${formatQty(q)} ${u}` : `${formatQty(q)}x`;
+        return `
+          <li class="calc-draft-item">
+            <div class="calc-draft-item-info">
+              <strong>${escapeHtml(it.productName || 'Pesanan')}</strong>
+              <span>${escapeHtml(qtyStr)} · ${money(sub)} · HPP ${money(Math.round(q * h))}</span>
+            </div>
+            <button type="button" class="calc-draft-remove" data-calc-remove-idx="${idx}" aria-label="Hapus ${escapeHtml(it.productName || 'item')} dari daftar pesanan" title="Hapus item ini">✕</button>
+          </li>
+        `;
+      }).join('');
+
+      const wageAmount = boxUnit === '3d-print' && $('#ord-wage') ? Math.max(0, Number($('#ord-wage').value) || 0) : 0;
+      box.innerHTML = `
+        <div class="calc-draft-header">
+          <span>Daftar di Form Pesanan (${count} item)</span>
+          <button type="button" class="calc-draft-clear" data-calc-clear-draft>Kosongkan</button>
+        </div>
+        <ul class="calc-draft-list">${rowsHtml}</ul>
+        <div class="calc-draft-totals">
+          <span>Total Tagihan: <strong>${money(totalBill)}</strong></span>
+          <span>HPP: <strong>${money(totalHpp)}</strong>${boxUnit === '3d-print' && wageAmount > 0 ? ` · Upah: <strong>${money(wageAmount)}</strong>` : ''}</span>
+        </div>
+      `;
+
+      box.querySelectorAll('[data-calc-remove-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          removeOrderFormItemAt(Number(btn.dataset.calcRemoveIdx));
+          showToast('Item dihapus dari daftar pesanan.');
+        });
+      });
+      box.querySelector('[data-calc-clear-draft]')?.addEventListener('click', () => {
+        resetOrderFormItems();
+        showToast('Daftar item form pesanan dikosongkan.');
+      });
+    });
+  }
+
+  $('#ord-wage')?.addEventListener?.('input', () => {
+    state.orderWageAutoManaged = false;
+    renderCalcOrderDrafts();
+  });
 
   function getCatalogOptionsForUnit() {
     const targetType = state.activeUnit === 'robotika' ? 'robotika' : 'gantungan-kunci';
@@ -961,9 +1123,13 @@
 
   function renderOrderFormItems() {
     const container = $('#ord-items-container');
-    if (!container) return;
     if (!state.orderFormItems || !state.orderFormItems.length) {
-      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }];
+      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0, wage: 0 }];
+    }
+    if (!container) {
+      recalcOrderFormTotals();
+      renderCalcOrderDrafts();
+      return;
     }
 
     const catalogItems = getCatalogOptionsForUnit();
@@ -1083,18 +1249,14 @@
       costInput?.addEventListener('input', recalcRow);
 
       removeBtn?.addEventListener('click', () => {
-        if (state.orderFormItems.length > 1) {
-          state.orderFormItems.splice(idx, 1);
-        } else {
-          state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }];
-        }
-        renderOrderFormItems();
+        removeOrderFormItemAt(idx);
       });
 
       container.appendChild(card);
     });
 
     recalcOrderFormTotals();
+    renderCalcOrderDrafts();
   }
 
   function recalcOrderFormTotals() {
@@ -1128,6 +1290,7 @@
       summarySpan.textContent = `Total: ${qtySummary} · Tagihan: ${money(totalBill)} · HPP: ${money(totalHpp)}`;
     }
     updateOrderSummaryFields();
+    renderCalcOrderDrafts();
   }
 
   function updateOrderSummaryFields() {
@@ -1140,20 +1303,23 @@
   }
 
   function addOrderFormItem(initialData = {}) {
+    state.orderFormUnit = state.activeUnit;
     state.orderFormItems.push({
       productId: initialData.productId || '',
       productName: initialData.productName || '',
       quantity: initialData.quantity !== undefined ? normalizeOrderQty(initialData.quantity) : 1,
       unit: normalizeUnit(initialData.unit),
       price: initialData.price || 0,
-      hpp: initialData.hpp || 0
+      hpp: initialData.hpp || 0,
+      wage: Math.max(0, Math.round(Number(initialData.wage) || 0))
     });
     renderOrderFormItems();
   }
 
   function setOrderFormItems(items) {
+    state.orderFormUnit = state.activeUnit;
     if (!Array.isArray(items) || !items.length) {
-      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }];
+      state.orderFormItems = [{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0, wage: 0 }];
     } else {
       state.orderFormItems = items.map((it) => ({
         productId: it.productId || '',
@@ -1161,7 +1327,8 @@
         quantity: normalizeOrderQty(it.quantity),
         unit: normalizeUnit(it.unit),
         price: Math.max(0, Number(it.price) || 0),
-        hpp: Math.max(0, Number(it.hpp) || 0)
+        hpp: Math.max(0, Number(it.hpp) || 0),
+        wage: Math.max(0, Math.round(Number(it.wage) || 0))
       }));
     }
     renderOrderFormItems();
@@ -1214,6 +1381,13 @@
       const totalQuantity = roundQty(items.reduce((sum, it) => sum + it.quantity, 0));
       const summaryProductName = items.map((it) => formatItemSummary(it)).join(', ') || 'Pesanan Komponen';
 
+      const paymentAccount = payAcc === 'QRIS'
+        ? 'Bank usaha'
+        : (payAcc !== 'NONE' ? payAcc : 'Bank usaha');
+      const paymentMethod = payAcc === 'QRIS'
+        ? 'QRIS'
+        : (payAcc === 'Bank usaha' ? 'Transfer Bank' : (payAcc === 'Kas tunai' ? 'Tunai' : ''));
+
       const payload = {
         unit: state.activeUnit,
         date: $('#ord-date').value,
@@ -1229,7 +1403,8 @@
         status: $('#ord-status').value,
         deductStock: $('#ord-deduct-stock').checked,
         autoRecordPayment: payAcc !== 'NONE' && netBill > 0,
-        paymentAccount: payAcc !== 'NONE' ? payAcc : 'Merchant',
+        paymentAccount,
+        paymentMethod,
         paidAmount: netBill
       };
 
@@ -1237,7 +1412,7 @@
       showToast('Pesanan & transaksi berhasil disimpan.');
       $('#ord-customer').value = '';
       if ($('#ord-phone')) $('#ord-phone').value = '';
-      setOrderFormItems([{ productId: '', productName: '', quantity: 1, unit: 'pcs', price: 0, hpp: 0 }]);
+      resetOrderFormItems();
       await Promise.all([loadDashboardData(), loadAdminCatalog()]);
     } catch (err) {
       showToast(err.message);
@@ -1255,9 +1430,9 @@
     const t = e.target.value;
     if (t === 'Pembayaran pelanggan') {
       $('#mut-from').value = 'Pelanggan';
-      $('#mut-to').value = 'Merchant';
+      $('#mut-to').value = 'QRIS';
     } else if (t === 'Transfer internal') {
-      $('#mut-from').value = 'Merchant';
+      $('#mut-from').value = 'Kas tunai';
       $('#mut-to').value = 'Bank usaha';
     } else if (t === 'Pembelian bahan' || t === 'Biaya di luar HPP' || t === 'Biaya tercakup HPP') {
       $('#mut-from').value = 'Bank usaha';
@@ -1274,16 +1449,20 @@
   $('#mutation-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
+      const rawTo = $('#mut-to').value;
+      const toAccount = rawTo === 'QRIS' ? 'Bank usaha' : rawTo;
+      const paymentMethod = rawTo === 'QRIS' ? 'QRIS' : '';
       const payload = {
         unit: state.activeUnit,
         date: $('#mut-date').value,
         type: $('#mut-type').value,
         fromAccount: $('#mut-from').value,
-        toAccount: $('#mut-to').value,
+        toAccount,
+        paymentMethod,
         amount: Number($('#mut-amount').value) || 0,
         orderId: $('#mut-order-id').value.trim(),
         advanceCode: $('#mut-advance-code').value,
-        party: $('#mut-to').value === 'Saya' || $('#mut-to').value === 'Partner' ? $('#mut-to').value : '',
+        party: toAccount === 'Saya' || toAccount === 'Partner' ? toAccount : '',
         description: $('#mut-desc').value.trim()
       };
       await apiFetch('./api/finance/mutations', { method: 'POST', body: payload });
@@ -1313,35 +1492,6 @@
       });
       showToast('Catatan jam kerja berhasil ditambahkan.');
       $('#wage-task').value = '';
-      await loadDashboardData();
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  // Modal Pencairan 1 QRIS Bersama
-  $('#open-qris-payout-btn')?.addEventListener('click', () => {
-    $('#qris-payout-modal').hidden = false;
-  });
-  $('#close-qris-modal')?.addEventListener('click', () => {
-    $('#qris-payout-modal').hidden = true;
-  });
-
-  $('#qris-payout-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-      await apiFetch('./api/finance/qris-payout', {
-        method: 'POST',
-        body: {
-          date: $('#qp-date').value,
-          amount3D: Number($('#qp-amount-3d').value) || 0,
-          mdrFee3D: Number($('#qp-mdr-3d').value) || 0,
-          amountRobo: Number($('#qp-amount-robo').value) || 0,
-          mdrFeeRobo: Number($('#qp-mdr-robo').value) || 0
-        }
-      });
-      $('#qris-payout-modal').hidden = true;
-      showToast('Pencairan QRIS bersama berhasil dibagi ke Bank Usaha 3D Print & Robotika.');
       await loadDashboardData();
     } catch (err) {
       showToast(err.message);
@@ -1590,46 +1740,72 @@
     runRoboCalc();
   });
 
-  // Tombol 1-Klik Salin Hasil Kalkulator ke Form Pesanan
+  // Tombol 1-Klik Tambah Hasil Kalkulator ke Form Pesanan (Mendukung Multi-Item tanpa Menimpa)
   $('#cj-save-order-btn')?.addEventListener('click', () => {
     if (!state.lastJasaCalc) return;
-    state.activeUnit = '3d-print';
-    updateUnitButtons();
-    const name = `${$('#cj-name').value} (Layer ${state.lastJasaCalc.layer}mm · ${state.lastJasaCalc.billableGrams}g)`;
+    const rawName = String($('#cj-name')?.value || 'Jasa 3D Print').trim() || 'Jasa 3D Print';
+    const name = `${rawName} (Layer ${state.lastJasaCalc.layer}mm · ${state.lastJasaCalc.billableGrams}g)`;
     const units = state.lastJasaCalc.units || 1;
     const unitPrice = Math.round(state.lastJasaCalc.netRevenueBatch / units);
     const unitHpp = Math.round(state.lastJasaCalc.hppBatch / units);
-    setOrderFormItems([{ productId: '', productName: name, quantity: units, price: unitPrice, hpp: unitHpp }]);
-    $('#ord-wage').value = state.lastJasaCalc.laborBatch;
-    switchTab('tab-ledger');
-    showToast('Data HPP Jasa Print disalin ke form pesanan!');
+    const totalCount = appendCalculatorItemToOrder('3d-print', {
+      productId: '',
+      productName: name,
+      quantity: units,
+      unit: 'pcs',
+      price: unitPrice,
+      hpp: unitHpp,
+      wage: state.lastJasaCalc.laborBatch || 0
+    });
+    showToast(`Item #${totalCount} ditambahkan ke form pesanan. Bisa tambah item lain atau buka Form Pesanan.`);
   });
 
   $('#cc-save-order-btn')?.addEventListener('click', () => {
     if (!state.lastClickerCalc) return;
-    state.activeUnit = '3d-print';
-    updateUnitButtons();
     const name = `Clicker Custom ${state.lastClickerCalc.buttons} Tombol`;
     const units = state.lastClickerCalc.units || 1;
     const unitPrice = Math.round(state.lastClickerCalc.netRevenueBatch / units);
     const unitHpp = Math.round(state.lastClickerCalc.hppBatch / units);
-    setOrderFormItems([{ productId: '', productName: name, quantity: units, price: unitPrice, hpp: unitHpp }]);
-    $('#ord-wage').value = state.lastClickerCalc.laborBatchCost;
-    switchTab('tab-ledger');
-    showToast('Data HPP Clicker disalin ke form pesanan!');
+    const totalCount = appendCalculatorItemToOrder('3d-print', {
+      productId: '',
+      productName: name,
+      quantity: units,
+      unit: 'pcs',
+      price: unitPrice,
+      hpp: unitHpp,
+      wage: state.lastClickerCalc.laborBatchCost || 0
+    });
+    showToast(`Item #${totalCount} (Clicker) ditambahkan ke form pesanan.`);
   });
 
   $('#cr-save-order-btn')?.addEventListener('click', () => {
     if (!state.lastRoboCalc) return;
-    state.activeUnit = 'robotika';
-    updateUnitButtons();
-    const name = $('#cr-name').value;
+    const name = String($('#cr-name')?.value || 'Komponen Robotika').trim() || 'Komponen Robotika';
     const units = state.lastRoboCalc.units || 1;
     const unitPrice = Math.round(state.lastRoboCalc.netRevenueBatch / units);
     const unitHpp = Math.round(state.lastRoboCalc.hppBatch / units);
-    setOrderFormItems([{ productId: '', productName: name, quantity: units, price: unitPrice, hpp: unitHpp }]);
-    switchTab('tab-ledger');
-    showToast('Data HPP Robotika disalin ke form pesanan!');
+    const totalCount = appendCalculatorItemToOrder('robotika', {
+      productId: '',
+      productName: name,
+      quantity: units,
+      unit: 'pcs',
+      price: unitPrice,
+      hpp: unitHpp,
+      wage: 0
+    });
+    showToast(`Item #${totalCount} (Robotika) ditambahkan ke form pesanan.`);
+  });
+
+  $$('[data-calc-goto-order]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetUnit = btn.dataset.calcGotoOrder;
+      if (targetUnit && state.activeUnit !== targetUnit) {
+        state.activeUnit = targetUnit;
+        updateUnitButtons({ syncCalc: false });
+        renderDashboard();
+      }
+      switchTab('tab-ledger');
+    });
   });
 
   // Pengelolaan katalog produk
@@ -2294,7 +2470,8 @@
     );
     let defaultMethod = 'QRIS Cetakin';
     if (relatedMut) {
-      if (relatedMut.toAccount === 'Bank usaha') defaultMethod = 'Transfer Bank';
+      if (relatedMut.paymentMethod === 'QRIS' || relatedMut.toAccount === 'Merchant' || relatedMut.toAccount === 'QRIS') defaultMethod = 'QRIS Cetakin';
+      else if (relatedMut.toAccount === 'Bank usaha') defaultMethod = 'Transfer Bank';
       else if (relatedMut.toAccount === 'Kas tunai') defaultMethod = 'Tunai (Cash)';
       else defaultMethod = 'QRIS Cetakin';
     }
@@ -3325,7 +3502,6 @@
     if (e.key !== 'Escape') return;
     if ($('#invoice-modal') && !$('#invoice-modal').hidden) $('#invoice-modal').hidden = true;
     else if ($('#product-modal') && !$('#product-modal').hidden) $('#product-modal').hidden = true;
-    else if ($('#qris-payout-modal') && !$('#qris-payout-modal').hidden) $('#qris-payout-modal').hidden = true;
   });
 
   initSession();

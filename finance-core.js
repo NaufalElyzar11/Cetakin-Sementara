@@ -301,9 +301,25 @@
     };
   }
 
+  function normalizeCashAccount(account) {
+    const acc = String(account || '').trim();
+    if (acc === 'Merchant' || acc === 'QRIS') return 'Bank usaha';
+    return acc;
+  }
+
+  function isQrisMutation(m) {
+    if (!m) return false;
+    return m.paymentMethod === 'QRIS'
+      || m.toAccount === 'Merchant'
+      || m.toAccount === 'QRIS'
+      || m.fromAccount === 'Merchant'
+      || m.fromAccount === 'QRIS';
+  }
+
   /**
    * Engine Pembukuan & Ringkasan per Unit Bisnis ('3d-print' atau 'robotika')
    * Mengimplementasikan logika akuntansi dari Keuangan_dan_HPP_3D_Print.xlsm
+   * Pemasukan QRIS langsung cair ke kas usaha (Bank usaha) tanpa akun penampung Merchant.
    */
   function computeUnitSummary(db, unit, filterMonth = null) {
     const settings = { ...DEFAULT_SETTINGS, ...(db.settings || {}) };
@@ -312,7 +328,7 @@
     const wages = (db.wages || []).filter((w) => w.unit === unit);
     const allocations = (db.allocations || []).filter((a) => a.unit === unit);
 
-    const accounts = ['Merchant', 'Bank usaha', 'Kas tunai'];
+    const accounts = ['Bank usaha', 'Kas tunai'];
     const openingMap = unit === '3d-print'
       ? (settings.openingBalances3D || DEFAULT_SETTINGS.openingBalances3D)
       : (settings.openingBalancesRobo || DEFAULT_SETTINGS.openingBalancesRobo);
@@ -340,11 +356,14 @@
     const returnByOrder = {};
     const accountBalances = {};
     for (const acc of accounts) {
+      const opening = acc === 'Bank usaha'
+        ? (Number(openingMap['Bank usaha']) || 0) + (Number(openingMap['Merchant']) || 0)
+        : (Number(openingMap[acc]) || 0);
       accountBalances[acc] = {
-        opening: Number(openingMap[acc]) || 0,
+        opening,
         inflow: 0,
         outflow: 0,
-        balance: Number(openingMap[acc]) || 0
+        balance: opening
       };
     }
 
@@ -371,13 +390,19 @@
 
     for (const m of mutations) {
       const amt = Math.max(0, Number(m.amount) || 0);
-      if (accountBalances[m.toAccount]) {
-        accountBalances[m.toAccount].inflow += amt;
-        accountBalances[m.toAccount].balance += amt;
-      }
-      if (accountBalances[m.fromAccount]) {
-        accountBalances[m.fromAccount].outflow += amt;
-        accountBalances[m.fromAccount].balance -= amt;
+      const fromAcc = normalizeCashAccount(m.fromAccount);
+      const toAcc = normalizeCashAccount(m.toAccount);
+
+      // Mutasi lama Merchant -> Bank usaha menjadi transfer antar akun yang sama sehingga tidak menggandakan arus kas
+      if (fromAcc !== toAcc) {
+        if (accountBalances[toAcc]) {
+          accountBalances[toAcc].inflow += amt;
+          accountBalances[toAcc].balance += amt;
+        }
+        if (accountBalances[fromAcc]) {
+          accountBalances[fromAcc].outflow += amt;
+          accountBalances[fromAcc].balance -= amt;
+        }
       }
 
       if (m.type === 'Pembayaran pelanggan' && m.orderId) {
@@ -497,7 +522,7 @@
 
     const operatingProfit = recognizedRevenue - recognizedHpp - totalSalesReturns - extraExpensesOutOfHpp;
     const liquidCash = accountBalances['Bank usaha'].balance + accountBalances['Kas tunai'].balance;
-    const merchantCash = accountBalances['Merchant'].balance;
+    const merchantCash = 0;
 
     const unpaidWages = Math.max(0, wageByWorker.Saya.recorded - wageByWorker.Saya.paid) +
                         Math.max(0, wageByWorker.Partner.recorded - wageByWorker.Partner.paid);
@@ -558,23 +583,54 @@
   }
 
   /**
-   * Rekonsiliasi 1 QRIS Bersama (Menggabungkan transaksi Merchant dari 3D Print & Robotika)
+   * Rekap 1 QRIS Bersama (Langsung Cair ke Kas Usaha)
+   * Memisahkan pemasukan QRIS dari unit 3D Print dan Robotika yang otomatis cair ke Bank usaha.
    */
   function computeSharedQrisReconciliation(db) {
-    const s3d = computeUnitSummary(db, '3d-print');
-    const sRobo = computeUnitSummary(db, 'robotika');
+    const settings = { ...DEFAULT_SETTINGS, ...(db.settings || {}) };
+    const mutations = db.mutations || [];
 
-    const qris3D = s3d.accountBalances['Merchant'];
-    const qrisRobo = sRobo.accountBalances['Merchant'];
+    const calcUnitQris = (unit) => {
+      const openingMap = unit === '3d-print'
+        ? (settings.openingBalances3D || DEFAULT_SETTINGS.openingBalances3D)
+        : (settings.openingBalancesRobo || DEFAULT_SETTINGS.openingBalancesRobo);
+      let inflow = Math.max(0, Number(openingMap['Merchant']) || 0);
+      let outflow = 0;
 
-    const totalMerchantBalance = qris3D.balance + qrisRobo.balance;
-    const totalMerchantInflow = qris3D.inflow + qrisRobo.inflow;
-    const share3DPct = totalMerchantBalance > 0 ? (qris3D.balance / totalMerchantBalance) : 0;
-    const shareRoboPct = totalMerchantBalance > 0 ? (qrisRobo.balance / totalMerchantBalance) : 0;
+      for (const m of mutations) {
+        if (m.unit !== unit) continue;
+        const amt = Math.max(0, Number(m.amount) || 0);
+        if (amt <= 0) continue;
+        const fromAcc = normalizeCashAccount(m.fromAccount);
+        const toAcc = normalizeCashAccount(m.toAccount);
+        if (fromAcc === toAcc) continue;
+
+        const isIncomingQris = (m.paymentMethod === 'QRIS' && toAcc === 'Bank usaha')
+          || m.toAccount === 'Merchant'
+          || m.toAccount === 'QRIS';
+        const isOutgoingQrisRefund = (m.type === 'Refund DP' || m.type === 'Retur penjualan' || m.type === 'Biaya di luar HPP')
+          && (m.paymentMethod === 'QRIS' || m.fromAccount === 'Merchant' || m.fromAccount === 'QRIS');
+
+        if (isIncomingQris) inflow += amt;
+        if (isOutgoingQrisRefund) outflow += amt;
+      }
+
+      const net = Math.max(0, inflow - outflow);
+      return { inflow, outflow, balance: net };
+    };
+
+    const qris3D = calcUnitQris('3d-print');
+    const qrisRobo = calcUnitQris('robotika');
+
+    const totalQrisInflow = qris3D.balance + qrisRobo.balance;
+    const share3DPct = totalQrisInflow > 0 ? (qris3D.balance / totalQrisInflow) : 0;
+    const shareRoboPct = totalQrisInflow > 0 ? (qrisRobo.balance / totalQrisInflow) : 0;
 
     return {
-      totalMerchantBalance,
-      totalMerchantInflow,
+      autoSettled: true,
+      totalQrisInflow,
+      totalMerchantBalance: 0,
+      totalMerchantInflow: qris3D.inflow + qrisRobo.inflow,
       unit3D: {
         inflow: qris3D.inflow,
         outflow: qris3D.outflow,
@@ -595,6 +651,8 @@
     CLICKER_PRESETS,
     ROBOTIKA_PRESETS,
     DEFAULT_SETTINGS,
+    normalizeCashAccount,
+    isQrisMutation,
     calculateJasaPrint,
     calculateClicker,
     calculateRobotikaItem,
