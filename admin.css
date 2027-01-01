@@ -932,6 +932,23 @@ body.admin-body {
   font-variant-numeric: tabular-nums;
 }
 
+.mut-amount {
+  display: inline-block;
+  font-weight: 800;
+}
+
+.mut-amount-in {
+  color: #15803d;
+}
+
+.mut-amount-out {
+  color: #b91c1c;
+}
+
+.mut-amount-neutral {
+  color: var(--ink-deep);
+}
+
 .table-row-actions {
   display: flex;
   align-items: center;

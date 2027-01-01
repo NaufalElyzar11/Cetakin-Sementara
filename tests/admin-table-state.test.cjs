@@ -42,10 +42,11 @@ function tableFixture() {
   root.contains = () => true;
   const tbody = node('TBODY');
   const datalist = node('DATALIST');
-  const source = fs.readFileSync(path.join(__dirname, '../admin.js'), 'utf8').replace('  initSession();', '  globalThis.tableTest = { state, getTableState, renderOrdersTable, renderActiveTable };\n  initSession();');
+  const source = fs.readFileSync(path.join(__dirname, '../admin.js'), 'utf8').replace('  initSession();', '  globalThis.tableTest = { state, getTableState, renderOrdersTable, renderMutationsTable, renderActiveTable };\n  initSession();');
+  const mutTbody = node('TBODY');
   const context = {
     document: {
-      querySelector: (selector) => ({ '[data-admin-table="orders"]': root, '#orders-tbody': tbody, '#order-id-options': datalist }[selector] || null),
+      querySelector: (selector) => ({ '[data-admin-table="orders"]': root, '#orders-tbody': tbody, '#mutations-tbody': mutTbody, '#order-id-options': datalist }[selector] || null),
       querySelectorAll: (selector) => selector === '[data-admin-table]' ? [root] : [],
       createElement: (tag) => node(tag.toUpperCase())
     },
@@ -59,8 +60,8 @@ function tableFixture() {
     customer: index === 27 ? '<img src=x onerror=alert(1)>' : 'Pelanggan', quantity: 1, netBill: 10000,
     netPaid: 0, remainingBill: 10000, adjustedHpp: 1000, profit: 0, status: 'Proses'
   }));
-  api.state.dashboard = { units: { '3d-print': { orders }, robotika: { orders: [] } } };
-  return { api, root, fields, next, tbody, datalist, summary, scroll, node, get focused() { return focused; } };
+  api.state.dashboard = { units: { '3d-print': { orders, mutations: [] }, robotika: { orders: [], mutations: [] } } };
+  return { api, root, fields, next, tbody, mutTbody, datalist, summary, scroll, node, get focused() { return focused; } };
 }
 
 test('Actual renderer caps rows but keeps all orders for datalist and invoice lookup state', () => {
@@ -154,4 +155,32 @@ test('Order table renders meter quantities with their unit and mixed-unit orders
   const mixedRow = fixture.tbody.children.find((row) => row.innerHTML.includes('MIXED-1'));
   assert.match(meterRow.innerHTML, /data-label="Qty">1,5 m<\/td>/);
   assert.match(mixedRow.innerHTML, /data-label="Qty">2 item<\/td>/);
+});
+
+test('Mutations table signs and colors inflows (+ green), outflows (- red), and internal transfers cleanly', () => {
+  const fixture = tableFixture();
+  const mutations = [
+    { id: 'TRX-IN', date: '2026-12-20', type: 'Pembayaran pelanggan', description: 'Bayar QRIS', fromAccount: 'Pelanggan', toAccount: 'Bank usaha', paymentMethod: 'QRIS', amount: 125000 },
+    { id: 'TRX-OUT', date: '2026-12-21', type: 'Pembelian bahan', description: 'Beli PETG', fromAccount: 'Bank usaha', toAccount: 'Pemasok', amount: 150000 },
+    { id: 'TRX-TRF', date: '2026-12-22', type: 'Transfer internal', description: 'Tarik tunai', fromAccount: 'Bank usaha', toAccount: 'Kas tunai', amount: 50000 }
+  ];
+  fixture.api.state.dashboard.units['3d-print'].mutations = mutations;
+  fixture.api.renderActiveTable('mutations');
+
+  const inRow = fixture.mutTbody.children.find((row) => row.innerHTML.includes('TRX-IN'));
+  const outRow = fixture.mutTbody.children.find((row) => row.innerHTML.includes('TRX-OUT'));
+  const trfRow = fixture.mutTbody.children.find((row) => row.innerHTML.includes('TRX-TRF'));
+
+  assert.match(inRow.innerHTML, /class="mut-amount mut-amount-in">\+Rp\s*125\.000<\/strong>/);
+  assert.match(inRow.innerHTML, />Masuk<\/div>/);
+  assert.match(outRow.innerHTML, /class="mut-amount mut-amount-out">-Rp\s*150\.000<\/strong>/);
+  assert.match(outRow.innerHTML, />Keluar<\/div>/);
+  assert.match(trfRow.innerHTML, /class="mut-amount mut-amount-neutral">Rp\s*50\.000<\/strong>/);
+  assert.match(trfRow.innerHTML, />Antar kas<\/div>/);
+
+  // Saat difilter khusus ke Bank usaha, transfer Bank usaha -> Kas tunai tampil sebagai keluar (-)
+  fixture.api.getTableState('mutations').account = 'Bank usaha';
+  fixture.api.renderActiveTable('mutations');
+  const trfBankRow = fixture.mutTbody.children.find((row) => row.innerHTML.includes('TRX-TRF'));
+  assert.match(trfBankRow.innerHTML, /class="mut-amount mut-amount-out">-Rp\s*50\.000<\/strong>/);
 });

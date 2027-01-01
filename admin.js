@@ -849,6 +849,24 @@
     return core.WORK_STAGES.map((stage) => `<option value="${stage}"${stage === current ? ' selected' : ''}>${escapeHtml(core.stageLabel(stage, order.unit))}</option>`).join('');
   }
 
+  function mutationFlowDirection(m, activeAccountFilter = '') {
+    const norm = (acc) => (acc === 'Merchant' || acc === 'QRIS' ? 'Bank usaha' : String(acc || '').trim());
+    const from = norm(m.fromAccount);
+    const to = norm(m.toAccount);
+    const filterAcc = activeAccountFilter ? norm(activeAccountFilter) : '';
+    if (filterAcc) {
+      if (to === filterAcc && from !== filterAcc) return 'in';
+      if (from === filterAcc && to !== filterAcc) return 'out';
+      return 'neutral';
+    }
+    const isCash = (acc) => acc === 'Bank usaha' || acc === 'Kas tunai';
+    const fromCash = isCash(from);
+    const toCash = isCash(to);
+    if (toCash && !fromCash) return 'in';
+    if (fromCash && !toCash) return 'out';
+    return 'neutral';
+  }
+
   function renderMutationsTable(mutations) {
     const tbody = $('#mutations-tbody');
     if (!tbody) return;
@@ -859,6 +877,7 @@
       return;
     }
 
+    const activeAccountFilter = getTableState('mutations')?.account || '';
     const formatMutAccount = (account, isQris) => {
       if (account === 'Merchant' || account === 'QRIS') return 'Bank usaha (QRIS)';
       if (account === 'Bank usaha' && isQris) return 'Bank usaha (QRIS)';
@@ -869,6 +888,10 @@
       const isQris = m.paymentMethod === 'QRIS';
       const fromLabel = formatMutAccount(m.fromAccount, isQris && m.fromAccount === 'Bank usaha');
       const toLabel = formatMutAccount(m.toAccount, isQris && m.toAccount === 'Bank usaha');
+      const flow = mutationFlowDirection(m, activeAccountFilter);
+      const amountClass = flow === 'in' ? 'mut-amount-in' : flow === 'out' ? 'mut-amount-out' : 'mut-amount-neutral';
+      const signedAmount = flow === 'in' ? `+${money(m.amount)}` : flow === 'out' ? `-${money(m.amount)}` : money(m.amount);
+      const flowCaption = flow === 'in' ? 'Masuk' : flow === 'out' ? 'Keluar' : (m.type === 'Transfer internal' ? 'Antar kas' : '');
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td data-label="ID &amp; tanggal">
@@ -883,7 +906,10 @@
           <span class="badge badge-info">${escapeHtml(fromLabel)} → ${escapeHtml(toLabel)}</span>
           ${m.advanceCode ? `<div class="table-secondary" style="color:#92400e;">Talangan: ${escapeHtml(m.advanceCode)}</div>` : ''}
         </td>
-        <td class="table-number" data-label="Nominal"><strong>${money(m.amount)}</strong></td>
+        <td class="table-number" data-label="Nominal">
+          <strong class="mut-amount ${amountClass}">${signedAmount}</strong>
+          ${flowCaption ? `<div class="table-secondary">${flowCaption}</div>` : ''}
+        </td>
         <td data-label="Aksi">
           <button type="button" class="btn btn-danger btn-sm" data-del-mut="${escapeHtml(m.id)}">Hapus</button>
         </td>
