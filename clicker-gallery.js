@@ -5,6 +5,7 @@
 //   Pink/ungu/coklat/beige khusus PLA: padukan hanya dengan sesama PLA, putih, atau hitam.
 //   shape: round, hex, gear, feet, love, flower, biscuit, toast, bubble
 //   mode: solid, flexi, compact (biscuit/toast/bubble tanpa flexi); font: nunito, bungee, dynapuff
+//   charms (opsional, maks 2): 'charm-cokelat', 'charm-cookie', 'charm-beruang', 'charm-toast'
 // tests/clicker-gallery.test.cjs memastikan setiap desain lolos aturan Clicker Lab.
 (function (root, factory) {
   const api = factory();
@@ -19,50 +20,50 @@
     {
       id: 'nama-pink',
       title: 'Nama sendiri',
-      note: 'Empat huruf nama dengan base bunga pink.',
-      design: { shape: 'flower', mode: 'compact', base: 'pink', font: 'dynapuff', keys: [...'RINA'].map((c) => key(c, 'white', 'pink')) },
+      note: 'Empat huruf nama dengan base bunga pink tanpa charm.',
+      design: { shape: 'flower', mode: 'compact', base: 'pink', font: 'dynapuff', charms: [], keys: [...'RINA'].map((c) => key(c, 'white', 'pink')) },
+    },
+    {
+      id: 'cafe-choco-latte',
+      title: 'Choco Latte',
+      note: 'Base Cokelat Bubble dengan keycap beige dan charm Blok Cokelat Kaget.',
+      design: { shape: 'bubble', mode: 'solid', base: 'brown', font: 'dynapuff', charms: ['charm-cokelat'], keys: [...'CAFE'].map((c) => key(c, 'beige', 'brown')) },
     },
     {
       id: 'inisial-love',
       title: 'Inisial pasangan',
-      note: 'Dua inisial dengan simbol hati di tengah.',
-      design: { shape: 'love', mode: 'compact', base: 'red', font: 'nunito', keys: [key('A', 'white', 'red'), key('symbol-love', 'white', 'red'), key('D', 'white', 'red')] },
+      note: 'Dua inisial dengan simbol hati di tengah, tampil ringkas tanpa charm.',
+      design: { shape: 'love', mode: 'compact', base: 'red', font: 'nunito', charms: [], keys: [key('A', 'white', 'red'), key('symbol-love', 'white', 'red'), key('D', 'white', 'red')] },
+    },
+    {
+      id: 'cafe-butter-cookie',
+      title: 'Butter Cookie',
+      note: 'Base Biskuit Gelombang beige berpadu charm Choco-Chip Cookie.',
+      design: { shape: 'biscuit', mode: 'solid', base: 'beige', font: 'nunito', charms: ['charm-cookie'], keys: [...'KUE'].map((c) => key(c, 'brown', 'beige')).concat(key('symbol-star', 'brown', 'beige')) },
     },
     {
       id: 'wasd-gamer',
       title: 'WASD gamer',
-      note: 'Tombol hitam bertulisan putih di base gear.',
-      design: { shape: 'gear', mode: 'flexi', base: 'black', font: 'bungee', keys: [...'WASD'].map((c) => key(c, 'black', 'white')) },
+      note: 'Tombol hitam bertulisan putih di base gear flexi.',
+      design: { shape: 'gear', mode: 'flexi', base: 'black', font: 'bungee', charms: [], keys: [...'WASD'].map((c) => key(c, 'black', 'white')) },
     },
     {
-      id: 'meow',
-      title: 'Pecinta kucing',
-      note: 'Simbol kucing dan tulisan MEOW di base kaki lucu.',
-      design: { shape: 'feet', mode: 'compact', base: 'orange', font: 'dynapuff', keys: [key('symbol-cat', 'white', 'orange'), ...[...'MEOW'].map((c) => key(c, 'orange', 'white'))] },
+      id: 'angka-roti',
+      title: 'Roti polos',
+      note: 'Base Roti Toast tanpa charm tambahan: dua angka favorit dan bintang.',
+      design: { shape: 'toast', mode: 'compact', base: 'brown', font: 'bungee', charms: [], keys: [key('2', 'white', 'brown'), key('7', 'white', 'brown'), key('symbol-star', 'white', 'brown')] },
     },
     {
-      id: 'kota-bintang',
-      title: 'Kode kota',
-      note: 'Singkatan kota asal dengan bintang di ujung.',
-      design: { shape: 'hex', mode: 'compact', base: 'blue', font: 'bungee', keys: [...'BJB'].map((c) => key(c, 'white', 'blue')).concat(key('symbol-star', 'blue', 'white')) },
-    },
-    {
-      id: 'robot-hi',
-      title: 'Robot menyapa',
-      note: 'Sapaan HI dan simbol robot di base biskuit.',
-      design: { shape: 'biscuit', mode: 'compact', base: 'beige', font: 'nunito', keys: [key('H', 'white', 'brown'), key('I', 'white', 'brown'), key('symbol-robot', 'white', 'brown')] },
+      id: 'cafe-toast-bear',
+      title: 'Bakery Toast & Bear',
+      note: 'Paket dua charm (Roti Toast dan Beruang Mini) di base Roti Toast beige.',
+      design: { shape: 'toast', mode: 'solid', base: 'beige', font: 'dynapuff', charms: ['charm-toast', 'charm-beruang'], keys: [...'YUM'].map((c) => key(c, 'brown', 'white')).concat(key('symbol-bear', 'brown', 'beige')) },
     },
     {
       id: 'satu-paw',
       title: 'Satu tombol',
-      note: 'Paling sederhana: satu simbol telapak.',
-      design: { shape: 'flower', mode: 'solid', base: 'purple', font: 'nunito', keys: [key('symbol-paw', 'white', 'purple')] },
-    },
-    {
-      id: 'angka-roti',
-      title: 'Nomor favorit',
-      note: 'Dua angka dan bintang di base roti.',
-      design: { shape: 'toast', mode: 'compact', base: 'brown', font: 'bungee', keys: [key('2', 'white', 'brown'), key('7', 'white', 'brown'), key('symbol-star', 'white', 'brown')] },
+      note: 'Paling sederhana: satu simbol telapak di base bunga ungu.',
+      design: { shape: 'flower', mode: 'solid', base: 'purple', font: 'nunito', charms: [], keys: [key('symbol-paw', 'white', 'purple')] },
     },
   ];
 

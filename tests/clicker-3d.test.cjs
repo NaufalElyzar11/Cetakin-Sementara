@@ -21,8 +21,14 @@ async function loadLocalPack(name) {
 }
 
 async function loadPacksFor(state) {
-  const [keycap, base] = await Promise.all([loadLocalPack('keycap'), loadLocalPack(T.packKey(state))]);
-  return { keycap, base };
+  const uniqueCharms = [...new Set(state.charms || [])];
+  const [keycap, base, ...charmPacks] = await Promise.all([
+    loadLocalPack('keycap'),
+    loadLocalPack(T.packKey(state)),
+    ...uniqueCharms.map((id) => loadLocalPack(id)),
+  ]);
+  const charms = Object.fromEntries(uniqueCharms.map((id, i) => [id, charmPacks[i]]));
+  return { keycap, base, charms };
 }
 
 function regionArea(d) {
@@ -50,9 +56,9 @@ test('semua kontur huruf dan simbol ditriangulasi tanpa celah atau tumpang tindi
   }
 });
 
-test('semua 34 paket .c3d CAD valid, dapat didekode, dan ukurannya ringan', async () => {
+test('semua 38 paket .c3d CAD (termasuk 4 charm Seri Cafe) valid, dapat didekode, dan ukurannya ringan', async () => {
   const files = fs.readdirSync(ASSET_DIR).filter((name) => name.endsWith('.c3d'));
-  assert.equal(files.length, 34);
+  assert.equal(files.length, 38);
   let totalBytes = 0;
   const keycap = await loadLocalPack('keycap');
   assert.equal(keycap.parts.length, 1);
@@ -67,11 +73,16 @@ test('semua 34 paket .c3d CAD valid, dapat didekode, dan ukurannya ringan', asyn
       for (const part of pack.parts) assert.ok(part.tris > 200, `${shape}-${mode}`);
     }
   }
+  for (const [charmId, charmMeta] of Object.entries(C.assets.charms)) {
+    const pack = await loadLocalPack(charmId);
+    assert.equal(pack.parts.length, charmMeta.meshColors.length, charmId);
+    for (const part of pack.parts) assert.ok(part.tris > 100, charmId);
+  }
   for (const file of files) totalBytes += fs.statSync(path.join(ASSET_DIR, file)).size;
   assert.ok(totalBytes < 1_500_000, `Total ukuran .c3d terlalu besar: ${totalBytes} byte`);
 });
 
-test('model 3D CAD dibangun untuk semua contoh galeri dengan tinggi asli (~25-32 mm termasuk ring)', async () => {
+test('model 3D CAD dibangun untuk semua contoh galeri (dengan dan tanpa charm) dengan tinggi asli', async () => {
   for (const item of DESIGNS) {
     const state = C.normalize(item.design);
     const packs = await loadPacksFor(state);
@@ -81,7 +92,8 @@ test('model 3D CAD dibangun untuk semua contoh galeri dengan tinggi asli (~25-32
     assert.equal(model.colors.length, triangles * 3, item.id);
     assert.ok(!model.positions.some(Number.isNaN), item.id);
     assert.equal(model.keys.length, state.keys.length, item.id);
-    assert.ok(model.size[0] > 24 && model.size[0] < 60, `${item.id}: lebar ${model.size[0]}`);
+    const maxWidth = state.charms.length ? 110 : 60;
+    assert.ok(model.size[0] > 24 && model.size[0] < maxWidth, `${item.id}: lebar ${model.size[0]}`);
     // Tinggi base 18 mm + keycap & relief sampai Z=25,685 mm + busur bawah ring gantungan di bawah Z=0.
     assert.ok(model.size[2] > 25 && model.size[2] < 36, `${item.id}: tinggi ${model.size[2]}`);
     for (let i = 1; i < model.keys.length; i++) assert.ok(model.keys[i][1] < model.keys[i - 1][1], item.id);

@@ -43,6 +43,9 @@
   }
   $('count-options').innerHTML = Object.entries(C.PRICES).map(([count, price]) => `<button type="button" data-count="${count}" aria-label="${count} tombol, ${C.rupiah(price)}" aria-pressed="false"><b>${count}</b><small>${price / 1000}k</small></button>`).join('');
   $('shape-options').innerHTML = Object.entries(C.assets.bases).map(([key, base]) => `<button type="button" data-shape="${key}" aria-pressed="false"><img src="./assets/clicker/base-${key}.svg" alt="" width="40" height="40"><span>${C.escape(base.label)}</span>${base.series ? `<small class="shape-series">${C.escape(base.series)}</small>` : ''}</button>`).join('');
+  if ($('charm-options') && C.assets.charms) {
+    $('charm-options').innerHTML = Object.entries(C.assets.charms).map(([id, charm]) => `<button type="button" class="charm-card-btn" data-add-charm="${id}" aria-pressed="false"><img src="./assets/clicker/${id}.svg" alt="" width="48" height="48"><span class="charm-name">${C.escape(charm.label)}</span><span class="charm-price">+${C.rupiah(C.charmPrice(id))}</span><small class="charm-qty" data-charm-qty="${id}">Tambah</small></button>`).join('');
+  }
   $('emoji-options').innerHTML = Object.entries(C.assets.emojis).map(([key, emoji]) => `<button type="button" data-emoji="${key}" aria-pressed="false"><img src="./assets/clicker/${key}.svg" alt="" width="42" height="42"><span>${emoji.label}</span></button>`).join('');
   $('font-options').innerHTML = Object.entries(C.FONTS).map(([key, label]) => `<button type="button" data-font="${key}" aria-pressed="false"><b class="font-${key}">AB</b><span>${label.replace(' ExtraBold', '').replace(' Bold', '')}</span></button>`).join('');
   $('price-list').innerHTML = Object.entries(C.PRICES).map(([count, amount]) => `<div><span>${count} tombol</span><b>${C.rupiah(amount)}</b></div>`).join('');
@@ -63,7 +66,8 @@
     if (view === '3d') schedule3d();
     $('key-slots').innerHTML = state.keys.map((item, i) => `<button type="button" class="key-slot" data-slot="${i}" aria-label="Edit tombol ${i + 1}: ${C.escape(C.describe(item))}" aria-pressed="${i === active}"><small>${i + 1}</small><svg viewBox="-18 -19 36 38" fill-rule="evenodd" aria-hidden="true">${C.keyGraphic(item, state.font)}</svg></button>`).join('');
     if (focusedSlot !== undefined) $('key-slots').querySelector(`[data-slot="${focusedSlot}"]`)?.focus({ preventScroll: true });
-    $('design-caption').textContent = `${state.keys.length} tombol · ${C.MODES[state.mode].label}`;
+    const charmCount = (state.charms || []).length;
+    $('design-caption').textContent = `${state.keys.length} tombol · ${C.MODES[state.mode].label}${charmCount ? ` · +${charmCount} charm` : ''}`;
     $('editor-title').textContent = `Tombol ${active + 1}: ${C.describe(key)}`;
     $('letter-editor').hidden = key.type !== 'letter';
     $('emoji-editor').hidden = key.type !== 'emoji';
@@ -80,7 +84,7 @@
     $('apply-colors').disabled = !material || (key.cap === key.ink && state.keys.some((item) => item.type === 'emoji'));
     $('apply-colors').title = !material ? 'Pilih pasangan warna dengan bahan yang sama terlebih dahulu.'
       : key.cap === key.ink && state.keys.some((item) => item.type === 'emoji') ? 'Simbol memerlukan dua warna berbeda.' : '';
-    const materials = new Set([C.baseMaterial(state.base), ...state.keys.map(C.keyMaterial).filter(Boolean)]);
+    const materials = new Set([C.baseMaterial(state.base), ...state.keys.map(C.keyMaterial).filter(Boolean), ...(charmCount ? ['PLA'] : [])]);
     $('design-material').textContent = `${[...materials].join(' + ')} / PRE-ORDER`;
     $('base-material-note').textContent = `Bahan base ini: ${C.baseMaterial(state.base)}. Warna base bebas dipadukan dengan keycap karena bagiannya terpisah.`;
     $('color-relief-note').hidden = key.cap !== key.ink;
@@ -115,10 +119,35 @@
     document.querySelectorAll('[data-key-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.keyType === key.type)));
     document.querySelectorAll('[data-emoji]').forEach((b) => b.setAttribute('aria-pressed', String(key.type === 'emoji' && b.dataset.emoji === key.value)));
     document.querySelectorAll('[data-color-part]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === (b.dataset.colorPart === 'base' ? state.base : key[b.dataset.colorPart]))));
-    $('order-summary').textContent = `${state.keys.map(C.describe).join(' / ')} · ${C.MODES[state.mode].label} · ${C.assets.bases[state.shape].label} · base ${C.COLORS[state.base].label}`;
+    if ($('charm-count-label')) {
+      $('charm-count-label').textContent = charmCount
+        ? `${charmCount} / ${C.MAX_CHARMS} dipilih (+${C.rupiah(amount.charmUnit)})`
+        : `Opsional · 0 / ${C.MAX_CHARMS} dipilih`;
+    }
+    if ($('charm-selected')) {
+      $('charm-selected').hidden = !charmCount;
+      $('charm-selected').innerHTML = charmCount
+        ? state.charms.map((id, idx) => `<button type="button" class="charm-chip" data-remove-charm="${idx}" aria-label="Hapus charm ${C.escape(C.describeCharm(id))}">${C.escape(C.describeCharm(id))} <span aria-hidden="true">×</span></button>`).join('')
+          + `<button type="button" class="charm-clear" data-clear-charms="1">Hapus semua</button>`
+        : '';
+    }
+    document.querySelectorAll('[data-add-charm]').forEach((b) => {
+      const id = b.dataset.addCharm;
+      const qty = (state.charms || []).filter((item) => item === id).length;
+      const full = charmCount >= C.MAX_CHARMS;
+      b.setAttribute('aria-pressed', String(qty > 0));
+      b.disabled = full;
+      b.title = full ? `Maksimal ${C.MAX_CHARMS} charm per clicker. Hapus salah satu di atas untuk mengganti.` : `Tambah ${C.describeCharm(id)} (+${C.rupiah(C.charmPrice(id))})`;
+      const qtyEl = b.querySelector('[data-charm-qty]');
+      if (qtyEl) qtyEl.textContent = qty ? `Dipilih ${qty}×` : (full ? 'Penuh' : 'Tambah');
+    });
+    const charmText = C.charmSummary(state);
+    $('order-summary').textContent = `${state.keys.map(C.describe).join(' / ')} · ${C.MODES[state.mode].label} · ${C.assets.bases[state.shape].label} · base ${C.COLORS[state.base].label}${charmText ? ` · charm ${charmText}` : ''}`;
     $('order-total').textContent = C.rupiah(amount.total);
     $('mobile-total').textContent = C.rupiah(amount.total);
-    $('unit-price').textContent = `${C.rupiah(amount.unit)} / pcs`;
+    $('unit-price').textContent = amount.charmUnit
+      ? `${C.rupiah(amount.unit)} / pcs (clicker ${C.rupiah(amount.baseUnit)} + charm ${C.rupiah(amount.charmUnit)})`
+      : `${C.rupiah(amount.unit)} / pcs`;
     const errors = C.validate(state);
     if (quantityInvalid) errors.push('Jumlah produk harus bilangan bulat 1–99 pcs.');
     $('design-errors').hidden = !errors.length;
@@ -158,6 +187,19 @@
       }
     }
     else if (data.font) state.font = data.font;
+    else if (data.addCharm) {
+      if ((state.charms || []).length >= C.MAX_CHARMS) return;
+      state.charms = [...(state.charms || []), data.addCharm];
+      announce(`${C.describeCharm(data.addCharm)} ditambahkan (${state.charms.length}/${C.MAX_CHARMS} charm).`);
+    } else if (data.removeCharm !== undefined) {
+      const idx = Number(data.removeCharm);
+      const removed = state.charms[idx];
+      state.charms = state.charms.filter((_, i) => i !== idx);
+      if (removed) announce(`${C.describeCharm(removed)} dihapus.`);
+    } else if (data.clearCharms) {
+      state.charms = [];
+      announce('Semua charm tambahan dihapus.');
+    }
     else if (data.keyType) { key.type = data.keyType; key.value = data.keyType === 'emoji' ? C.DEFAULT_SYMBOL : ''; $('quick-text').value = ''; }
     else if (data.emoji) key.value = data.emoji;
     else if (data.colorPart) {
@@ -200,7 +242,7 @@
     if (window.CetakinViewer && window.CetakinClicker3D) return Promise.resolve();
     loading3d = loading3d || Promise.all([
       window.CetakinViewer ? null : loadScript('./cetak-3d-viewer.js?v=20261219'),
-      window.CetakinClicker3D ? null : loadScript('./clicker-3d.js?v=20261222'),
+      window.CetakinClicker3D ? null : loadScript('./clicker-3d.js?v=20270102'),
     ]).catch((error) => { loading3d = null; throw error; });
     return loading3d;
   }
@@ -211,7 +253,7 @@
     frame3d = 0;
     if (view !== '3d' || !viewer || !window.CetakinClicker3D) return;
     const token = ++renderSeq;
-    const snapshot = { ...state, keys: state.keys.map((item) => ({ ...item })) };
+    const snapshot = { ...state, keys: state.keys.map((item) => ({ ...item })), charms: [...(state.charms || [])] };
     const loader = window.CetakinClicker3D.loadForState(snapshot);
     let settled = false;
     const timer = setTimeout(() => { if (!settled && token === renderSeq && view === '3d') setLoading3d(true); }, 90);
@@ -365,12 +407,21 @@
   function exportSvg(snapshot) {
     const s = snapshot, amount = C.price(s), e = C.escape;
     const product = C.preview(s).replace('<svg ', '<svg x="70" y="210" width="610" height="1000" ');
+    const hasCharms = (s.charms || []).length > 0;
+    const charmRow = hasCharms
+      ? `<text x="825" y="432" font-size="21" font-weight="700" fill="#375e72">Charm: ${e(C.charmSummary(s, true))} (PLA)</text>`
+      : '';
+    const startY = hasCharms ? 485 : 465;
+    const stepY = hasCharms ? 70 : 75;
     const rows = s.keys.map((key, i) => {
-      const y = 465 + i * 75;
+      const y = startY + i * stepY;
       const detail = `Keycap ${C.COLORS[key.cap].label} / ${C.inkName(key)} ${C.COLORS[key.ink].label} / ${C.keyMaterial(key)}`;
       return `<text x="825" y="${y}" font-size="25" font-weight="700">${i + 1}. ${e(C.describe(key))}</text><text x="825" y="${y + 28}" font-size="19" fill="#5d6c77">${e(detail)}</text>`;
     }).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1400" viewBox="0 0 1800 1400"><rect width="1800" height="1400" fill="#f7f7f4"/><g font-family="Arial,sans-serif" fill="#17212b"><text x="75" y="85" font-size="26" font-weight="700" letter-spacing="3">CETAKIN / CLICKER CUSTOM</text><text x="75" y="157" font-size="51" font-weight="700">Desain pilihanmu.</text><rect x="65" y="205" width="635" height="1050" rx="26" fill="#dff2fa"/>${product}<text x="825" y="255" font-size="22" fill="#a34b0d">PRE-ORDER / ${s.keys.length} TOMBOL</text><text x="825" y="308" font-size="36" font-weight="700">${e(C.MODES[s.mode].label)} · ${e(C.assets.bases[s.shape].label)}</text><text x="825" y="356" font-size="24">Base ${e(C.COLORS[s.base].label)} / ${C.baseMaterial(s.base)}</text><text x="825" y="395" font-size="22">Font: ${e(C.FONTS[s.font])}</text>${rows}<text x="825" y="1065" font-size="22">${s.quantity} pcs · ${C.rupiah(amount.unit)} / pcs</text><text x="825" y="1125" font-size="49" font-weight="700">Subtotal ${C.rupiah(amount.total)}</text><text x="825" y="1168" font-size="20" fill="#5d6c77">Belum termasuk ongkir. Desain dikonfirmasi admin.</text><text x="825" y="1205" font-size="17" fill="#5d6c77">${e(C.STRAP_NOTICE)}</text><text x="75" y="1315" font-size="19" fill="#5d6c77">Ilustrasi tampak atas, bukan foto / ukuran final. Urutan: dari gantungan ke bawah.</text><text x="75" y="1350" font-size="19" fill="#5d6c77">Lampirkan gambar ini bersama teks pesanan di WhatsApp.</text></g></svg>`;
+    const unitText = amount.charmUnit
+      ? `${s.quantity} pcs · ${C.rupiah(amount.unit)} / pcs (clicker ${C.rupiah(amount.baseUnit)} + charm ${C.rupiah(amount.charmUnit)})`
+      : `${s.quantity} pcs · ${C.rupiah(amount.unit)} / pcs`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1400" viewBox="0 0 1800 1400"><rect width="1800" height="1400" fill="#f7f7f4"/><g font-family="Arial,sans-serif" fill="#17212b"><text x="75" y="85" font-size="26" font-weight="700" letter-spacing="3">CETAKIN / CLICKER CUSTOM</text><text x="75" y="157" font-size="51" font-weight="700">Desain pilihanmu.</text><rect x="65" y="205" width="635" height="1050" rx="26" fill="#dff2fa"/>${product}<text x="825" y="255" font-size="22" fill="#a34b0d">PRE-ORDER / ${s.keys.length} TOMBOL${hasCharms ? ` + ${s.charms.length} CHARM` : ''}</text><text x="825" y="308" font-size="36" font-weight="700">${e(C.MODES[s.mode].label)} · ${e(C.assets.bases[s.shape].label)}</text><text x="825" y="356" font-size="24">Base ${e(C.COLORS[s.base].label)} / ${C.baseMaterial(s.base)}</text><text x="825" y="395" font-size="22">Font: ${e(C.FONTS[s.font])}</text>${charmRow}${rows}<text x="825" y="1065" font-size="20">${e(unitText)}</text><text x="825" y="1125" font-size="49" font-weight="700">Subtotal ${C.rupiah(amount.total)}</text><text x="825" y="1168" font-size="20" fill="#5d6c77">Belum termasuk ongkir. Desain dikonfirmasi admin.</text><text x="825" y="1205" font-size="17" fill="#5d6c77">${e(C.STRAP_NOTICE)}</text><text x="75" y="1315" font-size="19" fill="#5d6c77">Ilustrasi tampak atas, bukan foto / ukuran final. Urutan: dari gantungan ke bawah.</text><text x="75" y="1350" font-size="19" fill="#5d6c77">Lampirkan gambar ini bersama teks pesanan di WhatsApp.</text></g></svg>`;
   }
   function download(blob, filename) {
     const url = URL.createObjectURL(blob), link = document.createElement('a');
@@ -417,13 +468,16 @@
       const svg = art.querySelector('svg');
       svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('aria-label'); svg.querySelector('title')?.remove();
       svg.querySelectorAll('[role], [tabindex], [aria-label]').forEach((node) => { node.removeAttribute('role'); node.removeAttribute('tabindex'); node.removeAttribute('aria-label'); });
-      const tag = document.createElement('span'); tag.className = 'gallery-tag'; tag.textContent = 'Contoh';
+      const tag = document.createElement('span');
+      tag.className = 'gallery-tag' + (design.charms.length ? ' gallery-tag-charm' : '');
+      tag.textContent = design.charms.length ? `Contoh + ${design.charms.length} charm` : 'Contoh';
       art.append(tag);
       const body = document.createElement('div'); body.className = 'gallery-body';
       const title = document.createElement('h3'); title.textContent = item.title;
       const note = document.createElement('p'); note.textContent = item.note;
       const meta = document.createElement('p'); meta.className = 'gallery-meta';
-      meta.textContent = `${design.keys.length} tombol · ${C.assets.bases[design.shape].label} · ${C.rupiah(C.price(design).unit)}`;
+      const charmPart = design.charms.length ? ` + ${design.charms.length} charm` : '';
+      meta.textContent = `${design.keys.length} tombol · ${C.assets.bases[design.shape].label}${charmPart} · ${C.rupiah(C.price(design).unit)}`;
       const use = document.createElement('a');
       use.className = 'gallery-use'; use.href = hash;
       use.textContent = 'Pakai desain ini';

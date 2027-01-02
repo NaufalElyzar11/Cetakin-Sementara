@@ -16,21 +16,31 @@ Halaman `clicker.html` berjalan sebagai HTML/CSS/JavaScript statis, sama seperti
 - Huruf sewarna keycap tetap bisa dipesan sebagai huruf timbul satu warna, dengan catatan kontras pada editor.
 - Simbol tertanam rata pada muka keycap, sehingga warna simbol dan badan wajib berbeda. Pemesanan dan ekspor diblokir sampai kedua warna berbeda. Lubang mata Hantu dan Robot memperlihatkan warna badan; kelima bantalan Telapak memakai warna simbol yang sama.
 - Jumlah produk 1–99 pcs dengan desain yang sama, dan catatan maksimal 300 karakter.
+- Opsional: hingga 2 **Charm Mini Seri Cafe** per clicker (`Blok Cokelat Kaget`, `Choco-Chip Cookie`, `Beruang Mini`, `Roti Toast`) yang bisa dipasangkan ke semua bentuk base, memakai warna standar Seri Cafe (PLA).
 - Sudah termasuk tali gantungan. Warna tali dipilih Cetakin sesuai stok dan tidak dapat dikustom.
 
-Harga per pcs tidak berubah menurut base/font/warna pada pilihan ini:
+Harga clicker per pcs tidak berubah menurut base/font/warna pada pilihan ini:
 
 | Jumlah tombol | Harga |
 |---|---:|
-| 1 | Rp14.000 |
-| 2 | Rp17.000 |
-| 3 | Rp21.000 |
-| 4 | Rp26.000 |
-| 5 | Rp30.000 |
-| 6 | Rp34.000 |
-| 7 | Rp37.000 |
+| 1 | Rp16.000 |
+| 2 | Rp20.000 |
+| 3 | Rp25.000 |
+| 4 | Rp30.000 |
+| 5 | Rp36.000 |
+| 6 | Rp42.000 |
+| 7 | Rp47.000 |
 
-Subtotal = harga per pcs × jumlah produk. Ongkir belum termasuk. Halaman tidak menetapkan waktu produksi atau menerima pembayaran.
+Biaya tambahan charm opsional per pcs (maksimal 2 charm):
+
+| Charm Mini Seri Cafe (PLA warna standar) | Tambahan / charm |
+|---|---:|
+| Blok Cokelat Kaget | +Rp6.000 |
+| Choco-Chip Cookie | +Rp6.000 |
+| Beruang Mini | +Rp7.000 |
+| Roti Toast | +Rp8.000 |
+
+Subtotal = (harga clicker + total biaya charm) × jumlah produk. Ongkir belum termasuk. Halaman tidak menetapkan waktu produksi atau menerima pembayaran.
 
 ## Alur WhatsApp
 

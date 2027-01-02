@@ -7,13 +7,13 @@ const symbolKey = (value, cap = 'white', ink = 'black') => ({ type: 'emoji', val
 const sharePayload = (version, keys) => '#desain=' + encodeURIComponent(JSON.stringify([version, 'compact', 'flower', 'blue', 'bungee', 3, keys, 'Hadiah & bungkus terpisah']));
 
 test('all seven tiers use the current catalog price and quantity multiplier', () => {
-  const expected = [14000, 17000, 21000, 26000, 30000, 34000, 37000];
-  expected.forEach((unit, i) => { const state = letters(i + 1); state.quantity = 3; assert.deepEqual(C.price(state), { unit, total: unit * 3 }); });
+  const expected = [16000, 20000, 25000, 30000, 36000, 42000, 47000];
+  expected.forEach((unit, i) => { const state = letters(i + 1); state.quantity = 3; assert.deepEqual(C.price(state), { baseUnit: unit, charmUnit: 0, unit, total: unit * 3 }); });
 });
 test('each two-color symbol occupies one priced slot, independent of font or base style', () => {
   const state = C.defaults();
   state.keys[0] = symbolKey('symbol-cat');
-  assert.equal(C.price(state).unit, 26000);
+  assert.equal(C.price(state).unit, 30000);
   assert.deepEqual(C.validate(state), []);
 });
 test('one-key designs use solid; imported values remain inside the printable catalog', () => {
@@ -53,7 +53,7 @@ test('WhatsApp text gives admin every production choice and does not imply a sen
   const s = C.defaults(); s.quantity = 2; s.note = 'Bungkus terpisah';
   const text = C.message(s, 'https://example.com/clicker.html');
   const love = C.assets.emojis['symbol-love'].label;
-  for (const phrase of ['4 (huruf/angka/simbol)', 'dekat lubang gantungan ke bawah', `A / N / A / ${love}`, 'Flexi compact', 'Silinder Beralur', 'Sky blue', 'DynaPuff Bold', `4. ${love} | keycap Putih | simbol Orange`, '2 pcs', 'Rp26.000', 'Rp52.000', 'belum termasuk ongkir', 'Bungkus terpisah', 'https://example.com/clicker.html#desain=']) assert.ok(text.includes(phrase), phrase);
+  for (const phrase of ['4 (huruf/angka/simbol)', 'dekat lubang gantungan ke bawah', `A / N / A / ${love}`, 'Flexi compact', 'Silinder Beralur', 'Sky blue', 'DynaPuff Bold', `4. ${love} | keycap Putih | simbol Orange`, '2 pcs', 'Rp30.000', 'Rp60.000', 'belum termasuk ongkir', 'Bungkus terpisah', 'https://example.com/clicker.html#desain=']) assert.ok(text.includes(phrase), phrase);
   assert.ok(!text.includes('mengikuti contoh katalog'));
   assert.equal(new URL('https://wa.me/6285822801431?text=' + encodeURIComponent(text)).searchParams.get('text'), text);
   assert.ok(!C.message(s, 'file:///clicker.html').includes('file:///'));
@@ -422,4 +422,43 @@ test('WhatsApp specifies the actual material for the base and each keycap', () =
   assert.ok(C.message(state).includes('Warna base: Beige\nBahan base: PLA'));
   state.base = 'blue';
   assert.ok(C.message(state).includes('Warna base: Sky blue\nBahan base: PETG'));
+});
+
+test('Seri Cafe charms support 0 to 2 items across any base shape, round-trip in links, price, preview, and WhatsApp', () => {
+  assert.deepEqual(Object.keys(C.assets.charms), ['charm-cokelat', 'charm-cookie', 'charm-beruang', 'charm-toast']);
+  assert.deepEqual(C.CHARM_PRICES, { 'charm-cokelat': 6000, 'charm-cookie': 6000, 'charm-beruang': 7000, 'charm-toast': 8000 });
+
+  // No charms keeps legacy 8-element link payload and zero charm cost.
+  const plain = C.defaults();
+  assert.deepEqual(plain.charms, []);
+  assert.equal(JSON.parse(decodeURIComponent(C.encode(plain).slice(8))).length, 8);
+  assert.ok(!C.message(plain).includes('Charm tambahan'));
+
+  // Up to 2 charms (even on non-Cafe base like Love, and duplicates allowed); excess or invalid IDs dropped.
+  const combo = C.normalize({
+    ...C.defaults(),
+    shape: 'love',
+    quantity: 2,
+    charms: ['charm-toast', 'charm-beruang', 'charm-cokelat', 'unknown-charm'],
+  });
+  assert.deepEqual(combo.charms, ['charm-toast', 'charm-beruang']);
+  assert.deepEqual(C.validate(combo), []);
+  assert.deepEqual(C.price(combo), { baseUnit: 30000, charmUnit: 15000, unit: 45000, total: 90000 });
+  assert.deepEqual(C.decode(C.encode(combo)), combo);
+
+  const text = C.message(combo, 'https://example.com/clicker.html');
+  assert.ok(text.includes('Charm tambahan: Roti Toast (+Rp8.000), Beruang Mini (+Rp7.000) (PLA warna standar Seri Cafe)'));
+  assert.ok(text.includes('Harga per pcs: Rp45.000 (Clicker Rp30.000 + Charm Rp15.000)'));
+  assert.ok(text.includes('Subtotal: Rp90.000'));
+
+  const svg = C.preview(combo);
+  assert.equal((svg.match(/data-charm-index=/g) || []).length, 2);
+  assert.ok(svg.includes('data-charm-id="charm-toast"'));
+  assert.ok(svg.includes('data-charm-id="charm-beruang"'));
+  assert.ok(!svg.includes('stroke-dasharray'));
+
+  // Duplicate charms summarize neatly.
+  const twin = C.normalize({ ...letters(1), charms: ['charm-cokelat', 'charm-cokelat'] });
+  assert.deepEqual(C.price(twin), { baseUnit: 16000, charmUnit: 12000, unit: 28000, total: 28000 });
+  assert.ok(C.message(twin).includes('Charm tambahan: 2x Blok Cokelat Kaget (+Rp12.000)'));
 });

@@ -3,13 +3,22 @@
 const ROBOTIKA_PRESETS = require('../../data/robotika-audited-presets.json');
 
 const CLICKER_PRESETS = {
-  1: { petgPerUnitGrams: 8.842, supportBatchGrams: 2.0, printHoursBatch: 0.5, activeHoursBatch: 0.05, sellingPriceUnit: 14000 },
-  2: { petgPerUnitGrams: 19.134, supportBatchGrams: 2.0, printHoursBatch: 0.7, activeHoursBatch: 0.05, sellingPriceUnit: 17000 },
-  3: { petgPerUnitGrams: 28.526, supportBatchGrams: 3.0, printHoursBatch: 1.05, activeHoursBatch: 0.05, sellingPriceUnit: 21000 },
-  4: { petgPerUnitGrams: 37.368, supportBatchGrams: 4.0, printHoursBatch: 1.4, activeHoursBatch: 0.05, sellingPriceUnit: 26000 },
-  5: { petgPerUnitGrams: 46.21, supportBatchGrams: 5.0, printHoursBatch: 1.7, activeHoursBatch: 0.05, sellingPriceUnit: 32000 },
-  6: { petgPerUnitGrams: 55.052, supportBatchGrams: 5.5, printHoursBatch: 2.1, activeHoursBatch: 0.05, sellingPriceUnit: 35000 },
-  7: { petgPerUnitGrams: 62.894, supportBatchGrams: 6.0, printHoursBatch: 2.4, activeHoursBatch: 0.05, sellingPriceUnit: 38000 }
+  // Preset ter-audit dari slicer Anycubic Kobra X 0.4 (0.20mm, base Cafe/Compact + keycap 2-warna) & harga Opsi A
+  1: { petgPerUnitGrams: 8.84, supportBatchGrams: 0, printHoursBatch: 0.57, activeHoursBatch: 0.06, sellingPriceUnit: 16000 },
+  2: { petgPerUnitGrams: 16.56, supportBatchGrams: 0, printHoursBatch: 0.90, activeHoursBatch: 0.07, sellingPriceUnit: 20000 },
+  3: { petgPerUnitGrams: 23.45, supportBatchGrams: 0, printHoursBatch: 1.23, activeHoursBatch: 0.08, sellingPriceUnit: 25000 },
+  4: { petgPerUnitGrams: 29.36, supportBatchGrams: 0, printHoursBatch: 1.56, activeHoursBatch: 0.09, sellingPriceUnit: 30000 },
+  5: { petgPerUnitGrams: 36.33, supportBatchGrams: 0, printHoursBatch: 1.90, activeHoursBatch: 0.10, sellingPriceUnit: 36000 },
+  6: { petgPerUnitGrams: 42.35, supportBatchGrams: 0, printHoursBatch: 2.23, activeHoursBatch: 0.11, sellingPriceUnit: 42000 },
+  7: { petgPerUnitGrams: 48.93, supportBatchGrams: 0, printHoursBatch: 2.55, activeHoursBatch: 0.12, sellingPriceUnit: 47000 }
+};
+
+const CHARM_PRESETS = {
+  // Preset Charm Mini Seri Cafe ter-audit dari slicer Kobra X 0.4 (PLA 0.20mm multicolor) & margin target 40%
+  'charm-cokelat': { name: 'Blok Cokelat Kaget', grams: 6.69, printHours: 0.32, activeHours: 0.05, sellingPriceUnit: 6000 },
+  'charm-cookie': { name: 'Choco-Chip Cookie', grams: 7.23, printHours: 0.38, activeHours: 0.05, sellingPriceUnit: 6000 },
+  'charm-beruang': { name: 'Beruang Mini', grams: 8.49, printHours: 0.42, activeHours: 0.05, sellingPriceUnit: 7000 },
+  'charm-toast': { name: 'Roti Toast', grams: 10.60, printHours: 0.52, activeHours: 0.05, sellingPriceUnit: 8000 }
 };
 
 const DEFAULT_SETTINGS = {
@@ -28,9 +37,12 @@ const DEFAULT_SETTINGS = {
   packagingPerUnit: 700,
   blueSwitchPerPcs: 1500,
   keychainRingPerPcs: 1700,
+  charmRingPerPcs: 500,
   cordRollPrice: 16700,
   cordRollLengthCm: 400,
   cordUsedPerClickerCm: 55,
+  clickerPrices: { 1: 16000, 2: 20000, 3: 25000, 4: 30000, 5: 36000, 6: 42000, 7: 47000 },
+  charmPrices: { 'charm-cokelat': 6000, 'charm-cookie': 6000, 'charm-beruang': 7000, 'charm-toast': 8000 },
 
   // Parameter Khusus Jasa Print (dari tab Jasa Print)
   jasaTargetMargin: 0.20,
@@ -91,4 +103,4 @@ const DEFAULT_SETTINGS = {
   qrisMdrRate: 0.007 // 0.7% default MDR QRIS jika ingin simulasi potongan
 };
 
-module.exports = { CLICKER_PRESETS, ROBOTIKA_PRESETS, DEFAULT_SETTINGS };
+module.exports = { CLICKER_PRESETS, CHARM_PRESETS, ROBOTIKA_PRESETS, DEFAULT_SETTINGS };

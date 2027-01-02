@@ -1579,6 +1579,31 @@
     statusBadge.className = `badge ${res.tariffStatus === 'Memenuhi target' ? 'badge-success' : 'badge-warn'}`;
   }
 
+  function populateCharmPresets() {
+    const presets = window.CetakinFinance?.CHARM_PRESETS;
+    if (!presets) return;
+    for (const selector of ['#cc-charm-1', '#cc-charm-2']) {
+      const sel = $(selector);
+      if (!sel || sel.dataset.populated === 'true') continue;
+      sel.replaceChildren();
+      const empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = '-- Tanpa charm --';
+      sel.appendChild(empty);
+      for (const [id, item] of Object.entries(presets)) {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = `${item.name} (+${money(item.sellingPriceUnit)})`;
+        sel.appendChild(opt);
+      }
+      sel.dataset.populated = 'true';
+    }
+  }
+
+  function selectedCalcCharms() {
+    return [$('#cc-charm-1')?.value, $('#cc-charm-2')?.value].filter(Boolean);
+  }
+
   function runClickerCalc() {
     if (!window.CetakinFinance?.DEFAULT_SETTINGS) return;
     const settings = state.dashboard?.settings || window.CetakinFinance.DEFAULT_SETTINGS;
@@ -1589,7 +1614,8 @@
       supportBatchGrams: $('#cc-support').value,
       printHoursBatch: $('#cc-print-hours').value,
       activeHoursBatch: $('#cc-active-hours').value,
-      sellingPriceUnit: $('#cc-sell-unit').value
+      sellingPriceUnit: $('#cc-sell-unit').value,
+      charms: selectedCalcCharms()
     }, settings);
 
     state.lastClickerCalc = res;
@@ -1688,6 +1714,7 @@
   }
 
   function runAllCalculators() {
+    populateCharmPresets();
     populateRoboPresets();
     runJasaPrintCalc();
     runClickerCalc();
@@ -1726,19 +1753,25 @@
     });
   });
 
-  $('#cc-buttons')?.addEventListener('change', () => {
+  function syncClickerPresetFields() {
     const b = Math.min(7, Math.max(1, Math.floor(Number($('#cc-buttons').value) || 5)));
     const preset = window.CetakinFinance?.CLICKER_PRESETS?.[b];
     if (preset) {
       const units = Math.max(1, Math.floor(Number($('#cc-units').value) || 1));
+      const charms = selectedCalcCharms();
+      const charmExtra = charms.reduce((sum, id) => sum + (Number(window.CetakinFinance?.CHARM_PRESETS?.[id]?.sellingPriceUnit) || 0), 0);
       $('#cc-petg').value = preset.petgPerUnitGrams;
       $('#cc-support').value = preset.supportBatchGrams;
       $('#cc-print-hours').value = +(preset.printHoursBatch * units).toFixed(2);
       $('#cc-active-hours').value = +(preset.activeHoursBatch * units).toFixed(2);
-      $('#cc-sell-unit').value = preset.sellingPriceUnit;
+      $('#cc-sell-unit').value = preset.sellingPriceUnit + charmExtra;
     }
     runClickerCalc();
-  });
+  }
+
+  $('#cc-buttons')?.addEventListener('change', syncClickerPresetFields);
+  $('#cc-charm-1')?.addEventListener('change', syncClickerPresetFields);
+  $('#cc-charm-2')?.addEventListener('change', syncClickerPresetFields);
 
   $('#calc-jasa-form')?.addEventListener('input', runJasaPrintCalc);
   $('#calc-clicker-form')?.addEventListener('input', runClickerCalc);
@@ -1788,7 +1821,8 @@
 
   $('#cc-save-order-btn')?.addEventListener('click', () => {
     if (!state.lastClickerCalc) return;
-    const name = `Clicker Custom ${state.lastClickerCalc.buttons} Tombol`;
+    const charmNames = (state.lastClickerCalc.charms || []).map((id) => window.CetakinFinance?.CHARM_PRESETS?.[id]?.name || id);
+    const name = `Clicker Custom ${state.lastClickerCalc.buttons} Tombol${charmNames.length ? ` + Charm ${charmNames.join(', ')}` : ''}`;
     const units = state.lastClickerCalc.units || 1;
     const unitPrice = Math.round(state.lastClickerCalc.netRevenueBatch / units);
     const unitHpp = Math.round(state.lastClickerCalc.hppBatch / units);

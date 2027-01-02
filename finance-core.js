@@ -3,7 +3,7 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./src/config/finance-defaults.js'));
   else root.CetakinFinance = factory();
-})(typeof globalThis !== 'undefined' ? globalThis : this, function createFinance({ CLICKER_PRESETS = {}, ROBOTIKA_PRESETS = [], DEFAULT_SETTINGS = null } = {}) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function createFinance({ CLICKER_PRESETS = {}, CHARM_PRESETS = {}, ROBOTIKA_PRESETS = [], DEFAULT_SETTINGS = null } = {}) {
   function ceilTo(value, step) {
     const s = Math.max(1, Number(step) || 1);
     return Math.ceil(value / s) * s;
@@ -131,9 +131,17 @@
     const switchesPerUnit = input.switchesPerUnit !== undefined ? Math.max(0, Number(input.switchesPerUnit)) : buttons;
     const extraMaterialPerUnit = Math.max(0, Number(input.extraMaterialPerUnit) || 0);
     const discountBatch = Math.max(0, Number(input.discountBatch) || 0);
+    const charms = Array.isArray(input.charms)
+      ? input.charms.filter((id) => id && Object.prototype.hasOwnProperty.call(CHARM_PRESETS, id)).slice(0, 2)
+      : [];
+    const charmGramsUnit = charms.reduce((sum, id) => sum + (Number(CHARM_PRESETS[id].grams) || 0), 0);
+    const charmPrintHoursUnit = charms.reduce((sum, id) => sum + (Number(CHARM_PRESETS[id].printHours) || 0), 0);
+    const charmActiveHoursUnit = charms.reduce((sum, id) => sum + (Number(CHARM_PRESETS[id].activeHours) || 0), 0);
+    const charmHardwareCostUnit = charms.length * (Number(cfg.charmRingPerPcs ?? 500) || 0);
+    const charmSellingUnit = charms.reduce((sum, id) => sum + (Number(CHARM_PRESETS[id].sellingPriceUnit) || 0), 0);
     const sellingPriceUnit = input.sellingPriceUnit !== '' && input.sellingPriceUnit !== null && input.sellingPriceUnit !== undefined
       ? Math.max(0, Number(input.sellingPriceUnit))
-      : (preset.sellingPriceUnit || null);
+      : (preset.sellingPriceUnit ? preset.sellingPriceUnit + charmSellingUnit : null);
 
     // Biaya komponen per unit (5-7 tombol memakai 2x tali sesuai rumus F19:H19 di Excel)
     const switchCostUnit = switchesPerUnit * cfg.blueSwitchPerPcs;
@@ -141,15 +149,17 @@
     const cordCostUnit = cordMultiplier * (cfg.cordRollPrice / Math.max(1, cfg.cordRollLengthCm)) * cfg.cordUsedPerClickerCm;
     const keychainCostUnit = Number(cfg.keychainRingPerPcs) || 0;
     const packagingCostUnit = Number(cfg.packagingPerUnit) || 0;
-    const unitHardwareCost = switchCostUnit + cordCostUnit + keychainCostUnit + packagingCostUnit;
+    const unitHardwareCost = switchCostUnit + cordCostUnit + keychainCostUnit + packagingCostUnit + charmHardwareCostUnit;
 
-    // Biaya proses per batch
-    const totalPetgGrams = petgPerUnitGrams * units + supportBatchGrams;
+    // Biaya proses per batch (termasuk tambahan cetak charm jika dipilih)
+    const totalPrintHoursBatch = printHoursBatch + charmPrintHoursUnit * units;
+    const totalActiveHoursBatch = activeHoursBatch + charmActiveHoursUnit * units;
+    const totalPetgGrams = (petgPerUnitGrams + charmGramsUnit) * units + supportBatchGrams;
     const petgBatchCost = (totalPetgGrams / 1000) * cfg.petgPerKg;
-    const electricityBatchCost = ((printHoursBatch * cfg.printerPowerWatts) / 1000) * cfg.electricityPerKwh;
-    const depreciationBatchCost = printHoursBatch * (cfg.printerCost / Math.max(1, cfg.printerLifespanHours));
-    const maintenanceBatchCost = printHoursBatch * cfg.maintenancePerHour;
-    const laborBatchCost = activeHoursBatch * cfg.laborRatePerHour;
+    const electricityBatchCost = ((totalPrintHoursBatch * cfg.printerPowerWatts) / 1000) * cfg.electricityPerKwh;
+    const depreciationBatchCost = totalPrintHoursBatch * (cfg.printerCost / Math.max(1, cfg.printerLifespanHours));
+    const maintenanceBatchCost = totalPrintHoursBatch * cfg.maintenancePerHour;
+    const laborBatchCost = totalActiveHoursBatch * cfg.laborRatePerHour;
     const extraMaterialBatchCost = extraMaterialPerUnit * units;
 
     const baseHppBatch = unitHardwareCost * units + petgBatchCost + electricityBatchCost + depreciationBatchCost + maintenanceBatchCost + laborBatchCost + extraMaterialBatchCost;
@@ -171,6 +181,9 @@
     return {
       buttons,
       units,
+      charms,
+      charmHardwareCostUnit: Math.round(charmHardwareCostUnit),
+      charmSellingUnit: Math.round(charmSellingUnit),
       switchesPerUnit,
       switchCostUnit: Math.round(switchCostUnit),
       cordCostUnit: Math.round(cordCostUnit),
@@ -649,6 +662,7 @@
   return {
     create: createFinance,
     CLICKER_PRESETS,
+    CHARM_PRESETS,
     ROBOTIKA_PRESETS,
     DEFAULT_SETTINGS,
     normalizeCashAccount,

@@ -21,10 +21,6 @@ import os
 import struct
 import sys
 
-import manifold3d as mf
-import numpy as np
-import trimesh
-
 sys.dont_write_bytecode = True
 
 SITE = Path(__file__).resolve().parents[1]
@@ -34,6 +30,13 @@ CAD_CANDIDATES = [
     SITE.parent / 'Model 3D/Free/Ai',
 ]
 CAD = next((p for p in CAD_CANDIDATES if p.is_dir()), CAD_CANDIDATES[-1])
+if (CAD / '.cad_tools').is_dir():
+    sys.path.insert(0, str(CAD / '.cad_tools'))
+
+import manifold3d as mf
+import numpy as np
+import trimesh
+
 MODELS = CAD / 'models'
 OUT = SITE / 'assets/clicker/3d'
 
@@ -84,6 +87,14 @@ MULTI_STLS = {
     ('biscuit', 'compact'): (MODELS / 'bases/clicker_bases_seri_cafe/FLEXI_COMPACT_2_7/01_BISKUIT_GELOMBANG/3_TOMBOL/BASE_FLEXI_COMPACT_3_TOMBOL.stl', 31.5, True),
     ('toast', 'compact'): (MODELS / 'bases/clicker_bases_seri_cafe/FLEXI_COMPACT_2_7/02_ROTI_TOAST/3_TOMBOL/BASE_FLEXI_COMPACT_3_TOMBOL.stl', 32.0, True),
     ('bubble', 'compact'): (MODELS / 'bases/clicker_bases_seri_cafe/FLEXI_COMPACT_2_7/03_COKELAT_BUBBLE/3_TOMBOL/BASE_FLEXI_COMPACT_3_TOMBOL.stl', 27.6, True),
+}
+
+# Multicolor Cafe mini charms: each pack stores one part per color in exact meshColors order.
+CHARM_STLS = {
+    'charm-cokelat': (MODELS / 'keychains/charm_seri_cafe/01_BLOK_COKELAT_KAGET/MULTICOLOR_ALIGNED', ['coklat', 'putih', 'hitam']),
+    'charm-cookie': (MODELS / 'keychains/charm_seri_cafe/02_CHOCO_CHIP_COOKIE/MULTICOLOR_ALIGNED', ['beige', 'coklat', 'hitam']),
+    'charm-beruang': (MODELS / 'keychains/charm_seri_cafe/03_BERUANG_MINI/MULTICOLOR_ALIGNED', ['coklat', 'beige', 'hitam']),
+    'charm-toast': (MODELS / 'keychains/charm_seri_cafe/04_ROTI_TOAST/MULTICOLOR_ALIGNED', ['coklat', 'beige', 'putih', 'hitam']),
 }
 
 
@@ -204,6 +215,12 @@ def main():
         else:
             parts = export_solid_modular(stl, pitch, BASE_TOL)
         save(f'{shape}-{mode}', parts)
+
+    for charm_id, (folder, colors) in CHARM_STLS.items():
+        parts = []
+        for color in colors:
+            parts.extend(export_single(folder / f'{color}.stl', BASE_TOL))
+        save(charm_id, parts)
 
     print('-' * 64)
     print(f'Exported {len(manifest)} packs | total tris={total_tris:,} | total size={total_bytes/1024:.1f} KB ({total_bytes/1e6:.2f} MB)')

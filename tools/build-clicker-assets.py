@@ -54,6 +54,7 @@ font_geometry = module('font_contours', first_existing(
 love = module('love_contours', CAD / 'models/bases/clicker_bases_love_bunga/build_love_bunga.py')
 compact_love = module('compact_love_contours', CAD / 'models/bases/clicker_bases_love_bunga_flexi_compact_2_7/build_compact_love_bunga.py')
 cafe = module('cafe_contours', CAD / 'models/bases/clicker_bases_seri_cafe/build_seri_cafe.py')
+cafe_charms = module('cafe_charm_contours', CAD / 'models/keychains/charm_seri_cafe/charm_designs.py')
 
 
 def path(shape):
@@ -81,7 +82,7 @@ data = {'keycap': {'path': path(cap_outline), 'face': path(template['face']),
                    'faceBounds': [round(n, 3) for n in template['face'].bounds],
                    'size': template['report']['body_size_mm'],
                    'source': template['report']['source_file']},
-        'emojis': {}, 'bases': {}, 'glyphs': {}}
+        'emojis': {}, 'bases': {}, 'charms': {}, 'glyphs': {}}
 symbol_designs = symbols.designs()
 assert len(ids) == len(symbol_designs) == 12
 for name, design in zip(ids, symbol_designs):
@@ -160,6 +161,91 @@ for key, design in zip(['biscuit', 'toast', 'bubble'], cafe.designs()):
         'compact': profile(flexi_outline, design['flexi_pitch']),
     }, series='Seri Cafe')
 
+# Seri Cafe mini charms (4 kawaii keychain charms with layered 2D silhouettes from CAD solids).
+CHARM_IDS = ['charm-cokelat', 'charm-cookie', 'charm-beruang', 'charm-toast']
+CHARM_HEX = {
+    'coklat': '#5A3825',
+    'beige': '#E8D8BE',
+    'putih': '#F4F4EF',
+    'hitam': '#24292E',
+}
+
+
+def cross_to_shapely(cross_section):
+    polys = []
+    for ring in cross_section.to_polygons():
+        poly = Polygon(ring)
+        if poly.area > 1e-6:
+            polys.append(poly)
+    shape = Polygon()
+    for poly in polys:
+        shape = shape.symmetric_difference(poly)
+    return compact_contour(shape.buffer(0))
+
+
+for charm_id, charm in zip(CHARM_IDS, cafe_charms.all_charms()):
+    mc = charm['multicolor']
+    union_solid = engine.union(list(mc.values()))
+    body_shape = cross_to_shapely(union_solid.project())
+    bb = union_solid.bounding_box()
+    size_mm = [round(float(bb[3] - bb[0]), 2), round(float(bb[4] - bb[1]), 2), round(float(bb[5] - bb[2]), 2)]
+
+    # Layer 0: full body silhouette (including eyelet hole); subsequent layers: raised detail parts by top Z.
+    host_part = charm['parts'][0]
+    layers = [{
+        'color': host_part['color'],
+        'hex': CHARM_HEX[host_part['color']],
+        'path': path(body_shape),
+        'body': True,
+    }]
+    detail_parts = sorted(charm['parts'][1:], key=lambda p: (round(float(p['solid'].bounding_box()[5]), 2), p['color']))
+    for part in detail_parts:
+        part_shape = cross_to_shapely(part['solid'].project())
+        layers.append({
+            'color': part['color'],
+            'hex': CHARM_HEX[part['color']],
+            'path': path(part_shape),
+        })
+
+    # Merge consecutive layers sharing the same color so SVG stays compact.
+    merged = []
+    for layer in layers:
+        if merged and not merged[-1].get('body') and not layer.get('body') and merged[-1]['color'] == layer['color']:
+            merged[-1]['path'] += ' ' + layer['path']
+        else:
+            merged.append(layer)
+
+    ex, ey = charm['eyelet']['center_xy_mm']
+    mesh_colors = list(mc.keys())
+    item = {
+        'label': charm['name'],
+        'slug': charm['slug'],
+        'series': 'Seri Cafe',
+        'material': 'PLA',
+        'colors': charm['colors'],
+        'meshColors': mesh_colors,
+        'meshHex': [CHARM_HEX[c] for c in mesh_colors],
+        'size': size_mm,
+        'bounds': [round(n, 3) for n in body_shape.bounds],
+        'eyelet': [round(float(ex), 3), round(float(-ey), 3)],
+        'layers': [{'color': l['color'], 'hex': l['hex'], 'path': l['path']} for l in merged],
+    }
+    data['charms'][charm_id] = item
+
+    xmin, ymin, xmax, ymax = body_shape.bounds
+    pad = 2.5
+    vb = f'{xmin - pad:.3f} {-ymax - pad:.3f} {xmax - xmin + 2 * pad:.3f} {ymax - ymin + 2 * pad:.3f}'
+    svg_layers = ''.join(
+        f'<path d="{l["path"]}" fill="{l["hex"]}"'
+        + (' stroke="#24292E" stroke-opacity=".22" stroke-width=".55" stroke-linejoin="round"' if idx == 0 else '')
+        + '/>'
+        for idx, l in enumerate(item['layers'])
+    )
+    (output / f'{charm_id}.svg').write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" fill-rule="evenodd"><title>{charm["name"]}</title>{svg_layers}</svg>',
+        encoding='utf-8',
+    )
+
 # Convert the actual fonts to paths, so exported PNGs use the same lettering
 # even when the browser cannot load font resources inside an SVG image.
 from fontTools.ttLib import TTFont
@@ -189,4 +275,4 @@ for key, package, filename, license_name, weight in font_specs:
     '/* Contours exported from local CAD generators. See tools/build-clicker-assets.py. */\n'
     '(function(root){const data=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) +
     ';if(typeof module==="object"&&module.exports)module.exports=data;else root.CetakinClickerAssets=data;})(typeof window!=="undefined"?window:globalThis);\n', encoding='utf-8')
-print(f'Exported {len(data["emojis"])} two-colour symbol contours and {len(data["bases"])} base contours; CAD files unchanged.')
+print(f'Exported {len(data["emojis"])} two-colour symbol contours, {len(data["bases"])} base contours, and {len(data["charms"])} Cafe charm contours; CAD files unchanged.')

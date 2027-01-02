@@ -256,8 +256,14 @@
 
   async function loadForState(state, baseUrl = DEFAULT_ASSET_BASE) {
     const key = packKey(state);
-    const [keycap, base] = await Promise.all([loadPack('keycap', baseUrl), loadPack(key, baseUrl)]);
-    return { keycap, base, key };
+    const uniqueCharms = [...new Set(state.charms || [])];
+    const [keycap, base, ...charmPacks] = await Promise.all([
+      loadPack('keycap', baseUrl),
+      loadPack(key, baseUrl),
+      ...uniqueCharms.map((id) => loadPack(id, baseUrl)),
+    ]);
+    const charms = Object.fromEntries(uniqueCharms.map((id, i) => [id, charmPacks[i]]));
+    return { keycap, base, key, charms };
   }
 
   // ---------- Builder Mesh ----------
@@ -270,8 +276,8 @@
     const chunks = [];
     let totalTris = 0;
     return {
-      addPart(part, dx, dy, dz, color) {
-        chunks.push({ type: 'part', part, dx, dy, dz, color });
+      addPart(part, dx, dy, dz, color, rotZ = 0) {
+        chunks.push({ type: 'part', part, dx, dy, dz, color, rotZ });
         totalTris += part.tris;
       },
       addDynamic(pos, col) {
@@ -286,10 +292,20 @@
         for (const chunk of chunks) {
           if (chunk.type === 'part') {
             const src = chunk.part.positions, dx = chunk.dx, dy = chunk.dy, dz = chunk.dz;
-            for (let i = 0; i < src.length; i += 3) {
-              positions[pOff++] = src[i] + dx;
-              positions[pOff++] = src[i + 1] + dy;
-              positions[pOff++] = src[i + 2] + dz;
+            if (chunk.rotZ) {
+              const c = Math.cos(chunk.rotZ), s = Math.sin(chunk.rotZ);
+              for (let i = 0; i < src.length; i += 3) {
+                const x = src[i], y = src[i + 1];
+                positions[pOff++] = x * c - y * s + dx;
+                positions[pOff++] = x * s + y * c + dy;
+                positions[pOff++] = src[i + 2] + dz;
+              }
+            } else {
+              for (let i = 0; i < src.length; i += 3) {
+                positions[pOff++] = src[i] + dx;
+                positions[pOff++] = src[i + 1] + dy;
+                positions[pOff++] = src[i + 2] + dz;
+              }
             }
             const [r, g, b] = chunk.color;
             for (let t = 0; t < chunk.part.tris; t++) {
@@ -355,16 +371,37 @@
   const ringPath = (pts) => `M${pts.map((p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`).join(' L')} Z`;
   const switchShape = shapeOf(ringPath(roundedRect(-6.8, -6.8, 13.6, 13.6, 1.0, 3)));
 
-  function addRing(m, cy, cz, color) {
-    const R = RING.radius, r = RING.tube, U = 36, V = 10;
+  function addRing(m, cy, cz, color, cx = 0, radius = RING.radius, tube = RING.tube) {
+    const R = radius, r = tube, U = 36, V = 10;
     const at = (u, v) => {
       const cu = Math.cos(u), su = Math.sin(u), cv = Math.cos(v), sv = Math.sin(v);
-      return [r * sv, cy + (R + r * cv) * cu, cz + (R + r * cv) * su];
+      return [cx + r * sv, cy + (R + r * cv) * cu, cz + (R + r * cv) * su];
     };
     for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) {
       const u0 = (i / U) * Math.PI * 2, u1 = ((i + 1) / U) * Math.PI * 2;
       const v0 = (j / V) * Math.PI * 2, v1 = ((j + 1) / V) * Math.PI * 2;
       m.quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), color);
+    }
+  }
+
+  function addTube(m, a, b, radius, color) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-4) return;
+    const tx = dx / len, ty = dy / len, tz = dz / len;
+    const ref = Math.abs(tz) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+    let ux = ty * ref[2] - tz * ref[1], uy = tz * ref[0] - tx * ref[2], uz = tx * ref[1] - ty * ref[0];
+    const ulen = Math.hypot(ux, uy, uz);
+    ux /= ulen; uy /= ulen; uz /= ulen;
+    const vx = ty * uz - tz * uy, vy = tz * ux - tx * uz, vz = tx * uy - ty * ux;
+    const S = 8;
+    const ring = (p, t) => {
+      const c = Math.cos(t), s = Math.sin(t);
+      return [p[0] + radius * (c * ux + s * vx), p[1] + radius * (c * uy + s * vy), p[2] + radius * (c * uz + s * vz)];
+    };
+    for (let i = 0; i < S; i++) {
+      const t0 = (i / S) * Math.PI * 2, t1 = ((i + 1) / S) * Math.PI * 2;
+      m.quad(ring(a, t0), ring(b, t0), ring(b, t1), ring(a, t1), color);
     }
   }
 
@@ -415,7 +452,42 @@
     });
 
     // 3. Ring gantungan melalui lubang eyelet belakang base (Z=0..4,6 mm, pusat Z=2,3 mm)
-    addRing(dyn, -profile.eyelet[1] + RING.radius, HEIGHT.eyeletCenterZ, rgb(RING.color));
+    const ringColor = rgb(RING.color);
+    const ringY = -profile.eyelet[1] + RING.radius;
+    addRing(dyn, ringY, HEIGHT.eyeletCenterZ, ringColor);
+
+    // 4. Charm Mini Seri Cafe (opsional, maksimal 2 di sisi kanan + rantai penghubung)
+    const charms = (state.charms || []).filter((id) => assets.charms && Object.prototype.hasOwnProperty.call(assets.charms, id));
+    if (charms.length) {
+      const clickerRight = Math.max(profile.bounds[2], assets.keycap.bounds[2]);
+      const charmZ = 4.0;
+      let prevBottomY = count === 1 ? 14 : 8;
+      charms.forEach((charmId, idx) => {
+        const charmPack = packs?.charms?.[charmId] || readyPacks.get(charmId);
+        const charmMeta = assets.charms[charmId];
+        if (!charmPack) throw new Error(`Paket model 3D charm belum dimuat (${charmId}).`);
+        const cx = clickerRight + 7 - charmMeta.bounds[0];
+        const cy = idx === 0 ? (count === 1 ? -2 : -12) : prevBottomY - charmMeta.bounds[3] - 6;
+        const rotZ = ((idx === 0 ? 8 : -7) * Math.PI) / 180;
+        prevBottomY = cy + charmMeta.bounds[1];
+        charmPack.parts.forEach((part, partIdx) => {
+          buf.addPart(part, cx, cy, charmZ, rgb(charmMeta.meshHex[partIdx]), rotZ);
+        });
+        const eyeCadX = charmMeta.eyelet[0];
+        const eyeCadY = -charmMeta.eyelet[1];
+        const cos = Math.cos(rotZ), sin = Math.sin(rotZ);
+        const ex = cx + eyeCadX * cos - eyeCadY * sin;
+        const ey = cy + eyeCadX * sin + eyeCadY * cos;
+        const ez = charmZ + HEIGHT.eyeletCenterZ;
+        addRing(dyn, ey + 2.0, ez, ringColor, ex, 3.0, 0.52);
+        const start = [4.0, ringY - 3.0, HEIGHT.eyeletCenterZ];
+        const mid = [idx === 0 ? (start[0] + ex) * 0.55 : clickerRight + 3.0, (start[1] + ey) * 0.52, (HEIGHT.eyeletCenterZ + ez) * 0.5];
+        const end = [ex, ey + 2.0, ez];
+        addTube(dyn, start, mid, 0.55, ringColor);
+        addTube(dyn, mid, end, 0.55, ringColor);
+      });
+    }
+
     buf.addDynamic(dyn.pos, dyn.col);
 
     const { positions, colors } = buf.build();

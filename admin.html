@@ -979,24 +979,36 @@
                 <input id="cc-units" type="number" min="1" value="1" />
               </div>
               <div class="form-field">
-                <label for="cc-petg">PETG per Unit (gram)</label>
-                <input id="cc-petg" type="number" min="1" step="0.001" value="46.21" />
+                <label for="cc-petg">PETG/PLA per Unit (gram)</label>
+                <input id="cc-petg" type="number" min="1" step="0.01" value="36.33" />
               </div>
               <div class="form-field">
                 <label for="cc-support">Support / Sisa per Batch (g)</label>
-                <input id="cc-support" type="number" min="0" step="0.5" value="5" />
+                <input id="cc-support" type="number" min="0" step="0.5" value="0" />
               </div>
               <div class="form-field">
                 <label for="cc-print-hours">Jam Cetak per Batch</label>
-                <input id="cc-print-hours" type="number" min="0.1" step="0.05" value="1.7" />
+                <input id="cc-print-hours" type="number" min="0.1" step="0.05" value="1.9" />
               </div>
               <div class="form-field">
                 <label for="cc-active-hours">Jam Kerja Aktif Batch</label>
-                <input id="cc-active-hours" type="number" min="0" step="0.01" value="0.05" />
+                <input id="cc-active-hours" type="number" min="0" step="0.01" value="0.1" />
+              </div>
+              <div class="form-field">
+                <label for="cc-charm-1">Charm Seri Cafe 1 (Opsional)</label>
+                <select id="cc-charm-1" class="form-select">
+                  <option value="">-- Tanpa charm --</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="cc-charm-2">Charm Seri Cafe 2 (Opsional)</label>
+                <select id="cc-charm-2" class="form-select">
+                  <option value="">-- Tanpa charm --</option>
+                </select>
               </div>
               <div class="form-field">
                 <label for="cc-sell-unit">Harga Jual Dipilih / Unit (Rp)</label>
-                <input id="cc-sell-unit" type="number" min="0" value="32000" placeholder="Kosong = pakai Harga Saran" />
+                <input id="cc-sell-unit" type="number" min="0" value="36000" placeholder="Kosong = pakai Harga Saran" />
               </div>
             </form>
 

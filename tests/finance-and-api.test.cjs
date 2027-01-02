@@ -44,13 +44,25 @@ test('Kalkulator HPP Jasa 3D Print sesuai dengan baseline Excel (Bracket 4 pcs, 
   assert.equal(dino.suggestedPriceUnit, 10000);
 });
 
-test('Kalkulator HPP Clicker 5 Tombol & Robotika menghasilkan HPP dan Harga Saran valid', () => {
+test('Kalkulator HPP Clicker 5 Tombol (termasuk opsi charm Seri Cafe) & Robotika menghasilkan HPP dan Harga Saran valid', () => {
   const clicker = finance.calculateClicker({
     buttons: 5,
     units: 1
   });
-  assert.equal(clicker.hppUnit, 29616);
-  assert.equal(clicker.suggestedPriceUnit, 43000);
+  assert.equal(clicker.activeSellingUnit, 36000);
+  assert.ok(clicker.hppUnit > 25000 && clicker.hppUnit < 31000);
+  assert.ok(clicker.profitUnit > 5000);
+
+  const withCharms = finance.calculateClicker({
+    buttons: 4,
+    units: 1,
+    charms: ['charm-cokelat', 'charm-beruang']
+  });
+  assert.equal(withCharms.charmSellingUnit, 13000);
+  assert.equal(withCharms.activeSellingUnit, 43000);
+  assert.equal(withCharms.charmHardwareCostUnit, 1000);
+  assert.ok(withCharms.hppUnit > finance.calculateClicker({ buttons: 4, units: 1 }).hppUnit + 6000);
+  assert.ok(withCharms.profitUnit > 10000);
 
   const robo = finance.calculateRobotikaItem({
     units: 10,

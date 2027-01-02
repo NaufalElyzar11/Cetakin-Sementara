@@ -117,6 +117,7 @@ async function getDashboard(req, res, next) {
       result.calculatorConfig = {
         DEFAULT_SETTINGS: financeCore.DEFAULT_SETTINGS,
         CLICKER_PRESETS: financeCore.CLICKER_PRESETS,
+        CHARM_PRESETS: financeCore.CHARM_PRESETS,
         ROBOTIKA_PRESETS: canAccessUnit(user, 'robotika') ? financeCore.ROBOTIKA_PRESETS : []
       };
     }

@@ -1550,3 +1550,125 @@ summary {
 }
 
 @media (max-width: 640px) { .stage-side { display: none; } }
+
+/* Charm tambahan Seri Cafe (03) */
+.charm-selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #edf7fc;
+  border: 1px solid #c6dfe9;
+}
+
+.charm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #477d97;
+  border-radius: 8px;
+  background: #fff;
+  color: #17212b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.charm-chip:hover {
+  background: #f4f6f3;
+}
+
+.charm-clear {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: #375e72;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.charm-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.charm-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 124px;
+  padding: 12px 8px 10px;
+  border: 1px solid #dce0dd;
+  border-radius: 9px;
+  background: #fff;
+  color: #17212b;
+  text-align: center;
+}
+
+.charm-card-btn img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  margin-bottom: 2px;
+}
+
+.charm-name {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.charm-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4d5963;
+}
+
+.charm-qty {
+  margin-top: 2px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #f4f6f3;
+  color: #375e72;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.charm-card-btn[aria-pressed="true"] .charm-qty {
+  background: #375e72;
+  color: #fff;
+}
+
+.clicker-page .charm-card-btn:disabled {
+  opacity: 1;
+  background: #edf0ec;
+  border-style: dashed;
+  color: #4d5963;
+  cursor: not-allowed;
+}
+
+.clicker-page .charm-card-btn:disabled:not([aria-pressed="true"]) img {
+  opacity: .65;
+}
+
+.clicker-page .charm-card-btn[aria-pressed="true"]:disabled {
+  background: #edf7fc;
+  border-style: solid;
+  color: #17212b;
+}
+
+.gallery-tag-charm {
+  background: #fff1e3;
+  border-color: #efceab;
+  color: #8e4109;
+}

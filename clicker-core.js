@@ -5,7 +5,9 @@
   else root.CetakinClicker = api;
 })(typeof window !== 'undefined' ? window : globalThis, function (assets) {
   'use strict';
-  const PRICES = Object.freeze({ 1: 14000, 2: 17000, 3: 21000, 4: 26000, 5: 30000, 6: 34000, 7: 37000 });
+  const PRICES = Object.freeze({ 1: 16000, 2: 20000, 3: 25000, 4: 30000, 5: 36000, 6: 42000, 7: 47000 });
+  const CHARM_PRICES = Object.freeze({ 'charm-cokelat': 6000, 'charm-cookie': 6000, 'charm-beruang': 7000, 'charm-toast': 8000 });
+  const MAX_CHARMS = 2;
   const COLORS = Object.freeze({ white: { label: 'Putih', hex: '#F4F4EF' }, black: { label: 'Hitam', hex: '#24292E' }, blue: { label: 'Sky blue', hex: '#83CBE7' }, orange: { label: 'Orange', hex: '#EF8E3B' }, red: { label: 'Merah', hex: '#DE3636' }, pink: { label: 'Pink', hex: '#FC8395' }, purple: { label: 'Ungu', hex: '#8758C7' }, brown: { label: 'Coklat', hex: '#7A5236' }, beige: { label: 'Beige', hex: '#DFC9A6' } });
   const PETG = Object.freeze(['PETG']), PLA = Object.freeze(['PLA']), BOTH_MATERIALS = Object.freeze(['PLA', 'PETG']), NO_MATERIALS = Object.freeze([]);
   const PLA_COLORS = new Set(['pink', 'purple', 'brown', 'beige']);
@@ -34,7 +36,16 @@
     return profiles[state.mode] || profiles.compact || profiles.solid;
   }
   function defaults() {
-    return { mode: 'compact', shape: 'round', base: 'blue', font: 'dynapuff', quantity: 1, note: '', keys: [...'ANA'].map(makeKey).concat({ ...makeKey(DEFAULT_SYMBOL), type: 'emoji', ink: 'orange' }) };
+    return { mode: 'compact', shape: 'round', base: 'blue', font: 'dynapuff', quantity: 1, note: '', charms: [], keys: [...'ANA'].map(makeKey).concat({ ...makeKey(DEFAULT_SYMBOL), type: 'emoji', ink: 'orange' }) };
+  }
+  function normalizeCharms(input) {
+    if (!Array.isArray(input) || !assets.charms) return [];
+    const out = [];
+    for (const id of input) {
+      if (out.length >= MAX_CHARMS) break;
+      if (typeof id === 'string' && own(assets.charms, id) && own(CHARM_PRICES, id)) out.push(id);
+    }
+    return out;
   }
   function normalize(input) {
     if (!input || typeof input !== 'object' || !Array.isArray(input.keys) || input.keys.length < 1 || input.keys.length > 7) throw new Error('Desain harus berisi 1–7 tombol.');
@@ -52,7 +63,7 @@
       : requestedMode === 'flexi' && supportsMode(shape, 'compact', keys.length)
         ? 'compact'
         : 'solid';
-    return { keys, mode, shape, base: choose(COLORS, input.base, 'blue'), font: choose(FONTS, input.font, 'nunito'), quantity: Number.isInteger(quantity) && quantity >= 1 && quantity <= 99 ? quantity : 1, note: String(input.note || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, 300) };
+    return { keys, mode, shape, base: choose(COLORS, input.base, 'blue'), font: choose(FONTS, input.font, 'nunito'), quantity: Number.isInteger(quantity) && quantity >= 1 && quantity <= 99 ? quantity : 1, note: String(input.note || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, 300), charms: normalizeCharms(input.charms) };
   }
   function validate(state) {
     const errors = [];
@@ -75,31 +86,56 @@
     }
     return errors;
   }
-  function price(state) { return { unit: PRICES[state.keys.length], total: PRICES[state.keys.length] * state.quantity }; }
+  function charmPrice(id) { return own(CHARM_PRICES, id) ? CHARM_PRICES[id] : 0; }
+  function describeCharm(id) { return assets.charms && own(assets.charms, id) ? assets.charms[id].label : ''; }
+  function charmSummary(state, withPrice = false) {
+    const counts = new Map();
+    for (const id of state.charms || []) {
+      if (assets.charms && own(assets.charms, id)) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    return [...counts.entries()].map(([id, qty]) => {
+      const name = qty > 1 ? `${qty}x ${describeCharm(id)}` : describeCharm(id);
+      return withPrice ? `${name} (+${rupiah(charmPrice(id) * qty)})` : name;
+    }).join(', ');
+  }
+  function price(state) {
+    const baseUnit = PRICES[state.keys.length];
+    const charmUnit = (state.charms || []).reduce((sum, id) => sum + charmPrice(id), 0);
+    const unit = baseUnit + charmUnit;
+    return { baseUnit, charmUnit, unit, total: unit * state.quantity };
+  }
   function describe(key) { return key.type === 'emoji' ? (own(assets.emojis, key.value) ? assets.emojis[key.value].label : 'Pilih simbol') : key.value || 'Belum diisi'; }
   function inkName(key) { return key.type === 'emoji' ? 'simbol' : 'huruf'; }
   function encode(state) {
     const s = normalize(state);
-    return '#desain=' + encodeURIComponent(JSON.stringify([2, s.mode, s.shape, s.base, s.font, s.quantity, s.keys.map((k) => [k.type === 'emoji' ? 'e' : 'l', k.value, k.cap, k.ink]), s.note]));
+    const payload = [2, s.mode, s.shape, s.base, s.font, s.quantity, s.keys.map((k) => [k.type === 'emoji' ? 'e' : 'l', k.value, k.cap, k.ink]), s.note];
+    if (s.charms.length) payload.push(s.charms);
+    return '#desain=' + encodeURIComponent(JSON.stringify(payload));
   }
   function decode(hash) {
     if (!hash || !hash.startsWith('#desain=')) return null;
     if (hash.length > 12000) throw new Error('Tautan desain terlalu panjang.');
     const data = JSON.parse(decodeURIComponent(hash.slice(8)));
     if (!Array.isArray(data) || ![1, 2].includes(data[0]) || !Array.isArray(data[6])) throw new Error('Format tautan desain tidak didukung.');
-    return normalize({ mode: data[1], shape: data[2], base: data[3], font: data[4], quantity: data[5], keys: data[6].map((k) => { if (!Array.isArray(k)) throw new Error('Data tombol tidak valid.'); return { type: k[0] === 'e' ? 'emoji' : 'letter', value: k[1], cap: k[2], ink: k[3] }; }), note: data[7] });
+    return normalize({ mode: data[1], shape: data[2], base: data[3], font: data[4], quantity: data[5], keys: data[6].map((k) => { if (!Array.isArray(k)) throw new Error('Data tombol tidak valid.'); return { type: k[0] === 'e' ? 'emoji' : 'letter', value: k[1], cap: k[2], ink: k[3] }; }), note: data[7], charms: Array.isArray(data[8]) ? data[8] : [] });
   }
   function designUrl(state, pageUrl) { const url = new URL(pageUrl); url.search = ''; url.hash = encode(state); return url.href; }
   function message(state, pageUrl) {
     const errors = validate(state);
     if (errors.length) throw new Error(errors[0]);
     const amount = price(state);
-    const lines = ['Halo Kak Cetakin, saya ingin pre-order gantungan clicker keyboard custom.', '', `Jumlah tombol: ${state.keys.length} (huruf/angka/simbol)`, STRAP_NOTICE, 'Urutan: dari dekat lubang gantungan ke bawah', `Susunan: ${state.keys.map(describe).join(' / ')}`, `Base: ${MODES[state.mode].label} - ${assets.bases[state.shape].label}`, `Warna base: ${COLORS[state.base].label}`, `Bahan base: ${baseMaterial(state.base)}`, `Font huruf/angka: ${FONTS[state.font]}`, '', 'Detail setiap tombol:'];
+    const charms = state.charms || [];
+    const lines = ['Halo Kak Cetakin, saya ingin pre-order gantungan clicker keyboard custom.', '', `Jumlah tombol: ${state.keys.length} (huruf/angka/simbol)`, STRAP_NOTICE, 'Urutan: dari dekat lubang gantungan ke bawah', `Susunan: ${state.keys.map(describe).join(' / ')}`, `Base: ${MODES[state.mode].label} - ${assets.bases[state.shape].label}`, `Warna base: ${COLORS[state.base].label}`, `Bahan base: ${baseMaterial(state.base)}`, `Font huruf/angka: ${FONTS[state.font]}`];
+    if (charms.length) lines.push(`Charm tambahan: ${charmSummary(state, true)} (PLA warna standar Seri Cafe)`);
+    lines.push('', 'Detail setiap tombol:');
     state.keys.forEach((key, i) => {
       const detail = `${i + 1}. ${describe(key)} | keycap ${COLORS[key.cap].label} | ${inkName(key)} ${COLORS[key.ink].label} | bahan ${keyMaterial(key)}`;
       lines.push(detail);
     });
-    lines.push('', `Jumlah produk: ${state.quantity} pcs (desain yang sama)`, `Harga per pcs: ${rupiah(amount.unit)}`, `Subtotal: ${rupiah(amount.total)} (belum termasuk ongkir)`);
+    const unitLine = amount.charmUnit
+      ? `Harga per pcs: ${rupiah(amount.unit)} (Clicker ${rupiah(amount.baseUnit)} + Charm ${rupiah(amount.charmUnit)})`
+      : `Harga per pcs: ${rupiah(amount.unit)}`;
+    lines.push('', `Jumlah produk: ${state.quantity} pcs (desain yang sama)`, unitLine, `Subtotal: ${rupiah(amount.total)} (belum termasuk ongkir)`);
     if (state.note.trim()) lines.push(`Catatan customer: ${state.note.trim()}`);
     if (pageUrl && /^https?:/.test(pageUrl)) lines.push('', `Lihat desain: ${designUrl(state, pageUrl)}`);
     lines.push('', 'Mohon konfirmasi desain, ongkir, dan estimasi pengerjaan pre-order sebelum diproses. Terima kasih.');
@@ -117,6 +153,33 @@
     if (!own(assets.emojis, key.value)) return cap + glyph({ ...key, value: '' }, font);
     const emoji = assets.emojis[key.value];
     return cap + `<path data-part="symbol" d="${emoji.outline}" fill="${COLORS[key.ink].hex}" fill-rule="evenodd"/>`;
+  }
+  function charmGraphic(charmId) {
+    if (!assets.charms || !own(assets.charms, charmId)) return '';
+    const charm = assets.charms[charmId];
+    return charm.layers.map((layer, idx) => `<path d="${layer.path}" fill="${layer.hex}"${idx === 0 ? ' stroke="#17212b" stroke-opacity=".24" stroke-width=".55" stroke-linejoin="round"' : ''}/>`).join('');
+  }
+  function charmPlacement(state, profile) {
+    const charms = (state.charms || []).filter((id) => assets.charms && own(assets.charms, id));
+    if (!charms.length) return [];
+    const clickerRight = Math.max(profile.bounds[2], assets.keycap.bounds[2]);
+    const gap = 7;
+    const singleKey = state.keys.length === 1;
+    const placed = [];
+    let nextTop = singleKey ? -14 : -8;
+    charms.forEach((id, idx) => {
+      const meta = assets.charms[id];
+      const deg = idx === 0 ? -8 : 7;
+      const cx = clickerRight + gap - meta.bounds[0];
+      const cy = idx === 0 ? (singleKey ? 2 : 12) : nextTop + meta.bounds[3] + 6;
+      const rad = (deg * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      const ex = cx + meta.eyelet[0] * cos - meta.eyelet[1] * sin;
+      const ey = cy + meta.eyelet[0] * sin + meta.eyelet[1] * cos;
+      nextTop = cy - meta.bounds[1];
+      placed.push({ id, idx, meta, cx, cy, deg, eyeX: ex, eyeY: ey });
+    });
+    return placed;
   }
   function preview(state) {
     const profile = layout(state), pitch = profile.pitch, last = (state.keys.length - 1) * pitch, color = COLORS[state.base].hex;
@@ -138,12 +201,30 @@
     const feet = state.shape === 'feet' ? `<g fill="${color}" stroke="#17212b" stroke-opacity=".2" stroke-width=".4"><ellipse cx="-7" cy="${last + 16}" rx="5.4" ry="5.8"/><ellipse cx="7" cy="${last + 16}" rx="5.4" ry="5.8"/></g>` : '';
     const keys = state.keys.map((key, i) => `<g data-key-index="${i}" role="button" tabindex="0" aria-label="Edit tombol ${i + 1}: ${escape(describe(key))}" transform="translate(0,${i * pitch})" class="svg-key">${keyGraphic(key, state.font)}</g>`).join('');
     const ringY = profile.eyelet[1] - 8;
-    const top = Math.min(-profile.headBounds[3], ringY - 9.8) - 5;
+    const placedCharms = charmPlacement(state, profile);
+    const clickerRight = Math.max(profile.bounds[2], assets.keycap.bounds[2]);
+    const charmChains = placedCharms.map(({ idx, eyeX, eyeY }) => {
+      const startX = 7.4, startY = ringY + 4.8;
+      const ctrlX = idx === 0 ? (startX + eyeX) * 0.58 : clickerRight + 2.5;
+      const ctrlY = idx === 0 ? Math.min(startY, eyeY) - 1.5 : (startY + eyeY) * 0.52;
+      const curve = `M${startX.toFixed(2)},${startY.toFixed(2)} Q${ctrlX.toFixed(2)},${ctrlY.toFixed(2)} ${eyeX.toFixed(2)},${eyeY.toFixed(2)}`;
+      return `<g data-part="charm-chain"><path d="${curve}" fill="none" stroke="#8b969e" stroke-width="1.35" stroke-linecap="round"/><path d="${curve}" fill="none" stroke="#d0d7db" stroke-width=".5" stroke-linecap="round"/><circle cx="${eyeX.toFixed(2)}" cy="${eyeY.toFixed(2)}" r="2.3" fill="none" stroke="#8b969e" stroke-width="1.1"/></g>`;
+    }).join('');
+    const charmShadows = placedCharms.map(({ meta, cx, cy, deg }) => `<g transform="translate(${(cx + 0.6).toFixed(2)},${(cy + 1.8).toFixed(2)}) rotate(${deg})"><path d="${meta.layers[0].path}" fill="#17212b" opacity=".15"/></g>`).join('');
+    const charmNodes = placedCharms.map(({ id, idx, meta, cx, cy, deg }) => `<g data-charm-index="${idx}" data-charm-id="${id}" aria-label="Charm ${idx + 1}: ${escape(meta.label)}" transform="translate(${cx.toFixed(2)},${cy.toFixed(2)}) rotate(${deg})">${charmGraphic(id)}</g>`).join('');
+    let top = Math.min(-profile.headBounds[3], ringY - 9.8) - 5;
     const tail = state.keys[state.keys.length - 1];
     const keyBottom = tail.type === 'emoji' && own(assets.emojis, tail.value) ? Math.max(-assets.keycap.bounds[1], -assets.emojis[tail.value].bounds[1]) : -assets.keycap.bounds[1];
-    const bottom = last + Math.max(-profile.bounds[1], keyBottom, state.shape === 'feet' ? 21.8 : 0) + 7;
-    const left = Math.min(-34, profile.bounds[0] - 8), right = Math.max(34, profile.bounds[2] + 8);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${right - left} ${bottom - top}" class="clicker-svg" fill-rule="evenodd" aria-label="Ilustrasi susunan ${escape(state.keys.map(describe).join(', '))}"><title>Clicker custom Cetakin, urutan dari gantungan ke bawah</title><g data-part="keyring"><circle cx="0" cy="${ringY}" r="9" fill="none" stroke="#8b969e" stroke-width="1.6"/><circle cx="0" cy="${ringY}" r="7.5" fill="none" stroke="#d0d7db" stroke-width=".7"/></g><g transform="translate(0,1.8)" opacity=".15">${shadow}${feet}</g>${base}${feet}${keys}</svg>`;
+    let bottom = last + Math.max(-profile.bounds[1], keyBottom, state.shape === 'feet' ? 21.8 : 0) + 7;
+    const left = Math.min(-34, profile.bounds[0] - 8);
+    let right = Math.max(34, profile.bounds[2] + 8);
+    for (const { meta, cx, cy } of placedCharms) {
+      top = Math.min(top, cy - meta.bounds[3] - 6);
+      bottom = Math.max(bottom, cy - meta.bounds[1] + 8);
+      right = Math.max(right, cx + meta.bounds[2] + 8);
+    }
+    const labelSuffix = placedCharms.length ? ` dengan charm ${charmSummary(state)}` : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${right - left} ${bottom - top}" class="clicker-svg" fill-rule="evenodd" aria-label="Ilustrasi susunan ${escape(state.keys.map(describe).join(', ') + labelSuffix)}"><title>Clicker custom Cetakin, urutan dari gantungan ke bawah</title><g data-part="keyring"><circle cx="0" cy="${ringY}" r="9" fill="none" stroke="#8b969e" stroke-width="1.6"/><circle cx="0" cy="${ringY}" r="7.5" fill="none" stroke="#d0d7db" stroke-width=".7"/></g>${charmChains}<g transform="translate(0,1.8)" opacity=".15">${shadow}${feet}</g>${charmShadows}${base}${feet}${keys}${charmNodes}</svg>`;
   }
-  return { PRICES, COLORS, FONTS, MODES, DEFAULT_SYMBOL, STRAP_NOTICE, assets, defaults, makeKey, normalize, availableModes, supportsMode, layout, validate, price, describe, inkName, colorMaterials, compatibleColors, keyMaterial, baseMaterial, encode, decode, designUrl, message, keyGraphic, preview, rupiah, escape };
+  return { PRICES, CHARM_PRICES, MAX_CHARMS, COLORS, FONTS, MODES, DEFAULT_SYMBOL, STRAP_NOTICE, assets, defaults, makeKey, normalize, availableModes, supportsMode, layout, validate, charmPrice, describeCharm, charmSummary, price, describe, inkName, colorMaterials, compatibleColors, keyMaterial, baseMaterial, encode, decode, designUrl, message, keyGraphic, charmGraphic, preview, rupiah, escape };
 });
